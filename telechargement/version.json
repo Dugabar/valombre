@@ -1,7 +1,7 @@
 {
-  "code": 6,
-  "nom": "0.6",
-  "nouveautes": "Trois donjons, trois gardiens et trois objets qui ouvrent de nouveaux passages. Suis-les depuis le Journal.",
-  "sha256": "498763e6cdddc263faa10937004ff5a010c9089b02f9e4cb6e8bddca1bc3772b",
-  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=6"
+  "code": 7,
+  "nom": "0.7",
+  "nouveautes": "Esquive, coups enchaînés, quatre armes pour quatre rôles, et onze nouveaux monstres propres à chaque région.",
+  "sha256": "5502b3c37c3297fba9d613b2bcb9d1f116a43e64bb1a5d31f697c5d1971b396e",
+  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=7"
 }

@@ -1,7 +1,7 @@
 // Données du jeu, communes au serveur et au client. Tout l'équilibrage est ici.
 (function (V) {
   V.VERSION = 4;        // protocole entre le jeu et le serveur
-  V.NOM_VERSION = '0.6';
+  V.NOM_VERSION = '0.7';
   V.T = 16;            // taille d'une case en pixels
   V.VITESSE = 82;      // vitesse du joueur, pixels par seconde
   V.JOUR = 480;        // durée d'un cycle jour + nuit, en secondes
@@ -15,7 +15,7 @@
 
   V.METIERS = {
     bucheron: 'Bûcheron', mineur: 'Mineur', pecheur: 'Pêcheur', cueilleur: 'Cueilleur',
-    epee: 'Épée', arc: 'Tir à l’arc', artisan: 'Artisan',
+    epee: 'Épée', arc: 'Tir à l’arc', magie: 'Magie', lumiere: 'Lumière', artisan: 'Artisan',
   };
   V.titre = s => s >= 90 ? 'Maître' : s >= 70 ? 'Expert' : s >= 50 ? 'Compagnon' : s >= 30 ? 'Apprenti' : 'Novice';
 
@@ -63,6 +63,10 @@
     bouclier: { nom: 'Bouclier', cout: { lingot: 2, bois: 15 }, equip: 'bouclier', niv: 1, etabli: true, desc: 'Bloque un coup sur trois.' },
     acier: { nom: 'Épée d’acier', cout: { lingot: 12, or: 30 }, equip: 'epee', niv: 3, forge: true, savoir: 'metallurgie', desc: 'Une lame redoutable.' },
     charbon: { nom: 'Charbon de bois', cout: { bois: 4 }, res: 'charbon', n: 1, four: true, desc: 'Pour les torches.' },
+    baton: { nom: 'Bâton de mage', cout: { bois: 15, herbe: 6, or: 15 }, equip: 'baton', niv: 1, etabli: true, desc: 'Ses boules de feu touchent plusieurs monstres à la fois.' },
+    baton2: { nom: 'Bâton de cristal', cout: { diamant: 3, lingot: 4, or: 30 }, equip: 'baton', niv: 2, etabli: true, desc: 'Des boules plus fortes et plus larges.' },
+    lanterne: { nom: 'Lanterne de veilleur', cout: { lingot: 3, charbon: 5, or: 10 }, equip: 'lanterne', niv: 1, etabli: true, desc: 'Ralentit les monstres et soigne les tiens.' },
+    lanterne2: { nom: 'Lanterne d’aurore', cout: { diamant: 3, lingot: 4, or: 30 }, equip: 'lanterne', niv: 2, etabli: true, desc: 'Une lumière plus large, qui soigne davantage.' },
     armure: { nom: 'Armure de fer', cout: { lingot: 8 }, equip: 'armure', niv: 1, etabli: true, desc: 'Chaque coup fait moins mal.' },
     piochediam: { nom: 'Pioche de diamant', cout: { diamant: 3, bois: 5 }, equip: 'pioche', niv: 4, etabli: true, desc: 'La roche fond devant elle.' },
     hachediam: { nom: 'Hache de diamant', cout: { diamant: 3, bois: 5 }, equip: 'hache', niv: 4, etabli: true, desc: 'Un arbre en un coup.' },
@@ -98,7 +102,7 @@
   V.IMPOTS = ['Aucun', 'Légers', 'Normaux', 'Lourds'];
   V.DEFIS = {
     mur: 'Poser un premier mur', sous: 'Descendre sous terre', torche: 'Éclairer les ténèbres', lit: 'Dormir dans son lit', vesse: 'Vaincre une vesse avant qu’elle n’explose', armure: 'Porter une armure', diamant: 'Trouver un diamant',
-    porte: 'Franchir une porte vers une autre carte', borne: 'Éveiller une borne de voyage', tresor: 'Ouvrir un trésor oublié', dix: 'Découvrir dix cartes', secret: 'Percer le secret d’une stèle', chef: 'Vaincre un gardien de donjon', trois: 'Vaincre les trois gardiens', cache: 'Ouvrir une cache scellée',
+    porte: 'Franchir une porte vers une autre carte', borne: 'Éveiller une borne de voyage', tresor: 'Ouvrir un trésor oublié', dix: 'Découvrir dix cartes', secret: 'Percer le secret d’une stèle', chef: 'Vaincre un gardien de donjon', trois: 'Vaincre les trois gardiens', cache: 'Ouvrir une cache scellée', esquive: 'Esquiver un coup au dernier moment', roles: 'Vaincre un monstre avec chacune des quatre armes',
   };
 
   // donne [ressource, quantité] contre reçoit [ressource, quantité]
@@ -109,20 +113,52 @@
   ];
 
   // v : vitesse, vue : distance de poursuite, pv, deg en demi-cœurs
+  /* elan : distance d'où il se jette, elanT : temps d'annonce ; tir : [projectile, vitesse, portée mini, portée maxi, repos] ;
+     saute : bondit sur sa proie ; terre : s'enfouit et surgit ; lourd : ne recule pas ; carapace : dégâts retirés ; meute : ils viennent à plusieurs */
   V.MONSTRES = {
     gelee: { pv: 2, v: 26, vue: 80, deg: 1, r: 6, or: 1 },
-    gobelin: { pv: 4, v: 46, vue: 105, deg: 2, r: 6, or: 3 },
-    pillard: { pv: 5, v: 40, vue: 70, deg: 2, r: 6, or: 4 },
-    sanglier: { pv: 5, v: 40, vue: 60, deg: 2, r: 7, or: 0, viande: 4 },
+    gobelin: { pv: 4, v: 46, vue: 105, deg: 2, r: 6, or: 3, elan: 30, elanT: .34 },
+    pillard: { pv: 5, v: 40, vue: 70, deg: 2, r: 6, or: 4, elan: 30, elanT: .34 },
+    sanglier: { pv: 5, v: 40, vue: 60, deg: 2, r: 7, or: 0, viande: 4, elan: 60, elanT: .5 },
     chauve: { pv: 1, v: 60, vue: 110, deg: 1, r: 5, or: 1, vole: true },
-    squelette: { pv: 5, v: 36, vue: 115, deg: 2, r: 6, or: 4 },
+    squelette: { pv: 5, v: 36, vue: 115, deg: 2, r: 6, or: 4, tir: ['os', 95, 45, 110, 1.8] },
     cerf: { pv: 3, v: 66, vue: 70, deg: 0, r: 7, or: 0, viande: 5, fuit: true },
     vesse: { pv: 4, v: 34, vue: 110, deg: 0, r: 7, or: 2, charbon: 2 },
     araignee: { pv: 4, v: 54, vue: 90, deg: 1, r: 7, or: 2 },
+    // Propres à une région
+    souchot: { pv: 6, v: 30, vue: 46, deg: 2, r: 7, or: 4, elan: 34, elanT: .4, cache: true, lourd: true },
+    guepe: { pv: 2, v: 74, vue: 100, deg: 1, r: 5, or: 2, vole: true, elan: 44, elanT: .3 },
+    crapaud: { pv: 5, v: 20, vue: 105, deg: 2, r: 8, or: 3, saute: 95 },
+    feufollet: { pv: 3, v: 34, vue: 125, deg: 1, r: 5, or: 3, vole: true, tir: ['flamme', 80, 34, 125, 2] },
+    loup: { pv: 4, v: 72, vue: 135, deg: 2, r: 7, or: 3, viande: 2, elan: 52, elanT: .32, meute: 3 },
+    givre: { pv: 6, v: 24, vue: 125, deg: 1, r: 7, or: 5, lourd: true, tir: ['glacon', 92, 26, 125, 2] },
+    scorpion: { pv: 5, v: 52, vue: 95, deg: 2, r: 7, or: 4, terre: true },
+    momie: { pv: 9, v: 27, vue: 100, deg: 3, r: 7, or: 7, lourd: true, elan: 26, elanT: .5 },
+    bouc: { pv: 6, v: 34, vue: 115, deg: 2, r: 8, or: 3, viande: 3, elan: 100, elanT: .6, charge: .75 },
+    crabe: { pv: 5, v: 40, vue: 85, deg: 2, r: 8, or: 4, carapace: 1, elan: 30, elanT: .4 },
+    salamandre: { pv: 6, v: 40, vue: 120, deg: 2, r: 7, or: 6, feu: true, tir: ['flamme', 100, 30, 115, 1.7] },
     golem: { pv: 30, v: 26, vue: 130, deg: 3, r: 14, or: 40, chef: true },
     ronceroi: { pv: 28, v: 95, vue: 160, deg: 2, r: 13, or: 60, chef: true },
     murene: { pv: 32, v: 84, vue: 160, deg: 2, r: 12, or: 80, chef: true, nage: true },
     titan: { pv: 32, v: 30, vue: 160, deg: 3, r: 14, or: 100, chef: true },
+  };
+  // Qui vit où, le jour et la nuit
+  V.FAUNE = {
+    plaine: { jour: ['cerf', 'sanglier', 'gobelin', 'guepe', 'gelee', 'sanglier'], nuit: ['gobelin', 'loup', 'chauve', 'vesse', 'squelette'] },
+    foret: { jour: ['cerf', 'souchot', 'gobelin', 'gobelin', 'sanglier', 'souchot'], nuit: ['souchot', 'araignee', 'gobelin', 'chauve', 'vesse'] },
+    marais: { jour: ['crapaud', 'gelee', 'gelee', 'crapaud', 'cerf', 'araignee'], nuit: ['feufollet', 'feufollet', 'crapaud', 'gelee', 'vesse'] },
+    neige: { jour: ['loup', 'cerf', 'givre', 'squelette', 'loup'], nuit: ['loup', 'givre', 'squelette', 'squelette', 'chauve'] },
+    desert: { jour: ['scorpion', 'scorpion', 'gobelin', 'momie', 'gelee'], nuit: ['momie', 'scorpion', 'squelette', 'araignee', 'vesse'] },
+    monts: { jour: ['bouc', 'bouc', 'gobelin', 'cerf', 'guepe'], nuit: ['bouc', 'loup', 'squelette', 'chauve', 'vesse'] },
+    iles: { jour: ['crabe', 'crabe', 'gelee', 'cerf', 'gobelin'], nuit: ['crabe', 'feufollet', 'gelee', 'chauve', 'vesse'] },
+    volcan: { jour: ['salamandre', 'salamandre', 'squelette', 'vesse', 'chauve'], nuit: ['salamandre', 'vesse', 'squelette', 'momie', 'chauve'] },
+  };
+  /* Le rôle vient de l'arme en main. portee : jusqu'où le bouton rouge vise tout seul. */
+  V.ARMES = {
+    epee: { nom: 'Épée', role: 'Guerrier', portee: 34, desc: 'Trois coups de suite : le dernier est large et repousse.' },
+    arc: { nom: 'Arc', role: 'Archer', portee: 165, desc: 'Vise tout seul. Plus fort de loin.' },
+    baton: { nom: 'Bâton', role: 'Mage', portee: 130, desc: 'Une boule qui éclate et touche tout autour.' },
+    lanterne: { nom: 'Lanterne', role: 'Veilleur', portee: 46, desc: 'Un cercle de lumière qui ralentit les monstres et soigne les tiens.' },
   };
 
   V.QUETES = [

@@ -9,6 +9,7 @@
     epee: () => bruit(.12, .22, 2600), coup: () => { bruit(.1, .4, 900); note(160, ac.currentTime, .1, 'square', .12); }, mal: () => suite([220, 150], .07, 'sawtooth', .16),
     bois: () => { bruit(.07, .5, 600); note(130, ac.currentTime, .07, 'triangle', .3); }, gain: () => suite([660, 880], .05, 'square', .05), mort: () => suite([330, 262, 196, 131], .16, 'triangle', .25),
     poof: () => bruit(.2, .25, 1400), menu: () => note(520, ac.currentTime, .05, 'square', .04), age: () => suite([392, 494, 587, 784, 988], .13, 'square', .08), quete: () => suite([523, 659, 784], .09, 'square', .07),
+    gros: () => { bruit(.18, .32, 1700); note(210, ac.currentTime, .12, 'sawtooth', .05); }, roule: () => bruit(.16, .16, 700), esquive: () => suite([988, 1319], .05, 'triangle', .16), boule: () => { bruit(.2, .16, 1200); note(300, ac.currentTime, .2, 'sine', .16); }, eclat: () => { bruit(.25, .45, 700); note(90, ac.currentTime, .22, 'triangle', .3); }, lueur: () => suite([740, 988], .08, 'sine', .1),
     fleche: () => bruit(.09, .2, 4200), plouf: () => { bruit(.15, .25, 800); note(300, ac.currentTime, .12, 'sine', .15); }, mord: () => suite([880, 1175], .06, 'square', .09), bloc: () => note(980, ac.currentTime, .12, 'triangle', .22), seisme: () => bruit(.4, .7, 220), alerte: () => suite([440, 330, 440, 330], .13, 'sawtooth', .1), soin: () => suite([523, 784, 1047], .07, 'triangle', .18),
   };
   V.son = n => { if (ac && actif) SONS[n](); };
