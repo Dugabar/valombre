@@ -178,7 +178,7 @@
       if (V.surf(p.m) ? p.m !== v.m || Math.hypot((v.x + 1.5) * T - p.x, (v.y + 1.5) * T - p.y) > 26 * T : true) return this.dire(p, 'Va chercher ' + h.nom + ' à ' + v.nom + '.');
       p.comp = h.id; p.sale = true; this.vSale(v); this.dire(p, h.nom + ' t’accompagne.'); this.defi(p, 'compagnon');
     },
-    avVoir(p) { if (!this.presTableau(p)) return this.dire(p, 'Approche-toi d’un tableau d’aventures ou d’un Foyer.'); if (!p.av || !p.av.offres.length || p.av.m !== p.m) this.offrir(p); p.envoyer({ k: 'panneau', p: 'aventures' }); this.avLivrer(p); },
+    avVoir(p) { if (!this.presTableau(p)) return this.dire(p, 'Approche-toi d’un tableau d’aventures ou d’un Foyer.'); this.avLivrer(p); if (!p.av || !p.av.offres.length || p.av.m !== p.m) this.offrir(p); p.envoyer({ k: 'panneau', p: 'aventures' }); },
     avAutres(p) { if (!this.presTableau(p) || p.cdAv > this.t) return; p.cdAv = this.t + 5; this.offrir(p); },
     avPrendre(p, m) {
       if (!this.presTableau(p) || !p.av || p.av.m !== p.m) return; const o = p.av.offres[m.n | 0]; if (!o) return; const c = { ...o };

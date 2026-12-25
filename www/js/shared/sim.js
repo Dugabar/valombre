@@ -61,7 +61,7 @@
       f.res = { ...zero(V.RES), ...f.res }; f.eq = { armure: 0, baton: 0, lanterne: 0, ...f.eq }; f.arm = f.arm || []; f.honneur = f.honneur || 0; f.faction = f.faction || ''; f.comp = f.comp || 0; const avant = f.vu, snap = f.snap; f.vu = Date.now(); f.met = { ...zero(V.METIERS), ...f.met };
       if (f.village && !(this.villages.has(f.village) && this.villages.get(f.village).membres.includes(cle))) f.village = 0; if (!f.drap.hon) { f.drap.hon = 1; f.honneur += this.honneurAcquis(f); } const tombe = !(f.pv > 0); if (tombe) f.pv = f.pvMax;
       const p = { ...f, cle, id: this.nid++, envoyer, dir: 1, marche: 0, bud: 60, inv: 0, cdA: 0, cdU: 0, connus: new Set(), sale: true, saleV: true, peche: null, mord: 0, cdC: 0, dort: 0, surP: false, repos: this.t, ordre: [], stele: 0, cdE: 0, esq: 0, rip: 0, combo: 0, tCombo: 0, soinL: 0, lev: V.DONJONS[f.m] ? V.DONJONS[f.m].depart : 0, levT: 0, levN: [] };
-      p.terre = 0; p.rel = 0; p.cdI = 0; if (tombe || !this.esp.libre(p.m, p.x, p.y, p.drap)) this.versFoyer(p); this.retrouverEquipe(p);
+      p.terre = 0; p.rel = 0; p.cdI = 0; if (V.gele(p.m, this.t)) this.esp.gel.add(p.m); if (tombe || !this.esp.libre(p.m, p.x, p.y, p.drap)) this.versFoyer(p); this.retrouverEquipe(p);
       p.carte = p.m; this.joueurs.set(p.id, p); this.fiches.set(cle, this.fiche(p));
       envoyer({ k: 'init', id: p.id, seed: this.seed, t: this.t, carte: this.paquet(p.m), atlas: this.atlas(p), villages: [...this.villages.values()].map(v => this.vPublic(v)), pos: [p.m, p.x, p.y] });
       this.annonce(p.nom + ' arrive dans le royaume.', p); if (avant) this.retour(p, avant, snap);
@@ -141,6 +141,7 @@
       const [x, y] = V.devant(s, 3, l); this.poserEn(p, q.vers, x, y); this.defi(p, 'porte');
     }
     poserEn(p, m, x, y) {   // au plus près de la case voulue
+      if (V.gele(m, this.t)) this.esp.gel.add(m);
       let px = (x + .5) * T, py = (y + .5) * T; const bon = (a, b) => this.esp.c(m, x + a, y + b) !== C.LAVE && this.esp.libre(m, (x + a + .5) * T, (y + b + .5) * T, p.drap);
       if (!bon(0, 0)) for (let r = 1; r < 9 && px !== null; r++) for (let b = -r; b <= r && px !== null; b++) for (let a = -r; a <= r; a++) if (Math.max(Math.abs(a), Math.abs(b)) === r && bon(a, b)) { p.m = m; p.x = (x + a + .5) * T; p.y = (y + b + .5) * T; px = null; break; }
       if (px !== null) { p.m = m; p.x = px; p.y = py; }
@@ -259,7 +260,7 @@
       if (s.chef && o.m > 1000) return this.gardien(o, s, dt, c, vers, aller);
       if (o.k === 'golem') {
         const g = V.SALLES.gardien;
-        if (!c || c.y > (g.y + 9) * T) { o.pv = Math.min(s.pv, o.pv + dt * 2); o.st = 'erre'; const a = Math.atan2((g.y + 2.5) * T - o.y, (g.cx + .5) * T - o.x); if (Math.hypot((g.y + 2.5) * T - o.y, (g.cx + .5) * T - o.x) > 4) aller(a, s.v); return; }
+        if (!c || c.y > (g.y + 9) * T) { o.pv = Math.min(o.pvm, o.pv + dt * 2); o.st = 'erre'; const a = Math.atan2((g.y + 2.5) * T - o.y, (g.cx + .5) * T - o.x); if (Math.hypot((g.y + 2.5) * T - o.y, (g.cx + .5) * T - o.x) > 4) aller(a, s.v); return; }
         if (o.st === 'charge') { if (!aller(o.ca, 170) || o.st_t <= 0) { o.st = 'sonne'; o.st_t = 2.2; this.fxA(1, o.x, o.y, ['q']); } }
         else if (o.st === 'vise') { if (o.st_t <= 0) { o.st = 'charge'; o.st_t = 1.4; o.ca = vers; } }
         else if (o.st === 'frappe') { if (o.st_t <= 0) { const n = o.pv < 15 ? 12 : 8, z = alea(); for (let i = 0; i < n; i++) this.tirer(1, o.x, o.y - 4, (i + z) / n * TAU, 80, 2, 0, 'caillou', 2.4); this.fxA(1, o.x, o.y, ['q']); o.st = 'cherche'; o.st_t = 1.1; } }
@@ -362,7 +363,7 @@
       this.menage();
     }
     // On ne garde que les cartes des joueurs présents et celles des villages
-    menage() { const g = new Set([...this.joueurs.values()].map(p => p.m)); for (const v of this.villages.values()) if (!v.cite) g.add(v.m); for (const m of [...g]) if (V.sous(m)) g.add(V.jumelle(m)); this.esp.purger(g); }
+    menage() { if (this.pvObj.size > 4000) this.pvObj.clear(); const g = new Set([...this.joueurs.values()].map(p => p.m)); for (const v of this.villages.values()) if (!v.cite) g.add(v.m); for (const m of [...g]) if (V.sous(m)) g.add(V.jumelle(m)); this.esp.purger(g); }
     couper(cle, delai) { this.esp.coupes.add(cle); this.repousses.set(cle, this.t + delai); this.pvObj.delete(cle); this.pour(Math.floor(cle / 1e6), { k: 'coupe', c: cle }); }
 
     // ---- Un pas de simulation --------------------------------------------

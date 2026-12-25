@@ -3,6 +3,22 @@
   const T = V.T, CONTOUR = '#1c2430';
   const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   V.toile = toile;
+  // Adoucit un dessin : on double deux fois sa finesse en arrondissant les marches d'escalier, sans rien flouter
+  function doubler(s, w, h, bord) {
+    const o = new Uint32Array(w * h * 4), W = w * 2;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, p = s[i], a = y ? s[i - w] : bord ? p : 0, b = x < w - 1 ? s[i + 1] : bord ? p : 0, c = x ? s[i - 1] : bord ? p : 0, d = y < h - 1 ? s[i + w] : bord ? p : 0, k = y * 2 * W + x * 2;
+      o[k] = c === a && c !== d && a !== b ? a : p; o[k + 1] = a === b && a !== c && b !== d ? b : p; o[k + W] = d === c && d !== b && c !== a ? c : p; o[k + W + 1] = b === d && b !== a && d !== c ? d : p;
+    }
+    return o;
+  }
+  const lisses = new WeakMap();
+  V.lisser = (c, fois = 2, bord = false) => {
+    let w = c.width, h = c.height, d = new Uint32Array(c.getContext('2d').getImageData(0, 0, w, h).data.buffer); for (let i = 0; i < fois; i++) { d = doubler(d, w, h, bord); w *= 2; h *= 2; }
+    const o = toile(w, h); o.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(d.buffer), w, h), 0, 0); return o;
+  };
+  V.lisse = c => { let q = lisses.get(c); if (!q) lisses.set(c, q = V.lisser(c)); return q; };
+  V.vue = c => V.lisse(c).toDataURL();   // pour les images de l'interface
   // P(couleur, x, y, l, h) pose un rectangle ; un contour sombre est ajouté autour
   function dessin(w, h, f, contour = CONTOUR) {
     const c = toile(w, h), g = c.getContext('2d', { willReadFrequently: true });
@@ -252,7 +268,7 @@
   S.renardgivre = palir(S.loup, '#d8f3ff', .58);
   S.tableau = V.toile(30, 30); { const x = S.tableau.getContext('2d'), P = (c, a, b, l, h) => { x.fillStyle = c; x.fillRect(a, b, l, h); }; P('#1c2430', 3, 4, 4, 26); P('#1c2430', 23, 4, 4, 26); P('#7a4d30', 4, 5, 2, 24); P('#7a4d30', 24, 5, 2, 24); P('#1c2430', 0, 5, 30, 18); P('#a9743f', 1, 6, 28, 16); P('#c98f55', 1, 6, 28, 2); P('#1c2430', 0, 1, 30, 5); P('#c4412f', 1, 2, 28, 3); P('#f3ead2', 4, 9, 7, 9); P('#fff', 13, 10, 6, 7); P('#f3ead2', 21, 9, 6, 8); P('#c4412f', 7, 9, 1, 1); P('#c4412f', 16, 10, 1, 1); P('#c4412f', 24, 9, 1, 1); for (const [a, b] of [[5, 12], [5, 14], [14, 13], [14, 15], [22, 12], [22, 14]]) P('#8a7a62', a, b, 4, 1); }
   V.icones = {}; V.url = {};
-  for (const k in I) { V.icones[k] = dessin(14, 14, I[k]); V.url[k] = V.icones[k].toDataURL(); }
+  for (const k in I) { V.icones[k] = dessin(14, 14, I[k]); V.url[k] = V.vue(V.icones[k]); }
 
   // Sol : une case peinte selon son type et ses voisines
   const COL = { 0: '#2a6f97', 1: '#3a8fb0', 2: '#ead9a0', 3: '#7dbb57', 4: '#5fa04e', 5: '#d5b67c', 6: '#7a7480', 7: '#a59f97', 8: '#6d8f5c', 9: '#a9784e', 10: '#6a6f86', 11: '#34384c', 12: '#12151f', 13: '#cfc4ae', 14: '#2b2732', 15: '#7a7088', 16: '#e0561f', 17: '#b5ac9d', 18: '#e2ebf4', 19: '#544d53' };

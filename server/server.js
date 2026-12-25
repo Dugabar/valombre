@@ -16,6 +16,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 const serveur = http.createServer((req, res) => {
   let u; try { u = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
   if (u === '/etat') { res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ joueurs: monde.joueurs.size, villages: [...monde.villages.values()].filter(v => !v.cite).length })); return; }
+  if (u.includes('\0')) { res.writeHead(400).end(); return; }
   const f = path.join(WWW, u === '/' ? 'index.html' : path.normalize(u));
   if (!f.startsWith(WWW + path.sep)) { res.writeHead(403).end(); return; }
   fs.readFile(f, (e, d) => e ? res.writeHead(404).end('Introuvable') : res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-cache' }).end(d));

@@ -2,7 +2,10 @@
 (function (V) {
   const { T, C, O, N } = V, S = V.S, TAU = Math.PI * 2, $ = i => document.getElementById(i);
   const cv = $('jeu'), g = cv.getContext('2d'), sur = $('dessus'), h = sur.getContext('2d');
-  let L = 0, H = 0, zoom = 4, dpr = 1;
+  let L = 0, H = 0, zoom = 4, dpr = 1, K = 3, peine = false;   // K : finesse de l'image, en points par pixel du dessin
+  // Tout dessin passe par sa version adoucie ; les images déjà fines sont marquées « brut »
+  const peindre = g.drawImage.bind(g), brut = c => { c.brut = true; return c; }, net = v => Math.round(v * K) / K;
+  g.drawImage = (s, ...a) => { if (s.brut) return peindre(s, ...a); const f = V.lisse(s); if (a.length === 8) return peindre(f, a[0] * 4, a[1] * 4, a[2] * 4, a[3] * 4, a[4], a[5], a[6], a[7]); peindre(f, a[0], a[1], a.length === 4 ? a[2] : s.width, a.length === 4 ? a[3] : s.height); };
   const J = V.J = { net: null, esp: null, t: 60, id: 0, moi: null, vil: null, villages: new Map(), moiPos: { m: 0, x: 0, y: 0 }, dir: 1, angle: Math.PI / 2, marche: 0, ents: new Map(), qui: new Map(), pose: null, objet: 'arc', peche: null, titre: true, bulles: new Map(), brume: new Uint8Array(64 * 64), brumeM: -1, atlas: { vus: [0], bornes: [0], tres: [], hist: {}, cpt: {}, trouv: [], dons: [], secr: [] }, suivi: null, bloc: 0, horsBloc: null };
   Object.assign(J, { eq: [], chefEq: 0, invits: [], enLigne: [], canal: '', muets: new Set((V.lire('valombre-muets') || '').split('\n').filter(Boolean)) });
   V.effets = V.lire('valombre-effets') !== 'reduits';
@@ -17,16 +20,16 @@
     zoom = Math.max(2, Math.round(Math.min(w, k) / (11.5 * T))); L = Math.ceil(w / zoom); H = Math.ceil(k / zoom);
     // Le serveur n'envoie que ce qui est proche : ne pas montrer plus loin
     while (L > 470 || H > 510) { zoom++; L = Math.ceil(w / zoom); H = Math.ceil(k / zoom); }
-    cv.width = L; cv.height = H; cv.style.width = L * zoom / dpr + 'px'; cv.style.height = H * zoom / dpr + 'px'; sur.width = w; sur.height = k; nuit.width = Math.ceil(L / 2); nuit.height = Math.ceil(H / 2);
+    K = V.effets && !peine ? 3 : 2; cv.width = L * K; cv.height = H * K; cv.style.width = L * zoom / dpr + 'px'; cv.style.height = H * zoom / dpr + 'px'; sur.width = w; sur.height = k; nuit.width = Math.ceil(L / 2); nuit.height = Math.ceil(H / 2);
   }
-  const nuit = V.toile(1, 1), gn = nuit.getContext('2d');
+  const nuit = brut(V.toile(1, 1)), gn = nuit.getContext('2d');
 
   // ---- Sol, peint par blocs de 8 x 8 cases et gardé en mémoire ----
   const blocs = new Map(), B = 8;
   function bloc(m, bx, by) {
     const k = m + ':' + bx + ':' + by; let c = blocs.get(k); if (c) return c;
-    if (blocs.size > 220) blocs.delete(blocs.keys().next().value);
-    c = V.peindreBloc(J.esp, m, bx, by); blocs.set(k, c); return c;
+    if (blocs.size > 130) blocs.delete(blocs.keys().next().value);
+    c = brut(V.peindreBloc(J.esp, m, bx, by)); blocs.set(k, c); return c;
   }
   // Un changement de case se voit aussi sur les blocs voisins
   const repeindre = cle => { const m = Math.floor(cle / 1e6), i = cle - m * 1e6, x = i % V.larg(m), y = Math.floor(i / V.larg(m)); for (const a of [-2, 2]) for (const b of [-2, 2]) blocs.delete(m + ':' + Math.floor((x + a) / B) + ':' + Math.floor((y + b) / B)); V.carteImage = null; };
@@ -222,29 +225,34 @@
   let camX = 0, camY = 0;
   const AMB = [[0, 255, 206, 176], [22, 255, 234, 214], [60, 255, 255, 255], [265, 255, 252, 244], [300, 255, 196, 142], [330, 170, 120, 158], [352, 76, 86, 148], [452, 70, 80, 146], [480, 255, 206, 176]];
   function ambiante(t) { let i = 0; while (AMB[i + 1][0] < t) i++; const a = AMB[i], b = AMB[i + 1], u = (t - a[0]) / (b[0] - a[0]); return [1, 2, 3].map(k => Math.round(a[k] + (b[k] - a[k]) * u)); }
-  const lueur = (c0, c1) => { const c = V.toile(64, 64), q = c.getContext('2d'), r = q.createRadialGradient(32, 32, 1, 32, 32, 32); r.addColorStop(0, c0); r.addColorStop(.5, c1); r.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = r; q.fillRect(0, 0, 64, 64); return c; };
+  const lueur = (c0, c1) => { const c = V.toile(64, 64), q = c.getContext('2d'), r = q.createRadialGradient(32, 32, 1, 32, 32, 32); r.addColorStop(0, c0); r.addColorStop(.5, c1); r.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = r; q.fillRect(0, 0, 64, 64); return brut(c); };
   const LUM = { feu: lueur('rgba(255,214,150,1)', 'rgba(214,120,52,.55)'), jour: lueur('rgba(235,235,255,1)', 'rgba(150,160,200,.5)'), lave: lueur('rgba(255,150,70,.9)', 'rgba(190,50,20,.4)') };
-  const nuages = V.toile(128, 128); { const q = nuages.getContext('2d'), im = q.createImageData(128, 128); for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const f = (a, b) => V.bruit(a / 26, b / 26, 900) * .7 + V.bruit(a / 11, b / 11, 901) * .3, u = x / 128, v = y / 128, n = (f(x, y) * (1 - u) + f(x - 128, y) * u) * (1 - v) + (f(x, y - 128) * (1 - u) + f(x - 128, y - 128) * u) * v; im.data[(y * 128 + x) * 4 + 2] = 40; im.data[(y * 128 + x) * 4 + 3] = Math.max(0, Math.min(1, (n - .53) * 9)) * 48; } q.putImageData(im, 0, 0); }
+  const nuages = brut(V.toile(128, 128)); { const q = nuages.getContext('2d'), im = q.createImageData(128, 128); for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const f = (a, b) => V.bruit(a / 26, b / 26, 900) * .7 + V.bruit(a / 11, b / 11, 901) * .3, u = x / 128, v = y / 128, n = (f(x, y) * (1 - u) + f(x - 128, y) * u) * (1 - v) + (f(x, y - 128) * (1 - u) + f(x - 128, y - 128) * u) * v; im.data[(y * 128 + x) * 4 + 2] = 40; im.data[(y * 128 + x) * 4 + 3] = Math.max(0, Math.min(1, (n - .53) * 9)) * 48; } q.putImageData(im, 0, 0); }
   // Le soleil tourne : les ombres s'inclinent et s'allongent matin et soir
   let soleil = 0, forceOmbre = 0;
   const projeter = (s, x, bas, dx = 0) => { if (!V.effets || forceOmbre < .02) return; g.save(); g.globalAlpha = forceOmbre; g.transform(1, 0, -soleil, .42, x, bas); g.drawImage(V.enNoir(s), -(s.width >> 1) + dx, -s.height + 2); g.restore(); };
-  const ombre = (x, y, l) => { g.fillStyle = 'rgba(20,30,40,.26)'; g.fillRect(x - l, y - 1, l * 2, 3); g.fillRect(x - l + 1, y - 2, l * 2 - 2, 5); };
-  const vent = (x, y, f = 1) => V.effets ? Math.round(Math.sin(horloge * 1.5 * f + x * .7 + y * .35) + Math.sin(horloge * .43 + x * .2) * .8) * .5 : 0;
+  const ombre = (x, y, l) => { g.fillStyle = 'rgba(20,30,40,.26)'; g.beginPath(); g.ellipse(x, y + .5, l, Math.max(2.4, l * .36), 0, 0, TAU); g.fill(); };
+  const vent = (x, y, f = 1) => V.effets ? net((Math.sin(horloge * 1.5 * f + x * .7 + y * .35) + Math.sin(horloge * .43 + x * .2) * .8) * .55) : 0;
   const OBJ = { [O.SAPIN]: ['sapin', 9], [O.ROCHER]: ['rocher', 7], [O.FILON]: ['filon', 7], [O.BUISSON]: ['buisson', 7], [O.HERBE]: ['herbe', 3], [O.POT]: ['pot', 5], [O.CACTUS]: ['cactus', 5], [O.SAPINEIGE]: ['sapineige', 9], [O.PALMIER]: ['palmier', 8], [O.ARBREMORT]: ['arbremort', 7] };
+  // Dessine s posé sur ses pieds, avec un peu de souplesse : il respire, se penche, s'écrase
+  const vivre = (s, x, bas, lx = 1, ly = 1, a = 0) => { if (!V.effets || lx === 1 && ly === 1 && !a) return g.drawImage(s, x - (s.width >> 1), bas - s.height); g.save(); g.translate(x, bas); if (a) g.rotate(a); g.scale(lx, ly); g.drawImage(s, -(s.width >> 1), -s.height); g.restore(); };
   function personnage(feuille, x, y, dir, marche, id, epee, vis = 1) {
-    x = Math.round(x); y = Math.round(y); if (marche === 2) { ombre(x, y + 2, 8); g.save(); g.translate(x, y - 3); g.rotate(-Math.PI / 2); g.drawImage(feuille[1][0], -9, -11); g.restore(); return; }   // à terre
+    x = net(x); y = net(y); if (marche === 2) { ombre(x, y + 2, 8); g.save(); g.translate(x, y - 3); g.rotate(-Math.PI / 2); g.drawImage(feuille[1][0], -9, -11); g.restore(); return; }   // à terre
     if (!nage(J.moiPos.m, x, y)) { if (forceOmbre > .1 && V.effets) projeter(feuille[dir][0], x, y + 3); ombre(x, y + 2, 5); } const pas = marche ? [1, 0, 2, 0][Math.floor(horloge * 9 + id) & 3] : 0; let s = feuille[dir][pas]; const w = swings.get(id), choc = chocs.has(id), ro = roule.get(id);
     if (ro && V.effets) for (let i = 1; i < 4; i++) { g.globalAlpha = .3 / i; g.drawImage(s, x - 9 - Math.cos(ro.a) * i * 7, y - 18 - Math.sin(ro.a) * i * 7); } g.globalAlpha = 1; if (ro) { s = feuille[dir][1 + (Math.floor(ro.t * 18) & 1)]; y += 2; }
     const arme = () => { if (!w) return; const gros = w.arme === 'gros', am = gros ? 1.9 : 1.15; if (w.arme === 'arc' || w.arme === 'baton' || w.arme === 'lanterne') { g.save(); g.translate(x + Math.cos(w.a) * 9, y - 7 + Math.sin(w.a) * 8); if (w.arme === 'arc') g.rotate(w.a); g.drawImage(V.icones[w.arme], -8, w.arme === 'arc' ? -8 : -12); g.restore(); return; } const a = w.a - am + Math.min(1, w.t / (gros ? .22 : .17)) * am * 2; g.save(); g.translate(x, y - 7); g.rotate(a); if (w.ic) { g.drawImage(V.icones[w.ic], 5, -8); } else { g.fillStyle = '#1c2430'; g.fillRect(6, -2, 17, 4); g.fillStyle = epee >= 4 ? '#6fe8f5' : epee === 3 ? '#9fc6ff' : epee === 2 ? '#eef3f6' : '#b99a7a'; g.fillRect(9, -1, 13, 2); g.fillStyle = '#f0b429'; g.fillRect(8, -3, 2, 6); } g.restore(); if (!w.ic) { g.strokeStyle = gros ? 'rgba(255,214,130,.8)' : 'rgba(255,255,255,.5)'; g.lineWidth = gros ? 5 : 2; g.beginPath(); g.arc(x, y - 7, gros ? 24 : 19, w.a - am, a); g.stroke(); } };
-    g.globalAlpha = vis; if (dir === 3) arme(); if (nage(J.moiPos.m, x, y)) { g.drawImage(choc ? V.enBlanc(s) : s, 0, 0, s.width, 15, x - 9, y - 12 + Math.round(Math.sin(horloge * 3)), s.width, 15); g.fillStyle = 'rgba(217,242,242,.8)'; const l = 7 + Math.round(Math.sin(horloge * 4)); g.fillRect(x - l, y + 2, l * 2, 1); g.fillRect(x - 4, y + 4, 8, 1); } else g.drawImage(choc ? V.enBlanc(s) : s, x - 9, y - 18); if (dir !== 3) arme(); g.globalAlpha = 1;
+    g.globalAlpha = vis; if (dir === 3) arme(); if (nage(J.moiPos.m, x, y)) { g.drawImage(choc ? V.enBlanc(s) : s, 0, 0, s.width, 15, x - 9, y - 12 + Math.round(Math.sin(horloge * 3)), s.width, 15); g.fillStyle = 'rgba(217,242,242,.8)'; const l = 7 + Math.round(Math.sin(horloge * 4)); g.fillRect(x - l, y + 2, l * 2, 1); g.fillRect(x - 4, y + 4, 8, 1); } else { const c = Math.sin((horloge * 9 + id) * Math.PI / 2), u = Math.sin(horloge * 2.4 + id * 1.3); vivre(choc ? V.enBlanc(s) : s, x, y + 4 - (marche && !ro ? Math.abs(c) * 1.3 : 0), 1, marche ? 1 : 1 + u * .02, marche && !ro ? c * .045 : 0); } if (dir !== 3) arme(); g.globalAlpha = 1;
   }
   function monstre(e) {
     if (V.MONSTRES[e.k].cache && !e.st) { g.drawImage(S.souche, Math.round(e.x) - 8, Math.round(e.y) - 10); return; }   // on dirait une simple souche
     if (e.st === 5) { ombre(e.x, e.y + 2, 9); if (Math.random() < .5) part.push({ x: e.x + Math.random() * 20 - 10, y: e.y, vx: 0, vy: -26, t: .4, c: '#7a5a3c', l: 2 }); return; }   // sous terre
     if (e.st !== 6) e.sautT = 0; else if (!e.sautT) e.sautT = horloge;
-    const x = Math.round(e.x), y = Math.round(e.y), s = V.MONSTRES[e.k], choc = chocs.has(e.id) || e.st === 2 && Math.floor(horloge * 6) & 1, chef = s.chef, saut = e.sautT ? Math.sin(Math.min(1, (horloge - e.sautT) / .7) * Math.PI) * (chef ? 34 : 20) : 0, bouge = e.st !== 4 && Math.hypot(e.cx - e.x, e.cy - e.y) > .6;
+    const x = net(e.x), y = net(e.y), s = V.MONSTRES[e.k], choc = chocs.has(e.id) || e.st === 2 && Math.floor(horloge * 6) & 1, chef = s.chef, saut = e.sautT ? Math.sin(Math.min(1, (horloge - e.sautT) / .7) * Math.PI) * (chef ? 34 : 20) : 0, bouge = e.st !== 4 && Math.hypot(e.cx - e.x, e.cy - e.y) > .6;
     if (S[e.k].length === 4) personnageM(S[e.k], e, bouge, choc);
-    else { ombre(x, y + 2, s.r); const f = S[e.k][e.d || 1][Math.floor(horloge * (e.k === 'chauve' ? 9 : 5) + e.id) & (bouge || s.vole || e.k === 'gelee' ? 1 : 0)], t = e.st === 2 ? Math.round(Math.sin(horloge * 50)) : 0; g.drawImage(choc ? V.enBlanc(f) : f, x - (f.width >> 1) + t, y - f.height + 4 - (s.vole ? 8 : 0) - saut); if (e.st === 4) { g.fillStyle = '#ffd34d'; for (let i = 0; i < 3; i++) g.fillRect(x + Math.cos(horloge * 5 + i * 2.1) * 13, y - (chef ? 38 : 20) + Math.sin(horloge * 5 + i * 2.1) * 3, 2, 2); } }
+    else { ombre(x, y + 2, s.r); const f = S[e.k][e.d || 1][Math.floor(horloge * (e.k === 'chauve' ? 9 : 5) + e.id) & (bouge || s.vole || e.k === 'gelee' ? 1 : 0)], t = e.st === 2 ? Math.round(Math.sin(horloge * 50)) : 0; {
+      const mou = e.k === 'gelee' ? .13 : s.vole ? .03 : bouge ? .05 : .025, w = Math.sin(horloge * (e.k === 'gelee' ? 7 : bouge ? 13 : 2.6) + e.id), ly = 1 + w * mou + (e.st === 2 ? -.1 : saut ? .08 : 0);
+      vivre(choc ? V.enBlanc(f) : f, x + t, y + 4 - (s.vole ? 8 + Math.sin(horloge * 3 + e.id) * 1.5 : bouge ? Math.abs(Math.sin(horloge * 9 + e.id)) * 1.4 : 0) - saut, 2 - ly, ly, bouge && !s.vole ? Math.sin(horloge * 9 + e.id) * .04 : 0);
+    } if (e.st === 4) { g.fillStyle = '#ffd34d'; for (let i = 0; i < 3; i++) g.fillRect(x + Math.cos(horloge * 5 + i * 2.1) * 13, y - (chef ? 38 : 20) + Math.sin(horloge * 5 + i * 2.1) * 3, 2, 2); } }
     if (e.pv < 1) { const w = chef ? 34 : 14, k = y - (chef ? 44 : 23) - saut; g.fillStyle = '#1c2430'; g.fillRect(x - w / 2 - 1, k, w + 2, 4); g.fillStyle = '#e2384a'; g.fillRect(x - w / 2, k + 1, Math.max(1, Math.round(w * e.pv)), 2); }
   }
   function personnageM(f, e, bouge, choc) { const dx = e.cx - e.x, dy = e.cy - e.y; if (bouge) e.dd = V.dir4(Math.atan2(dy, dx)); if (choc) chocs.set(e.id, Math.max(.01, chocs.get(e.id) || 0)); personnage(f, e.x, e.y, e.dd ?? 1, bouge, e.id, 1); }
@@ -273,11 +281,11 @@
 
   function dessiner(dt) {
     const p = J.moiPos, m = p.m, esp = J.esp, air = V.surf(m), sous = V.sous(m), bio = V.biome(m), carte = esp.carte(m); horlogeMonde += dt; if (Math.abs(horlogeMonde - J.t) > 1) horlogeMonde = J.t;
-    camX = p.x - L / 2; camY = p.y - 6 - H / 2; if (tremble.t > 0) { tremble.t -= dt; camX += Math.random() * 4 - 2; camY += Math.random() * 4 - 2; } camX = Math.round(camX); camY = Math.round(camY);
-    const mt = V.meteo(m, J.t), gel = V.gele(m, J.t) && !J.titre; if (gel !== esp.gel.has(m)) { gel ? esp.gel.add(m) : esp.gel.delete(m); blocs.clear(); } temps(m, mt);
+    camX = p.x - L / 2; camY = p.y - 6 - H / 2; if (tremble.t > 0) { tremble.t -= dt; camX += Math.random() * 4 - 2; camY += Math.random() * 4 - 2; } camX = net(camX); camY = net(camY);
+    const mt = V.meteo(m, J.t), gel = V.gele(m, J.t - .5) && !J.titre; if (gel !== esp.gel.has(m)) { gel ? esp.gel.add(m) : esp.gel.delete(m); blocs.clear(); } temps(m, mt);
     const h24 = J.t % V.JOUR, jour = !air ? 0 : Math.max(0, Math.min(1, h24 / 25, (V.NUIT - h24) / 25)); soleil = Math.max(-1.2, Math.min(1.2, (h24 / V.NUIT - .5) * 2.6)); forceOmbre = jour * .27;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = V.interieur(m) ? V.COL[11] : sous ? '#17141c' : m && bio !== 'iles' ? '#9a92a0' : V.COL[0]; g.fillRect(0, 0, L, H); g.translate(-camX, -camY);
-    const bt = B * T; for (let y = Math.floor(camY / bt); y * bt < camY + H; y++) for (let x = Math.floor(camX / bt); x * bt < camX + L; x++) g.drawImage(bloc(m, x, y), x * bt, y * bt);
+    g.setTransform(K, 0, 0, K, 0, 0); g.imageSmoothingEnabled = true; g.fillStyle = V.interieur(m) ? V.COL[11] : sous ? '#17141c' : m && bio !== 'iles' ? '#9a92a0' : V.COL[0]; g.fillRect(0, 0, L, H); g.translate(-camX, -camY);
+    const bt = B * T; for (let y = Math.floor(camY / bt); y * bt < camY + H; y++) for (let x = Math.floor(camX / bt); x * bt < camX + L; x++) g.drawImage(bloc(m, x, y), x * bt, y * bt, bt, bt);
     avance(m, bt);
     const x0 = Math.floor(camX / T) - 1, x1 = Math.ceil((camX + L) / T) + 1, y0 = Math.floor(camY / T) - 1, y1 = Math.ceil((camY + H) / T) + 3, liste = [], lum = [], w = carte.w, haut = carte.h, drap = J.moi ? J.moi.drap : {}, omb = [];
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
@@ -362,19 +370,19 @@
     if (J.pose) { const [x, y] = placer(), d = V.BATIMENTS[J.pose], ok = !esp.refus(m, J.pose, x, y), { c, H: k } = V.dessinBat(J.pose, Math.max(d.age, J.vil ? J.vil.age : 1)); g.fillStyle = ok ? 'rgba(120,230,140,.5)' : 'rgba(230,70,70,.5)'; g.fillRect(x * T, y * T, d.l * T, d.h * T); g.globalAlpha = .75; g.drawImage(c, x * T - 1, y * T - k - 1); g.globalAlpha = 1; }
     if (J.peche) { const x = J.peche.x, y = J.peche.y + (J.peche.e === 2 ? 2 : Math.round(Math.sin(horloge * 3))); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1; g.beginPath(); g.moveTo(p.x, p.y - 14); g.lineTo(x, y); g.stroke(); g.fillStyle = '#d8384a'; g.fillRect(x - 2, y - 2, 4, 3); g.fillStyle = '#fff'; g.fillRect(x - 2, y + 1, 4, 1); }
     for (const t of traits) { g.strokeStyle = '#fff2c0'; g.lineWidth = 1; g.beginPath(); g.moveTo(t.x, t.y); g.lineTo(t.x2, t.y2 - 6); g.stroke(); }
-    for (const q of part) { g.fillStyle = q.c; g.fillRect(Math.round(q.x), Math.round(q.y), q.l || 2, q.l || 2); }
+    for (const q of part) { const l = (q.l || 2) / 2; g.fillStyle = q.c; g.beginPath(); g.arc(q.x + l, q.y + l, l * 1.1, 0, TAU); g.fill(); }
     for (const o of ondes) { const u = o.t / .35, r = o.r * (.35 + .65 * Math.sqrt(u)); if (o.plein) { g.fillStyle = `rgba(${o.c},${.3 * (1 - u)})`; g.beginPath(); g.arc(o.x, o.y, r, 0, TAU); g.fill(); } g.strokeStyle = `rgba(${o.c},${1 - u})`; g.lineWidth = 3 * (1 - u) + 1; g.beginPath(); g.arc(o.x, o.y, r, 0, TAU); g.stroke(); }
     for (const q of eclats) { const u = q.t / .35; g.globalAlpha = 1 - u; g.fillStyle = '#ffe9b0'; g.beginPath(); g.arc(q.x, q.y - 4, 12 + u * 32, 0, TAU); g.fill(); g.globalAlpha = 1; }
     // Lumière : on multiplie l'image par une carte de lumière colorée, puis on ajoute les halos
     const am = m === 1 ? [92, 92, 140] : m > 1000 ? [...V.DONJONS[m].nuit] : sous ? [26, 24, 40] : ambiante(h24), neige = mt.k === 'neige' || mt.k === 'froid', pluie = V.effets && !J.titre && (mt.k === 'pluie' || neige) ? mt.f * (mt.k === 'froid' ? .5 : 1) : 0; if (pluie) for (let i = 0; i < 3; i++) am[i] = Math.round(am[i] * (1 - pluie * [.3, .24, .14][i]));
-    const sombre = 1 - Math.min(...am) / 255; g.setTransform(1, 0, 0, 1, 0, 0);
-    if (air && jour > .1 && V.effets) { g.globalAlpha = jour; const o = (v, n) => ((v % n) + n) % n, X = -o(camX - horloge * 7, 512), Y = -o(camY + horloge * 2, 512); g.imageSmoothingEnabled = true; for (let y = Y; y < H; y += 512) for (let x = X; x < L; x += 512) g.drawImage(nuages, x, y, 512, 512); g.imageSmoothingEnabled = false; g.globalAlpha = 1; }
+    const sombre = 1 - Math.min(...am) / 255; g.setTransform(K, 0, 0, K, 0, 0);
+    if (air && jour > .1 && V.effets) { g.globalAlpha = jour; const o = (v, n) => ((v % n) + n) % n, X = -o(camX - horloge * 7, 512), Y = -o(camY + horloge * 2, 512); g.imageSmoothingEnabled = true; for (let y = Y; y < H; y += 512) for (let x = X; x < L; x += 512) g.drawImage(nuages, x, y, 512, 512); g.globalAlpha = 1; }
     if (sombre > .02) {
       gn.globalCompositeOperation = 'source-over'; gn.fillStyle = `rgb(${am})`; gn.fillRect(0, 0, nuit.width, nuit.height);
       if (sombre > .3) { gn.globalCompositeOperation = 'lighter'; if (!J.titre) lum.push([p.x, p.y - 8, sous ? (J.atlas.dons.includes('lanterne') ? 120 : 66) : J.atlas.dons.includes('lanterne') ? 100 : V.interieur(m) ? 80 : 56, 'jour']); const fo = Math.min(1, (sombre - .3) * 3); gn.globalAlpha = fo; for (const [x, y, r, c] of lum) gn.drawImage(LUM[c || 'feu'], (x - camX - r) / 2, (y - camY - r) / 2, r, r); gn.globalAlpha = 1; }
       g.imageSmoothingEnabled = true; g.globalCompositeOperation = 'multiply'; g.drawImage(nuit, 0, 0, L, H);
       if (sombre > .3 && V.effets) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = .16; for (const [x, y, r, c] of lum) if (c !== 'jour') g.drawImage(LUM[c || 'feu'], x - camX - r * .6, y - camY - r * .6, r * 1.2, r * 1.2); g.globalAlpha = 1; }
-      g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false;
+      g.globalCompositeOperation = 'source-over';
     }
     if (V.effets && air) {
       if (pluie && neige) { g.fillStyle = `rgba(255,255,255,${.85 * pluie})`; for (let i = 0; i < 90; i++) { const x = V.hash(i, 1, 5) * L + Math.sin(horloge * .8 + i) * 12 - horloge * 9 - camX, y = V.hash(i, 2, 5) * H + horloge * (26 + i % 5 * 7) - camY, q = i % 3 ? 1 : 2; g.fillRect(Math.round(((x % L) + L) % L), Math.round(((y % H) + H) % H), q, q); } }
@@ -428,7 +436,7 @@
       if (n) return [n.x * T, n.y * T]; if (!pt) return null; if (pt[3] === 'brasier') return [(pt[1] + .5) * T, (pt[2] + .5) * T];
       const x = pt[1] + (V.hash(pt[1], pt[2], 90) - .5) * 14, y = pt[2] + (V.hash(pt[1], pt[2], 91) - .5) * 14; return Math.hypot(x - J.moiPos.x / T, y - J.moiPos.y / T) < 14 ? null : [x * T, y * T];   // on approche, puis on cherche
     }
-    if (J.suivi === 'av') { const c = J.moi.av && J.moi.av.cours, n = c && c.t === 'lettre' && V.PNJ.find(o => o.id === c.pnj); if (!c || !V.surf(J.moiPos.m)) return null; if (n) return n.m === J.moiPos.m ? [n.x * T, n.y * T] : versCarte(n.m); if (c.x) return c.m === J.moiPos.m ? [(c.x + .5) * T, (c.y + .5) * T] : versCarte(c.m); return null; }
+    if (J.suivi === 'av' && J.moi.av && J.moi.av.cours) { const c = J.moi.av.cours, n = c.t === 'lettre' && V.PNJ.find(o => o.id === c.pnj); if (!V.surf(J.moiPos.m)) return null; if (n) return n.m === J.moiPos.m ? [n.x * T, n.y * T] : versCarte(n.m); if (c.x) return c.m === J.moiPos.m ? [(c.x + .5) * T, (c.y + .5) * T] : versCarte(c.m); return null; }
     const q = J.moi.quete, m = J.moiPos.m, d = J.moi.drap, S = V.SALLES, s = n => [(S[n].cx + .5) * T, (S[n].cy + .5) * T];
     if (m === 1) return q > 8 ? [(S.entree.cx + .5) * T, (S.entree.y + 9) * T] : s(!J.moi.eq.arc ? 'arc' : !d.oeil ? 'centre' : !d.cle ? 'cle' : 'gardien');
     if (m > 1000) { const z = V.salles(m), o = V.DONJONS[m].objet, c = n => [(z[n].cx + .5) * T, (z[n].cy + .5) * T]; return d['b' + m] ? [(z.gardien.cx + .5) * T, (z.gardien.y - .5) * T] : c(!d[o] ? 'objet' : !d['g' + m] ? 'leviers' : !d['k' + m] ? 'cle' : 'gardien'); }
@@ -442,9 +450,11 @@
   V.toucherJoueur = (cx, cy) => { const x = cx * dpr / zoom + camX, y = cy * dpr / zoom + camY; let c = null, d = 20; for (const e of J.ents.values()) if (e.k === 'j') { const q = Math.hypot(e.x - x, e.y - 8 - y); if (q < d) { d = q; c = e; } } if (c && J.qui.has(c.id)) V.ui.joueur(c.id); };
 
   // ---- Boucle ----
-  let avant = 0, saut = false, icA = '';
+  let avant = 0, saut = false, icA = '', nImages = 0, tImages = 0;
+  // Si l'appareil peine à suivre, on dessine un peu moins fin
+  const mesurer = d => { if (peine || !V.effets || J.titre || d > .25) return; tImages += d; if (++nImages < 150) return; if (tImages / nImages > .024) { peine = true; taille(); } nImages = tImages = 0; };
   function boucle(t) {
-    requestAnimationFrame(boucle); if (!V.effets && (saut = !saut)) return; let dt = Math.min(.05, (t - avant) / 1000 || 0); avant = t; if (!J.esp) return; horloge += dt; J.horloge = horloge;
+    requestAnimationFrame(boucle); if (!V.effets && (saut = !saut)) return; let dt = Math.min(.05, (t - avant) / 1000 || 0); mesurer((t - avant) / 1000 || 0); avant = t; if (!J.esp) return; horloge += dt; J.horloge = horloge;
     if (J.titre) { J.t = 120; J.moiPos.m = 0; J.moiPos.x = (V.CITE.x + 1 + Math.sin(horloge * .07) * 9) * T; J.moiPos.y = (V.CITE.y + 2 + Math.cos(horloge * .05) * 6) * T; }
     else { if (J.net) J.net.tic(dt); if (J.moi) avancer(dt); inv -= dt; }
     const reel = dt; if (fige > 0) { fige -= dt; dt *= .12; } for (const l of [zones, ondes]) for (let i = l.length; i--;) if ((l[i].t += dt) > (l[i].d || .35)) l.splice(i, 1); for (const [k, w] of roule) if ((w.t += reel) > .24) roule.delete(k);
@@ -460,5 +470,5 @@
   }
   addEventListener('resize', taille); taille(); requestAnimationFrame(boucle);
   const garder = () => { if (J.net && !J.titre) { J.net.sauver(); garderBrume(); } };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { garder(); V.pauseSon(); aTenu = false; } else V.reveillerSon(); }); addEventListener('pagehide', garder); setInterval(garder, 15000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { garder(); V.pauseSon(); aTenu = false; } else { V.reveillerSon(); if (J.net && J.net.reprendre && !J.titre) J.net.reprendre(); } }); addEventListener('pagehide', garder); setInterval(garder, 15000);
 })(globalThis.V);

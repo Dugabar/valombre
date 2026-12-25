@@ -1,7 +1,7 @@
 {
-  "code": 9,
-  "nom": "0.9",
-  "nouveautes": "Un monde plus vivant : habitants avec un nom et un caractère, compagnon de voyage, météo qui gèle les lacs ou cache des créatures rares, petites aventures de quelques minutes.",
-  "sha256": "ecda76b08cc860ce50e6daef0675fc2128e8d477b97471edb7a8c2de0d2766cb",
-  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=9"
+  "code": 10,
+  "nom": "0.9.1",
+  "nouveautes": "Des graphismes plus doux et moins carrés, des personnages et des monstres mieux animés, et plusieurs corrections.",
+  "sha256": "c46a7ab296c0350cd72cbac00997be6c1eae6296077172f4594e5fcfd80018d6",
+  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=10"
 }

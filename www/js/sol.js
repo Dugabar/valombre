@@ -63,10 +63,19 @@
       if (c === C.PONT) { g.drawImage(V.S.blocs[4], px, py); g.fillStyle = '#5a3a24'; if (esp.c(m, wx, wy + 1) !== C.PONT) g.fillRect(px, py + 14, 16, 2); if (esp.c(m, wx, wy - 1) !== C.PONT) g.fillRect(px, py, 16, 1); }
       else if (V.solide(esp, m, wx, wy)) roche(g, esp, m, wx, wy, px, py);
     }
-    return cv;
+    return V.lisser(cv, 1, true);
   };
   const TEINTES = { feu: ['#2a2024', '#43353a', '#574549', '#6a565a', '#83696a'], froid: ['#4b566a', '#6d7c92', '#8a9ab0', '#b4c3d4', '#eef5fb'], sable: ['#6e4f35', '#94704b', '#b28a5e', '#c9a374', '#e2c190'], 0: ['#4b4654', '#6b6474', '#837b8a', '#9a92a0', '#b6aebb'], 2: ['#2b2732', '#4a4351', '#5f5667', '#756a7c', '#90839a'] };
+  // Les bords des falaises ondulent et leurs angles sont arrondis : on découpe la case avant de peindre la roche
   function roche(g, esp, m, x, y, px, py) {
+    const vide = (a, b) => !V.solide(esp, m, x + a, y + b), n = vide(0, -1), s = vide(0, 1), o = vide(-1, 0), e = vide(1, 0);
+    if (!(n || s || o || e)) return paroi(g, esp, m, x, y, px, py);
+    // Le creux en un point du bord ne dépend que de ce point : les cases voisines se raccordent
+    const w = (a, b, k) => hash(x * 2 + a, y * 2 + b, 360 + k) * 3.4, G = b => o ? w(0, b, 1) : 0, D = b => 16 - (e ? w(2, b, 1) : 0), H = a => n ? w(a, 0, 2) : 0, r = 6;
+    const P = [[G(1), 8], [G(0), n && o ? r + H(0) : n ? H(0) : 0], [n && o ? r + G(0) : o ? G(0) : 0, H(0)], [8, H(1)], [n && e ? D(0) - r : D(0), H(2)], [D(0), n && e ? r + H(2) : n ? H(2) : 0], [D(1), 8], [D(2), s && e ? 12 : 16], [s && e ? D(2) - 4 : D(2), 16], [8, 16], [s && o ? G(2) + 4 : G(2), 16], [G(2), s && o ? 12 : 16]];
+    g.save(); g.beginPath(); P.forEach(([a, b], i) => i ? g.lineTo(px + a, py + b) : g.moveTo(px + a, py + b)); g.closePath(); g.clip(); paroi(g, esp, m, x, y, px, py); g.restore();
+  }
+  function paroi(g, esp, m, x, y, px, py) {
     const sous = V.sous(m), q = TEINTES[sous ? 2 : { volcan: 'feu', neige: 'froid', desert: 'sable' }[V.biome(m)] || 0], R = (c, a, b, l = 1, h = 1) => { g.fillStyle = c; g.fillRect(px + a, py + b, l, h); }, r = n => hash(x * 5 + n, y * 11 + n * 7, 350), plein = (a, b) => V.solide(esp, m, x + a, y + b);
     if (!V.expose(esp, m, x, y)) { R(sous ? '#17141c' : q[3], 0, 0, 16, 16); if (!sous) for (let i = 0; i < 6; i++) R(q[i & 1 ? 2 : 4], Math.floor(r(i) * 13), Math.floor(r(i + 9) * 14), 3, 1); return; }
     const h = plein(0, -1), b = plein(0, 1), g0 = plein(-1, 0), d = plein(1, 0), face = b ? 16 : 6;
@@ -75,7 +84,6 @@
       R(q[4], 0, 5, 16, 1); R(q[2], 0, 6, 16, 10); for (let i = 0; i < 4; i++) { const a = i * 4 + Math.floor(r(i + 20) * 2), k = 5 + Math.floor(r(i + 24) * 5); R(q[1], a, 7, 1, k); R(q[3], a + 1, 7, 2, k - 2); } R(q[1], 0, 13, 16, 2); R(q[0], 0, 15, 16, 1); for (let i = 0; i < 3; i++) R(q[1], Math.floor(r(i + 30) * 14), 9 + i * 2, 3, 1);
     }
     if (!h) { R(q[4], 0, 0, 16, 1); R(q[2], 0, 1, 16, 1); } if (!g0) R(q[4], 0, 1, 1, face); if (!d) R(q[1], 15, 0, 1, 16);
-    for (const [a, c, ex, ey] of [[-1, -1, 0, 0], [1, -1, 13, 0]]) if (!h && !plein(a, 0)) { g.clearRect(px + (a < 0 ? 0 : 15), py, 1, 3); g.clearRect(px + (a < 0 ? 0 : 13), py, 3, 1); g.fillStyle = sous ? '#544d5a' : '#99938a'; g.fillRect(px + (a < 0 ? 0 : 15), py, 1, 3); g.fillRect(px + (a < 0 ? 0 : 13), py, 3, 1); }
     if (!sous && q === TEINTES[0] && r(40) < .3) { R('#5c9b4c', 2 + Math.floor(r(41) * 8), 1, 5, 2); R('#7ebc59', 3 + Math.floor(r(41) * 8), 1, 2, 1); }
     const o = sous ? esp.o(m, x, y) : 0; if (o) { const [a, c] = { [O.CHARBON]: ['#15171e', '#4c5364'], [O.FILON]: ['#c06f34', '#ffbe80'], [O.OR]: ['#e0a11d', '#ffe88f'], [O.DIAMANT]: ['#35bcd4', '#e0fcff'] }[o]; for (const [u, v] of [[2, 3], [8, 2], [11, 8], [5, 9], [2, 12], [10, 12]]) { R(a, u, v, 4, 3); R(c, u, v, 2, 1); } }
   }
