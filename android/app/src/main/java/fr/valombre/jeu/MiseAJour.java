@@ -58,7 +58,7 @@ class MiseAJour {
                 if (v.getInt("code") > BuildConfig.VERSION_CODE) {
                     byte[] d = lire(v.getString("apk"), MAX);
                     if (!empreinte(d).equalsIgnoreCase(v.getString("sha256"))) throw new IOException("empreinte différente");
-                    jeu.runOnUiThread(() -> { apk = d; nom = v.optString("nom"); nouveautes = v.optString("nouveautes"); proposer(); });
+                    jeu.runOnUiThread(() -> { apk = d; nom = v.optString("nom"); nouveautes = v.optString("nouveautes"); if (devant == null) enPartant(); else proposer(); });
                 } else notes.edit().putLong("vu", System.currentTimeMillis()).apply();
             } catch (Exception e) {
                 Log.w(TAG, "vérification impossible", e);   // hors ligne : on réessaiera
@@ -90,6 +90,7 @@ class MiseAJour {
 
     /** Quand on quitte le jeu, la version déjà téléchargée s'installe sans rien demander, si Android le permet. */
     void enPartant() {
+        if (jeu.isChangingConfigurations()) return;   // simple relance de l'affichage
         devant = null;
         if (apk != null && Build.VERSION.SDK_INT >= 31 && jeu.getPackageManager().canRequestPackageInstalls()) installer();
     }
