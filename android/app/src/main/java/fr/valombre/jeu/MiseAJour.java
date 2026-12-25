@@ -23,7 +23,7 @@ import java.security.MessageDigest;
 import org.json.JSONObject;
 
 /**
- * Mise à jour automatique depuis les versions publiées sur GitHub.
+ * Mise à jour automatique depuis la version publiée dans le dépôt GitHub.
  * L'APK est téléchargé en silence et son empreinte vérifiée. Android refuse de lui-même
  * toute version qui ne serait pas signée avec la même clé.
  */
@@ -38,7 +38,7 @@ class MiseAJour {
     private final SharedPreferences notes;
     private byte[] apk;
     private String nom = "", nouveautes = "";
-    private boolean enCours, propose;
+    private boolean enCours, propose, lancee;
 
     MiseAJour(Activity jeu, Runnable sauver) {
         this.jeu = jeu;
@@ -95,6 +95,8 @@ class MiseAJour {
     }
 
     private void installer() {
+        if (lancee) return;   // une seule installation, même si on quitte le jeu pendant ce temps
+        lancee = true;
         final byte[] d = apk;
         new Thread(() -> {
             try {

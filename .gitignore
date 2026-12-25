@@ -9,4 +9,4 @@ android/cle.properties
 *.keystore
 *.jks
 *.apk
-sortie
+!telechargement/Valombre.apk

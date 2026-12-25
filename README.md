@@ -2,7 +2,7 @@
 
 Jeu Android en pixels : aventure à la Zelda, métiers à la Ultima Online, blocs et mines à la Minecraft, villages qui deviennent des villes à la SimCity et passent d'âge en âge.
 
-**[Télécharger la dernière version pour Android](https://github.com/Dugabar/valombre/releases/latest/download/Valombre.apk)**
+**[Télécharger la dernière version pour Android](https://github.com/Dugabar/valombre/raw/main/telechargement/Valombre.apk)**
 
 Ouvre le fichier sur le téléphone et autorise l'installation. Ensuite, le jeu se met à jour tout seul : il télécharge les nouvelles versions publiées ici et propose de les installer.
 
@@ -24,7 +24,7 @@ En ligne, le mettre derrière un proxy HTTPS (Caddy par exemple), avec `PROXY=1`
 
 1. Augmenter `versionCode` et `versionName` dans `android/app/build.gradle`.
 2. `CLE_VALOMBRE=/chemin/cle.properties outils/publier.sh "Ce qui change"`
-3. Créer la version GitHub `v<nom>` avec `sortie/Valombre.apk` et `sortie/version.json`.
+3. Pousser `telechargement/` sur `main` : les jeux installés la trouveront.
 
 La clé de signature n'est pas dans le dépôt et ne doit jamais y être. Sans elle, l'APK compilé est signé avec une clé locale et ne peut pas remplacer la version officielle.
 

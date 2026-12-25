@@ -4,14 +4,19 @@ import android.app.Activity;
 import android.graphics.Insets;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 
@@ -21,6 +26,7 @@ public class Jeu extends Activity {
     private static final String HOTE = "jeu.valombre.invalid";
     private WebView vue;
     private MiseAJour maj;
+    private static long dernierArret;
 
     @Override
     protected void onCreate(Bundle etat) {
@@ -51,6 +57,12 @@ public class Jeu extends Activity {
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 return !HOTE.equals(r.getUrl().getHost());
             }
+
+            @Override
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                affichageArrete();
+                return true;
+            }
         });
         FrameLayout cadre = new FrameLayout(this);
         cadre.addView(vue);
@@ -63,8 +75,29 @@ public class Jeu extends Activity {
             });
         }
         setContentView(cadre);
-        maj = new MiseAJour(this, () -> vue.evaluateJavascript("dispatchEvent(new Event('pagehide'))", null));
+        maj = new MiseAJour(this, () -> { if (vue != null) vue.evaluateJavascript("dispatchEvent(new Event('pagehide'))", null); });
         vue.loadUrl("https://" + HOTE + "/");
+    }
+
+    /** Relance le jeu si l'affichage s'arrête. Après deux arrêts rapprochés, attend un geste du joueur. */
+    private void affichageArrete() {
+        if (vue == null) return;
+        ((ViewGroup) vue.getParent()).removeView(vue);
+        vue.destroy();
+        vue = null;
+        long t = SystemClock.elapsedRealtime();
+        boolean repete = dernierArret != 0 && t - dernierArret < 60000;
+        dernierArret = t;
+        if (!repete) { recreate(); return; }
+        TextView mot = new TextView(this);
+        mot.setText("Le jeu s'est arrêté. Ta dernière sauvegarde est conservée.\n\nTouche l'écran pour relancer.");
+        mot.setTextColor(0xFFF2E6C8);
+        mot.setBackgroundColor(0xFF1C2430);
+        mot.setTextSize(18);
+        mot.setGravity(Gravity.CENTER);
+        mot.setPadding(48, 48, 48, 48);
+        mot.setOnClickListener(v -> recreate());
+        setContentView(mot);
     }
 
     private static String type(String c) {
@@ -77,17 +110,18 @@ public class Jeu extends Activity {
     @Override
     public void onWindowFocusChanged(boolean actif) {
         super.onWindowFocusChanged(actif);
-        if (actif) vue.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+        if (actif && vue != null) vue.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
 
-    @Override protected void onPause() { super.onPause(); vue.onPause(); }
-    @Override protected void onResume() { super.onResume(); vue.onResume(); maj.verifier(); }
+    @Override protected void onPause() { super.onPause(); if (vue != null) vue.onPause(); }
+    @Override protected void onResume() { super.onResume(); if (vue != null) vue.onResume(); maj.verifier(); }
     @Override protected void onStop() { super.onStop(); maj.enPartant(); }
 
     /** Le bouton retour ferme d'abord les panneaux du jeu. */
     @Override
     public void onBackPressed() {
+        if (vue == null) { moveTaskToBack(true); return; }
         vue.evaluateJavascript("!!(window.V && V.retour && V.retour())", r -> { if (!"true".equals(r)) moveTaskToBack(true); });
     }
 }
