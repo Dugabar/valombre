@@ -1,7 +1,7 @@
 {
-  "code": 10,
-  "nom": "0.9.1",
-  "nouveautes": "Des graphismes plus doux et moins carrés, des personnages et des monstres mieux animés, et plusieurs corrections.",
-  "sha256": "c46a7ab296c0350cd72cbac00997be6c1eae6296077172f4594e5fcfd80018d6",
-  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=10"
+  "code": 11,
+  "nom": "0.9.2",
+  "nouveautes": "Réglages de confort (gros boutons, main gauche, vibrations, musique à part), une musique par paysage, prix du marché vivants, fabrication par cinq.",
+  "sha256": "5a3acfa92d9ec83b8cb320f9b37c15664b9e68b9d10a06c2d3f3f90acfa9690c",
+  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=11"
 }

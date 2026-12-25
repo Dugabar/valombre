@@ -9,6 +9,11 @@
   const J = V.J = { net: null, esp: null, t: 60, id: 0, moi: null, vil: null, villages: new Map(), moiPos: { m: 0, x: 0, y: 0 }, dir: 1, angle: Math.PI / 2, marche: 0, ents: new Map(), qui: new Map(), pose: null, objet: 'arc', peche: null, titre: true, bulles: new Map(), brume: new Uint8Array(64 * 64), brumeM: -1, atlas: { vus: [0], bornes: [0], tres: [], hist: {}, cpt: {}, trouv: [], dons: [], secr: [] }, suivi: null, bloc: 0, horsBloc: null };
   Object.assign(J, { eq: [], chefEq: 0, invits: [], enLigne: [], canal: '', muets: new Set((V.lire('valombre-muets') || '').split('\n').filter(Boolean)) });
   V.effets = V.lire('valombre-effets') !== 'reduits';
+  // Confort de jeu, réglé dans Menu, Moi
+  V.reglages = { vibre: V.lire('valombre-vibre') !== 'non', gaucher: V.lire('valombre-gaucher') === 'oui', grands: V.lire('valombre-grands') === 'oui' };
+  V.vibrer = ms => { if (V.reglages.vibre && navigator.vibrate) try { navigator.vibrate(ms); } catch {} };
+  const poserReglages = () => { document.body.classList.toggle('gaucher', V.reglages.gaucher); document.body.classList.toggle('grands', V.reglages.grands); }; poserReglages();
+  V.regler = k => { V.reglages[k] = !V.reglages[k]; V.ecrire('valombre-' + k, V.reglages[k] ? 'oui' : 'non'); poserReglages(); if (k === 'vibre') V.vibrer(40); };
   J.arme = V.lire('valombre-arme') || 'epee';
   V.armes = () => Object.keys(V.ARMES).filter(a => J.moi && J.moi.eq[a]);
   const armeMain = () => J.moi && J.moi.eq[J.arme] ? J.arme : 'epee';
@@ -87,6 +92,7 @@
       case 'mort': V.son('mort'); V.ui.fondu(); V.ui.info(m.txt, true); break;
       case 'dlg': V.ui.dialogue(m.nom, m.txt, m.choix, m.rep); break;
       case 'panneau': V.ui.ouvrir(m.p); break;
+      case 'cours': J.cours = m.c; V.ui.maj(); break;
       case 'quete': V.son('quete'); V.ui.nouvelleQuete(); break;
       case 'age': V.son('age'); V.ui.age(m.a); break;
       case 'peche': J.peche = m.e ? { ...J.peche, e: m.e, x: m.x ?? J.peche?.x, y: m.y ?? J.peche?.y } : null; if (m.e === 1) V.son('plouf'); if (m.e === 2) V.son('mord'); if (m.txt) V.ui.info(m.txt); break;
@@ -104,12 +110,12 @@
       flot.push({ x: x + (Math.random() - .5) * 10, y: y - 18, txt: b + (gros ? ' !' : ''), t: 0, c: gros ? '#ffb04a' : '#ffe08a', z: gros ? 23 : 16 }); V.son('coup'); if (V.effets) { fige = Math.max(fige, gros ? .085 : .04); tremble.t = Math.max(tremble.t, gros ? .12 : .05); }
     }
     else if (k === 'r') { roule.set(a, { t: 0, a: b }); if (a !== J.id) V.son('roule'); }
-    else if (k === 'e') { V.son('esquive'); flot.push({ x, y: y - 20, txt: 'Esquivé !', t: 0, c: '#9ff0c8', z: 18 }); ondes.push({ x, y: y - 6, r: 22, t: 0, c: '159,240,200' }); if (a === J.id) riposte = 2; }
+    else if (k === 'e') { V.son('esquive'); flot.push({ x, y: y - 20, txt: 'Esquivé !', t: 0, c: '#9ff0c8', z: 18 }); ondes.push({ x, y: y - 6, r: 22, t: 0, c: '159,240,200' }); if (a === J.id) { riposte = 2; V.vibrer(20); } }
     else if (k === 'z') zones.push({ x, y, r: a, d: b, t: 0 });
     else if (k === 'l') { V.son('lueur'); ondes.push({ x, y: y - 4, r: b, t: 0, c: '255,226,140', plein: 1 }); }
     else if (k === 'x') { V.son('eclat'); ondes.push({ x, y: y - 6, r: a, t: 0, c: '255,140,70', plein: 1 }); poussiere(x, y - 6, '#ffb04a', 14); }
-    else if (k === 'h') { chocs.set(a, .16); poussiere(x, y - 6, '#fff2c0', 5); flot.push({ x, y: y - 18, txt: '-' + b, t: 0, c: a === J.id ? '#ff8a80' : '#ffe08a' }); if (a === J.id) { kx = c * 170; ky = d * 170; kt = .16; inv = .9; V.son('mal'); } else { V.son('coup'); tremble.t = Math.max(tremble.t, .05); } }
-    else if (k === 'boum') { tremble.t = .45; V.son('seisme'); poussiere(x, y, '#ffb04a', 22); poussiere(x, y, '#f1e8d4', 22); eclats.push({ x, y, t: 0 }); }
+    else if (k === 'h') { chocs.set(a, .16); poussiere(x, y - 6, '#fff2c0', 5); flot.push({ x, y: y - 18, txt: '-' + b, t: 0, c: a === J.id ? '#ff8a80' : '#ffe08a' }); if (a === J.id) { V.vibrer(45); kx = c * 170; ky = d * 170; kt = .16; inv = .9; V.son('mal'); } else { V.son('coup'); tremble.t = Math.max(tremble.t, .05); } }
+    else if (k === 'boum') { V.vibrer(70); tremble.t = .45; V.son('seisme'); poussiere(x, y, '#ffb04a', 22); poussiere(x, y, '#f1e8d4', 22); eclats.push({ x, y, t: 0 }); }
     else if (k === 'meche') V.son('alerte');
     else if (k === 'd') { poussiere(x, y - 4, a === 'pot' ? '#d98d62' : '#f3f0e6', 12); V.son('poof'); }
     else if (k === 'c') { poussiere(x, y, '#e0c08a', 5); V.son('bois'); secoues.set(b * N + a, .15); }
@@ -394,7 +400,7 @@
       const c = mt.k === 'brume' ? '206,216,226' : '222,184,118', a = mt.f * (1 - sombre * .55), v = g.createRadialGradient(L / 2, H / 2 + 6, 26, L / 2, H / 2 + 6, Math.max(L, H) * .56); v.addColorStop(0, `rgba(${c},${.08 * a})`); v.addColorStop(.55, `rgba(${c},${.55 * a})`); v.addColorStop(1, `rgba(${c},${.92 * a})`); g.fillStyle = v; g.fillRect(0, 0, L, H);
       if (V.effets) { g.fillStyle = `rgba(${mt.k === 'brume' ? '255,255,255' : '250,222,160'},${.13 * a})`; for (let i = 0; i < 9; i++) { const l = 60 + V.hash(i, 6, 5) * 90, x = V.hash(i, 1, 6) * L * 2 + horloge * (mt.k === 'sable' ? 90 : 9) * (1 + i % 3 * .3) - camX * .9, y = V.hash(i, 2, 6) * H * 2 - camY * .9; g.fillRect(Math.round(((x % (L + 160)) + L + 160) % (L + 160)) - 160, Math.round(((y % H) + H) % H), l, mt.k === 'sable' ? 2 : 7); } }
     }
-    V.ambiance(!air ? 'crypte' : sombre > .5 ? 'nuit' : 'jour');
+    V.ambiance([...J.ents.values()].some(e => V.MONSTRES[e.k]?.chef) ? 'gardien' : !air ? 'crypte' : sombre > .5 ? 'nuit' : bio);
   }
   // Dit en une ligne ce que le nouveau temps change
   let dernierTemps = '';

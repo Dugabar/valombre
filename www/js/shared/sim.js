@@ -20,7 +20,7 @@
       this.repousses = new Map(s.repousses || []);
       for (const k of this.repousses.keys()) this.esp.coupes.add(k);
       this.joueurs = new Map(); this.mobs = new Map(); this.tirs = new Map();
-      this.pvObj = new Map(); this.fx = []; this.accApp = 0; this.accEco = 0; this.boss = {};
+      this.pvObj = new Map(); this.fx = []; this.accApp = 0; this.accEco = 0; this.boss = {}; this.ventes = new Map(s.ventes || []);
       if (this.villages.size) for (const b of s.bats) this.esp.poser(b); else this.creerCite();
       for (const [k, b] of s.blocs || []) this.esp.blocs.set(k, b);
       for (const [k, c] of s.sols || []) this.esp.sol(k, c);
@@ -43,7 +43,7 @@
     }
     serialiser() {
       for (const p of this.joueurs.values()) this.fiches.set(p.cle, this.fiche(p));
-      return { seed: this.seed, fin: Date.now(), t: this.t, nid: this.nid, joueurs: Object.fromEntries(this.fiches), villages: [...this.villages.values()], bats: [...this.esp.bats.values()], repousses: [...this.repousses], blocs: [...this.esp.blocs], sols: [...this.esp.sols] };
+      return { seed: this.seed, fin: Date.now(), t: this.t, nid: this.nid, joueurs: Object.fromEntries(this.fiches), villages: [...this.villages.values()], bats: [...this.esp.bats.values()], repousses: [...this.repousses], blocs: [...this.esp.blocs], sols: [...this.esp.sols], ventes: [...this.ventes].filter(([, v]) => this.cran(v) > 0) };
     }
     fiche(p) { p.vu = Date.now(); p.snap = this.cliche(p); return JSON.parse(JSON.stringify(Object.fromEntries(SAUV.map(k => [k, p[k]])))); }
 
@@ -71,6 +71,7 @@
       if (this.joueurs.get(p.id) !== p) return; if (p.terre) this.mourir(p); p.vu = Date.now(); const e = this.equipeDe(p); if (e) e.abs.set(p.cle, this.t + 300);   // il a cinq minutes pour revenir dans son équipe
       this.fiches.set(p.cle, this.fiche(p)); this.joueurs.delete(p.id); this.annonce(p.nom + ' est parti.');
     }
+    cran(v) { return v ? Math.max(0, v[0] - (this.t - v[1]) / 40) : 0; }
     // Ce que les joueurs ont changé sur une carte : le client refait le reste à partir de la graine
     paquet(m) { const e = this.esp; return { m, coupes: [...e.coupes.de(m).keys()], blocs: [...e.blocs.de(m)], sols: [...e.sols.de(m)], bats: [...e.bats.values()].filter(b => b.m === m).map(b => this.bPublic(b)) }; }
     bPublic(b) { return { id: b.id, t: b.t, m: b.m, x: b.x, y: b.y, v: b.v, n: b.n }; }
@@ -545,10 +546,12 @@
       if (r.besoin && !p.eq[r.besoin]) return this.dire(p, r.desc);
       if (r.savoir && !this.savoir(p, r.savoir)) return this.dire(p, 'Ton village doit d’abord étudier : ' + V.SAVOIRS[r.savoir].nom + '.');
       if (r.equip && p.eq[r.equip] >= r.niv) return this.dire(p, 'Tu as déjà aussi bien.');
-      const cout = m.r === 'potion' && this.savoir(p, 'herboristerie') ? { herbe: 2 } : r.cout; if (!this.payer(p, cout)) return;
-      this.pratiquer(p, 'artisan');
+      const cout = m.r === 'potion' && this.savoir(p, 'herboristerie') ? { herbe: 2 } : r.cout; let fois = r.equip ? 1 : Math.min(10, Math.max(1, m.n | 0));
+      while (fois > 1 && Object.entries(cout).some(([k, n]) => p.res[k] < n * fois)) fois--;   // autant que possible, sans dépasser ce qui est demandé
+      if (!this.payer(p, Object.fromEntries(Object.entries(cout).map(([k, n]) => [k, n * fois])))) return;
+      for (let i = 0; i < fois; i++) this.pratiquer(p, 'artisan');
       if (r.equip) { p.eq[r.equip] = r.niv; p.exc[r.equip] = alea() < .05 + p.met.artisan / 200 ? 1 : 0; this.dire(p, r.nom + (p.exc[r.equip] ? ' : une pièce exceptionnelle !' : ' : c’est fabriqué.')); if (r.equip === 'armure') this.defi(p, 'armure'); this.quetes(p); }
-      else this.gagner(p, r.objet || r.res, r.n);
+      else this.gagner(p, r.objet || r.res, r.n * fois);
     },
     fonder(p, m) {
       const x = m.x | 0, y = m.y | 0, nom = propre(m.nom, 18) || 'Le hameau de ' + p.nom;
@@ -596,8 +599,12 @@
     },
     troc(p, m) {
       const t = V.TROCS[m.i | 0]; if (!t) return; if (!this.batProche(p, 'marche', 6)) return this.dire(p, 'Approche-toi d’un marché.');
-      if (this.payer(p, { [t[0][0]]: t[0][1] })) this.gagner(p, t[1][0], t[1][1] + (p.faction === 'ambre' ? Math.max(1, Math.round(t[1][1] * .1)) : 0));
+      const vend = t[1][0] === 'or', cle = p.m + ':' + t[0][0], cran = vend ? this.cran(this.ventes.get(cle)) : 0, n = vend ? V.vente(t[1][1], cran) : t[1][1];
+      if (!this.payer(p, { [t[0][0]]: t[0][1] })) return; this.gagner(p, t[1][0], n + (p.faction === 'ambre' ? Math.max(1, Math.round(n * .1)) : 0));
+      if (vend) { this.ventes.set(cle, [Math.min(12, cran + 1), this.t]); ACTIONS.cours.call(this, p); }
     },
+    // Les prix du marché de cette carte : combien de crans chaque ressource a perdus
+    cours(p) { const c = {}; for (const [[r], [q]] of V.TROCS) if (q === 'or') { const n = this.cran(this.ventes.get(p.m + ':' + r)); if (n > 0) c[r] = Math.round(n * 100) / 100; } p.envoyer({ k: 'cours', c }); },
     voyager(p, m) {
       const c = m.c | 0; if (!V.surf(p.m) || !V.carteValable(c) || !p.bornes.includes(c) || c === p.m) return; const [x, y] = V.borne(p.m);
       if (Math.hypot((x + .5) * T - p.x, (y + .5) * T - p.y) > 4.5 * T) return this.dire(p, 'Approche-toi d’une borne pour voyager.');
@@ -615,7 +622,7 @@
         if (p.quete > 1 && !r.length) { const d = Object.entries(V.DONJONS).find(([k]) => !p.drap['b' + k]); if (d) txt += ' On murmure aussi qu’un gardien dort sous ' + V.nomCarte(d[1].m) + '. Ouvre ton Journal, je t’ai marqué la route.'; }
         this.quetes(p);
       } else if (n.id === 'osric') { if (!p.drap.osric) { p.drap.osric = 1; p.pvMax += 2; p.pv = p.pvMax; p.sale = true; txt = 'Personne ne vient jamais jusqu’ici ! Bois cette infusion, elle rend le cœur solide. (Tu gagnes un cœur.)'; } else txt = 'Les herbes poussent dans les marais. Trois herbes font une bonne potion.'; }
-      else { p.envoyer({ k: 'panneau', p: 'troc' }); return; }
+      else { ACTIONS.cours.call(this, p); p.envoyer({ k: 'panneau', p: 'troc' }); return; }
       p.envoyer({ k: 'dlg', nom: n.nom, txt });
     },
   };

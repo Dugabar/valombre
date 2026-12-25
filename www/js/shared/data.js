@@ -1,7 +1,7 @@
 // Données du jeu, communes au serveur et au client. Tout l'équilibrage est ici.
 (function (V) {
   V.VERSION = 6;        // protocole entre le jeu et le serveur
-  V.NOM_VERSION = '0.9.1';
+  V.NOM_VERSION = '0.9.2';
   V.T = 16;            // taille d'une case en pixels
   V.VITESSE = 82;      // vitesse du joueur, pixels par seconde
   V.JOUR = 480;        // durée d'un cycle jour + nuit, en secondes
@@ -111,6 +111,9 @@
     [['or', 6], ['bois', 10]], [['or', 7], ['pierre', 10]], [['or', 6], ['vivres', 10]], [['or', 9], ['herbe', 3]],
     [['charbon', 6], ['or', 4]], [['diamant', 1], ['or', 15]],
   ];
+
+  // Vendre souvent la même chose au même marché fait baisser son prix ; il remonte d'un cran toutes les 40 secondes
+  V.vente = (n, cran) => Math.max(1, Math.round(n * Math.max(.4, 1 - .07 * cran)));
 
   // v : vitesse, vue : distance de poursuite, pv, deg en demi-cœurs
   /* elan : distance d'où il se jette, elanT : temps d'annonce ; tir : [projectile, vitesse, portée mini, portée maxi, repos] ;

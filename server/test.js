@@ -227,3 +227,12 @@ console.log('Toutes les règles passent.');
   for (const k of ['compagnon', 'avVoir', 'avAutres', 'avPrendre', 'avLaisser']) for (const w of [{}, { id: '__proto__', n: 'x' }, { id: {}, n: -1 }]) m2.message([...m2.joueurs.values()][0], { k, ...w });
   console.log('Météo, habitants, compagnon et aventures : tout passe.');
 }
+
+// ---- Marché et fabrication en série ----
+{
+  const m = new V.Monde(null, 42), r = [], p = m.joindre('secret-m', { nom: 'Eli', look: 1 }, x => r.push(x)), b = [...m.esp.bats.values()].find(q => q.t === 'marche' && !q.m); p.m = 0; p.x = (b.x + 1.5) * T; p.y = (b.y + 3) * T; p.res.bois = 1000; p.res.or = 0;
+  const gains = []; for (let i = 0; i < 15; i++) { const o = p.res.or; m.message(p, { k: 'troc', i: 0 }); gains.push(p.res.or - o); } assert.equal(gains[0], 4); assert.equal(gains.at(-1), 2, gains + ''); assert(r.filter(x => x.k === 'cours').at(-1).c.bois > 8);
+  assert.equal(m.serialiser().ventes.length, 1); m.t += 600; const o = p.res.or; m.message(p, { k: 'troc', i: 0 }); assert.equal(p.res.or - o, 4, 'le prix remonte');
+  const f = p.obj.repas; p.res.vivres = 6 * 3 + 2; m.message(p, { k: 'faire', r: 'repas', n: 5 }); assert.equal(p.obj.repas, f + 3); assert.equal(p.res.vivres, 2); p.res.vivres = 600; m.message(p, { k: 'faire', r: 'repas', n: 1e9 }); assert.equal(p.obj.repas, f + 13); m.message(p, { k: 'faire', r: 'repas', n: -4 }); assert.equal(p.obj.repas, f + 14); m.message(p, { k: 'faire', r: 'repas', n: 'x' }); assert(p.res.vivres === 600 - 72);
+  console.log('Marché et fabrication en série : tout passe.');
+}
