@@ -22,7 +22,16 @@
   };
   $('jouerLigne').onclick = () => lancer(() => connecter(urlEnLigne));
   $('fAdresse').onsubmit = e => { e.preventDefault(); let a = $('adresse').value.trim(); if (!a) return; V.ecrire('valombre-serveur', a); if (!/^wss?:/.test(a)) a = 'wss://' + a.replace(/^https?:\/\//, ''); if (!/\/ws$/.test(a)) a = a.replace(/\/+$/, '') + '/ws'; lancer(() => connecter(a)); };
-  function quitterVersAccueil() { if (J.net) { J.net.fermer(); J.net = null; } J.titre = true; J.moi = J.vil = null; ui.fermer(); $('hud').hidden = true; J.horsBloc = null; $('accueil').hidden = false; $('erreur').textContent = ''; J.ents.clear(); accueil(); }
+  // Version installée et dernière version publiée. Le téléchargement est fait par l'application Android.
+  const app = window.ValombreApp, etatMaj = { etat: app ? 'cherche' : '', nom: '' };
+  function dessinerMaj() {
+    const e = etatMaj.etat, t = { cherche: 'Recherche de la dernière version…', ajour: 'Dernière version : ' + etatMaj.nom + '. Ton jeu est à jour.', telecharge: 'Dernière version : ' + etatMaj.nom + '. Téléchargement… ' + (etatMaj.pct || 0) + ' %', prete: 'Dernière version : ' + etatMaj.nom + '. Prête à installer.', installe: 'Installation de la version ' + etatMaj.nom + '…', erreur: 'Dernière version inconnue. Vérifie ta connexion.' }[e];
+    $('version').textContent = 'Version ' + (app ? app.version() : V.NOM_VERSION); $('derniere').textContent = t || ''; const b = $('bMaj'); b.hidden = !app; b.disabled = e === 'cherche' || e === 'telecharge' || e === 'installe'; b.textContent = e === 'prete' ? 'Mettre à jour' : 'Vérifier'; b.className = e === 'prete' ? '' : 'second';
+  }
+  V.maj = e => { Object.assign(etatMaj, e); dessinerMaj(); };
+  $('bMaj').onclick = () => { if (etatMaj.etat === 'prete') app.installer(); else { V.maj({ etat: 'cherche' }); app.verifier(); } };
+  dessinerMaj(); if (app) app.verifier();
+  function quitterVersAccueil() { if (J.net) { J.net.fermer(); J.net = null; } J.titre = true; J.moi = J.vil = null; J.brumeM = -1; J.moiPos.m = 0; V.nouvelEspace(monde0.esp); J.villages = new Map(monde0.villages); ui.fermer(); $('hud').hidden = true; J.horsBloc = null; $('accueil').hidden = false; $('erreur').textContent = ''; J.ents.clear(); accueil(); }
   ui.entrer = () => { essais = 0; $('accueil').hidden = true; $('hud').hidden = false; $('erreur').textContent = ''; $('journal').innerHTML = ''; document.activeElement?.blur(); setTimeout(() => { if (J.moi && J.moi.quete === 0) ui.info(matchMedia('(pointer:coarse)').matches ? 'Glisse le pouce sur l’écran pour marcher. Bouton rouge : agir.' : 'Flèches pour marcher, Espace pour agir, K pour l’objet, B pour les blocs, M pour le menu.', true); }, 700); };
 
   // ---- Affichage permanent ----
@@ -41,7 +50,8 @@
   ui.secouer = () => { hautSec = .3; $('coeurs').classList.add('mal'); setTimeout(() => $('coeurs').classList.remove('mal'), 300); };
   ui.info = (txt, fort) => { const d = document.createElement('p'); d.textContent = txt; if (fort) d.className = 'fort'; const z = $('infos'); while (z.children.length > 2) z.firstChild.remove(); z.append(d); setTimeout(() => d.remove(), fort ? 5000 : 3200); };
   ui.nouvelleQuete = () => { $('quete').classList.remove('neuf'); void $('quete').offsetWidth; $('quete').classList.add('neuf'); };
-  ui.age = a => { $('bandeau').innerHTML = `<b>${V.AGES[a].nom}</b><span>Ton village change de visage</span>`; $('bandeau').hidden = false; setTimeout(() => { $('bandeau').hidden = true; }, 3600); };
+  ui.age = a => { $('bandeau').innerHTML = `<b>${V.AGES[a].nom}</b><span>Ton village change de visage</span>`; $('bandeau').hidden = false; clearTimeout(ui.tb); ui.tb = setTimeout(() => { $('bandeau').hidden = true; }, 3600); };
+  ui.arrivee = m => { const n = V.niveau(m); $('bandeau').innerHTML = `<b>${V.nomCarte(m)}</b><span>${V.BIOMES[V.biome(m)].nom}${n ? ', danger ' + n + ' sur ' + V.RAYON : ', chez toi'}</span>`; $('bandeau').hidden = false; clearTimeout(ui.tb); ui.tb = setTimeout(() => { $('bandeau').hidden = true; }, 2600); V.son('quete'); };
   ui.fondu = () => { const f = $('fondu'); f.classList.remove('va'); void f.offsetWidth; f.classList.add('va'); };
   ui.chat = m => { const d = document.createElement('p'); if (m.sys) { d.className = 'sys'; d.textContent = m.txt; } else { const b = document.createElement('b'); b.textContent = m.nom + ' '; d.append(b, m.txt); } const j = $('journal'); while (j.children.length > 3) j.firstChild.remove(); j.append(d); setTimeout(() => d.remove(), 9000); };
   ui.occupe = () => !!(onglet || dlg || !$('saisie').hidden);
@@ -56,18 +66,36 @@
   // ---- Carte ----
   function carte(c, rayon) {
     const g = c.getContext('2d'), N = V.N, p = J.moiPos, W = c.width; g.imageSmoothingEnabled = false;
-    if (p.m === 2 && !rayon) rayon = 0; if (!V.carteImage || V.carteImage.m !== p.m && p.m !== 1) { const i = V.carteImage = V.toile(N, N), mm = p.m === 2 ? 2 : 0, q = i.getContext('2d'), k = J.esp.cartes[mm]; i.m = mm; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const o = k.obj[y * N + x], cc = k.cases[y * N + x]; q.fillStyle = mm ? (cc === 16 ? '#e0561f' : cc === 14 || o && o !== 19 ? '#2b2732' : '#7a7088') : cc === 17 ? '#b5ac9d' : o === 1 ? '#3f8a4c' : o === 2 ? '#2f6f5a' : V.COL[k.cases[y * N + x]]; q.fillRect(x, y, 1, 1); } }
+    if (p.m !== 1 && (!V.carteImage || V.carteImage.m !== p.m)) {
+      const i = V.carteImage = V.toile(N, N), q = i.getContext('2d'), k = J.esp.carte(p.m), sous = V.sous(p.m), O = V.O; i.m = p.m;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const o = k.obj[y * N + x], cc = k.cases[y * N + x]; q.fillStyle = sous && cc !== 16 ? (cc === 14 || o && o !== O.TROU ? '#2b2732' : '#7a7088') : o === O.PORTAIL ? '#ffffff' : o === O.BORNE ? '#7ff0ff' : o === O.ARBRE || o === O.PALMIER ? '#3f8a4c' : o === O.SAPIN ? '#2f6f5a' : o === O.SAPINEIGE ? '#8fb3b8' : V.COL[cc]; q.fillRect(x, y, 1, 1); }
+    }
     g.fillStyle = '#1d2a38'; g.fillRect(0, 0, W, W);
-    if (p.m === 1) { const k = J.esp.cartes[1], e = W / 46; for (let y = 0; y < k.h; y++) for (let x = 0; x < k.w; x++) if (k.cases[y * k.w + x] !== 11) { g.fillStyle = k.cases[y * k.w + x] === 12 ? '#12151f' : '#8a90ac'; g.fillRect(x * e, y * e + 4, e + 1, e + 1); } g.fillStyle = '#ffd34d'; g.fillRect(p.x / T * e - 3, p.y / T * e + 1, 6, 6); return; }
+    if (p.m === 1) { const k = J.esp.carte(1), e = W / 46; for (let y = 0; y < k.h; y++) for (let x = 0; x < k.w; x++) if (k.cases[y * k.w + x] !== 11) { g.fillStyle = k.cases[y * k.w + x] === 12 ? '#12151f' : '#8a90ac'; g.fillRect(x * e, y * e + 4, e + 1, e + 1); } g.fillStyle = '#ffd34d'; g.fillRect(p.x / T * e - 3, p.y / T * e + 1, 6, 6); return; }
     const l = rayon ? rayon * 2 : N, x0 = rayon ? p.x / T - rayon : 0, y0 = rayon ? p.y / T - rayon : 0, e = W / l; g.drawImage(V.carteImage, x0, y0, l, l, 0, 0, W, W);
-    g.fillStyle = '#1d2a38'; for (let y = Math.max(0, Math.floor(y0 / 4)); y < Math.min(64, (y0 + l) / 4); y++) for (let x = Math.max(0, Math.floor(x0 / 4)); x < Math.min(64, (x0 + l) / 4); x++) if (!(p.m ? J.brume2 : J.brume)[y * 64 + x]) g.fillRect(Math.floor((x * 4 - x0) * e), Math.floor((y * 4 - y0) * e), Math.ceil(4 * e) + 1, Math.ceil(4 * e) + 1);
+    g.fillStyle = '#1d2a38'; for (let y = Math.max(0, Math.floor(y0 / 4)); y < Math.min(64, (y0 + l) / 4); y++) for (let x = Math.max(0, Math.floor(x0 / 4)); x < Math.min(64, (x0 + l) / 4); x++) if (!J.brume[y * 64 + x]) g.fillRect(Math.floor((x * 4 - x0) * e), Math.floor((y * 4 - y0) * e), Math.ceil(4 * e) + 1, Math.ceil(4 * e) + 1);
     const pt = (x, y, col, t) => { x = (x - x0) * e; y = (y - y0) * e; if (rayon) { x = Math.max(5, Math.min(W - 5, x)); y = Math.max(5, Math.min(W - 5, y)); } g.fillStyle = '#1c2430'; g.fillRect(x - t - 1, y - t - 1, t * 2 + 2, t * 2 + 2); g.fillStyle = col; g.fillRect(x - t, y - t, t * 2, t * 2); return [x, y]; };
-    if (!p.m) for (const v of J.villages.values()) { if (rayon && Math.hypot(v.x - p.x / T, v.y - p.y / T) > rayon) continue; const [x, y] = pt(v.x + 1.5, v.y + 1.5, J.moi && v.id === J.moi.village ? '#e2384a' : '#fff', rayon ? 3 : 4); if (!rayon) { g.font = '600 20px Pixelify, sans-serif'; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = '#1c2430'; g.strokeText(v.nom, x, y - 9); g.fillStyle = '#fff'; g.fillText(v.nom, x, y - 9); } }
+    if (!rayon) for (const q of V.portes(p.m)) pt(q.x + .5, q.y + .5, J.atlas.vus.includes(q.vers) ? '#bfe3ff' : '#c98bff', 5);
+    if (V.surf(p.m)) for (const v of J.villages.values()) { if (v.m !== p.m || rayon && Math.hypot(v.x - p.x / T, v.y - p.y / T) > rayon) continue; const [x, y] = pt(v.x + 1.5, v.y + 1.5, J.moi && v.id === J.moi.village ? '#e2384a' : '#fff', rayon ? 3 : 4); if (!rayon) { g.font = '600 20px Pixelify, sans-serif'; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = '#1c2430'; g.strokeText(v.nom, x, y - 9); g.fillStyle = '#fff'; g.fillText(v.nom, x, y - 9); } }
     for (const o of J.ents.values()) if (o.k === 'j') pt(o.x / T, o.y / T, '#7fd0ff', 2); const o = V.objectif(); if (o) pt(o[0] / T, o[1] / T, '#ff9d3c', 3); pt(p.x / T, p.y / T, '#ffd34d', rayon ? 3 : 4);
   }
 
+  // ---- Atlas de l'univers ----
+  let choix = null; const RA = V.RAYON, NA = RA * 2 + 1, village = m => [...J.villages.values()].find(v => v.m === m);
+  const connue = m => J.atlas.vus.includes(m), ici = () => V.surf(J.moiPos.m) ? J.moiPos.m : J.moiPos.m === 1 ? 0 : V.jumelle(J.moiPos.m);
+  const pressentie = m => V.portes(m).some(q => connue(q.vers));
+  const presBorne = () => { const p = J.moiPos; if (!V.surf(p.m)) return false; const [x, y] = V.borne(p.m); return Math.hypot(x + .5 - p.x / T, y + .5 - p.y / T) < 4.4; };
+  function atlas(c) {
+    const g = c.getContext('2d'), e = c.width / NA; g.fillStyle = '#141c27'; g.fillRect(0, 0, c.width, c.width);
+    for (let y = -RA; y <= RA; y++) for (let x = -RA; x <= RA; x++) {
+      const m = V.carteDe(x, y), X = (x + RA) * e, Y = (y + RA) * e, vu = connue(m); g.fillStyle = vu ? V.BIOMES[V.biome(m)].col : pressentie(m) ? '#4a5b6e' : '#202c3a'; g.fillRect(X + 2, Y + 2, e - 4, e - 4);
+      if (vu && J.atlas.bornes.includes(m)) { g.fillStyle = '#1c2430'; g.fillRect(X + e / 2 - 6, Y + e / 2 - 6, 12, 12); g.fillStyle = '#7ff0ff'; g.fillRect(X + e / 2 - 4, Y + e / 2 - 4, 8, 8); }
+      const v = J.moi.village && J.villages.get(J.moi.village); if (v && v.m === m) { g.fillStyle = '#e2384a'; g.fillRect(X + 4, Y + 4, 9, 9); }
+      if (m === ici() || m === choix) { g.strokeStyle = m === choix ? '#fff' : '#ffd34d'; g.lineWidth = 4; g.strokeRect(X + 2, Y + 2, e - 4, e - 4); }
+    }
+  }
   // ---- Panneaux ----
-  const ONGLETS = { sac: 'Sac', batir: 'Bâtir', village: 'Village', ville: 'Ville', savoirs: 'Savoirs', carte: 'Carte', moi: 'Moi' };
+  const ONGLETS = { sac: 'Sac', batir: 'Bâtir', village: 'Village', ville: 'Ville', savoirs: 'Savoirs', carte: 'Carte', univers: 'Univers', moi: 'Moi' };
   const cout = c => '<span class="cout">' + Object.entries(c).map(([r, n]) => `<span class="${J.avoir(r) < n ? 'manque' : ''}">${ic(r, 16)}${n}</span>`).join('') + '</span>', assez = c => Object.entries(c).every(([r, n]) => J.avoir(r) >= n);
   const ligne = (img, titre, desc, droite) => `<li>${img}<div><b>${titre}</b><small>${desc}</small></div>${droite || ''}</li>`, bout = (a, txt, off) => `<button type="button" data-a='${JSON.stringify(a)}' ${off ? 'class="gris"' : ''}>${txt}</button>`;
   const vignette = (t, a) => { const c = V.dessinBat(t, a).c, k = Math.min(1, 52 / Math.max(c.width, c.height)); return `<img class="vig" src="${c.toDataURL()}" width="${Math.round(c.width * k)}" height="${Math.round(c.height * k)}" alt="">`; };
@@ -85,7 +113,7 @@
     },
     village() {
       const v = J.vil; if (!v) return '<p class="note">Tu n’as pas encore de village. Fonde le tien depuis l’onglet Bâtir, ou va au Foyer d’un village ouvert pour le rejoindre.</p>';
-      const occ = Object.values(v.postes).reduce((a, b) => a + b, 0), a = V.AGES[v.age + 1], n = [...J.esp.bats.values()].filter(b => b.v === v.id), nb = t => n.filter(b => b.t === t).length;
+      const occ = Object.values(v.postes).reduce((a, b) => a + b, 0), a = V.AGES[v.age + 1], n = { length: Object.values(v.nb).reduce((a, b) => a + b, 0) }, nb = t => v.nb[t] || 0;
       return `<div class="tete">${vignette('foyer', v.age)}<div><b>${esc(v.nom)}</b><small>${V.AGES[v.age].nom}</small><small>${v.membres.map(esc).join(', ')}</small></div></div>
         ${a ? `<div class="age"><b>Passer à l’${a.nom[0].toLowerCase() + a.nom.slice(1)}</b><small>${a.batiments ? `${Math.min(a.batiments, n.length - 1)}/${a.batiments} bâtiments. ` : ''}${a.relique ? (J.moi.drap.relique ? 'Tu as la Relique. ' : 'Il faut la Relique de la crypte. ') : ''}</small>${cout(a.cout)}${bout({ k: 'age' }, 'Avancer', !assez(a.cout) || a.batiments && n.length - 1 < a.batiments || a.relique && !J.moi.drap.relique)}</div>` : ''}
         <h3>Villageois : ${v.pop} sur ${v.cap}, ${v.pop - occ} libre${v.pop - occ > 1 ? 's' : ''}</h3>
@@ -102,7 +130,13 @@
         <h3>Grandir</h3><p class="note">Une maison reliée par une route et servie en eau passe à deux étages. Avec des loisirs, une tour et l’âge des Artisans, elle en gagne un troisième. Des gens heureux viennent s’installer seuls et travaillent mieux.</p>`;
     },
     savoirs() { const v = J.vil; if (!v) return '<p class="note">Les savoirs s’étudient dans un village.</p>'; return `<p class="note">L’École rapporte du savoir. Tu en as ${J.avoir('savoir')}.</p><ul>${Object.entries(V.SAVOIRS).map(([k, s]) => ligne(ic('savoir', 32), s.nom, s.desc + (v.savoirs.includes(k) ? '' : cout({ savoir: s.cout })), v.savoirs.includes(k) ? '<em>Acquis</em>' : bout({ k: 'etudier', s: k }, 'Étudier', !assez({ savoir: s.cout })))).join('')}</ul>`; },
-    carte() { return '<canvas id="grande" width="768" height="768"></canvas><p class="note">En jaune, toi. En blanc, les villages. En orange, ton objectif.</p>'; },
+    carte() { return '<canvas id="grande" width="768" height="768"></canvas><p class="note">En jaune, toi. En blanc, les villages. En orange, ton objectif. Sur les bords, les portes : violettes si tu ne connais pas encore la carte voisine.</p>'; },
+    univers() {
+      const m = choix ?? ici(), vu = connue(m), n = V.niveau(m), b = J.atlas.bornes.includes(m), v = vu && village(m), T2 = V.tresors(m), pris = T2.filter((_, i) => J.atlas.tres.includes(m * 2 + i)).length;
+      const aller = m === ici() ? '<em>Tu es ici</em>' : !b ? '<em>Borne endormie</em>' : bout({ voyage: m }, 'Voyager', !presBorne());
+      return `<div class="tete"><div style="flex:1"><b>${vu ? V.nomCarte(m) : 'Terre inconnue'}</b><small>${vu ? V.BIOMES[V.biome(m)].nom + ', d' : 'D'}anger ${n} sur ${RA}${vu && T2.length ? `, trésors ${pris} sur ${T2.length}` : ''}${v ? ', ' + esc(v.nom) : ''}</small></div>${vu ? aller : ''}</div>
+        <canvas id="atlas" width="840" height="840"></canvas><p class="note">${J.atlas.vus.length} carte${J.atlas.vus.length > 1 ? 's' : ''} découverte${J.atlas.vus.length > 1 ? 's' : ''} sur ${V.NB_CARTES}. Touche une case pour la choisir. Le carré bleu marque une borne éveillée : va près d’une borne pour voyager de l’une à l’autre.</p>`;
+    },
     moi() {
       const m = J.moi; return `<h3>${esc(m.nom)}${J.net.local ? '' : `, ${m.enLigne} en ligne`}</h3><p class="note">Tes talents montent quand tu t’en sers.</p><ul class="met">${Object.entries(V.METIERS).map(([k, n]) => `<li><b>${n}</b><small>${V.titre(m.met[k])}</small><i style="--p:${m.met[k]}%"></i><span>${m.met[k].toFixed(1).replace('.', ',')}</span></li>`).join('')}</ul>
         <h3>Défis</h3><ul class="defis">${Object.entries(V.DEFIS).map(([k, n]) => `<li class="${m.drap['d_' + k] ? 'ok' : ''}">${n}</li>`).join('')}</ul><h3>Réglages</h3><p class="note">Si le téléphone chauffe, réduis les effets.</p><div class="rang">${bout({ effets: 1 }, V.effets ? 'Réduire les effets' : 'Tous les effets')}${bout({ son: 1 }, V.sonActif() ? 'Couper le son' : 'Remettre le son')}${bout({ accueil: 1 }, 'Retour à l’accueil')}${J.net.local ? bout({ sur: { effacer: 1 }, txt: 'Effacer ta partie hors ligne ? C’est définitif.' }, 'Effacer la partie') : ''}</div>`;
@@ -120,18 +154,20 @@
   const TITRES = { troc: 'Marché', bat: 'Bâtiment', nommer: 'Nouveau village', sur: 'Es-tu sûr ?' };
   function dessinerPanneau(force) {
     if (onglet === 'nommer' && !force) return; const s = PAN[onglet](); if (s === dernierHtml && !force) return; dernierHtml = s; const z = $('contenu'), y = z.scrollTop;
-    z.innerHTML = s; z.scrollTop = force ? 0 : y; if (onglet === 'carte') carte($('grande'), 0);
+    z.innerHTML = s; z.scrollTop = force ? 0 : y; if (onglet === 'carte') carte($('grande'), 0); if (onglet === 'univers') atlas($('atlas'));
   }
-  ui.ouvrir = o => { if (!J.moi) return; if (dlg) return; onglet = o; V.tenirA(false); V.manche.id = null; $('panneau').hidden = false; $('titreP').textContent = TITRES[o] || ONGLETS[o]; $('onglets').hidden = !!TITRES[o]; $('onglets').innerHTML = Object.entries(ONGLETS).map(([k, n]) => `<button type="button" data-o="${k}" aria-pressed="${k === o}">${n}</button>`).join(''); dessinerPanneau(true); V.son('menu'); $('onglets').querySelector('[aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); };
+  ui.ouvrir = o => { if (!J.moi) return; if (dlg) return; if (o === 'univers') choix = null; onglet = o; V.tenirA(false); V.manche.id = null; $('panneau').hidden = false; $('titreP').textContent = TITRES[o] || ONGLETS[o]; $('onglets').hidden = !!TITRES[o]; $('onglets').innerHTML = Object.entries(ONGLETS).map(([k, n]) => `<button type="button" data-o="${k}" aria-pressed="${k === o}">${n}</button>`).join(''); dessinerPanneau(true); V.son('menu'); $('onglets').querySelector('[aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); };
   ui.fermer = () => { onglet = null; $('panneau').hidden = true; $('saisie').hidden = true; };
   ui.batiment = b => { const v = J.villages.get(b.v), mien = v && v.id === J.moi.village; if (b.t === 'marche') return ui.ouvrir('troc'); if (b.t === 'forge' && !mien) return ui.ouvrir('sac'); if (b.t === 'foyer' && mien) return ui.ouvrir('village'); ui.sel = b.id; ui.ouvrir('bat'); };
   ui.nommer = (x, y) => { ui.site = [x, y]; ui.ouvrir('nommer'); const f = $('fNom'); $('nomV').value = 'Village de ' + J.moi.nom.slice(0, 7); f.onsubmit = e => { e.preventDefault(); env({ k: 'fonder', x, y, nom: $('nomV').value }); J.pose = null; ui.fermer(); ui.maj(); }; };
   $('onglets').onclick = e => { const b = e.target.closest('button'); if (b) ui.ouvrir(b.dataset.o); };
   $('contenu').onclick = e => {
+    if (e.target.id === 'atlas') { const q = e.target.getBoundingClientRect(), x = Math.floor((e.clientX - q.left) / q.width * NA) - RA, y = Math.floor((e.clientY - q.top) / q.height * NA) - RA; choix = V.carteDe(x, y); if (choix < 0) choix = null; const z = $('contenu').scrollTop; dessinerPanneau(true); $('contenu').scrollTop = z; return; }
     const b = e.target.closest('button[data-a]'); if (!b) return; const a = JSON.parse(b.dataset.a);
-    if (a.pose) { J.pose = a.pose; J.horsBloc = null; ui.fermer(); ui.maj(); } else if (a.sur) { ui.quest = a; ui.avant = onglet; ui.ouvrir('sur'); } else if (a.retour) ui.ouvrir(ui.avant);
+    if (a.voyage !== undefined) { if (!presBorne()) return ui.info('Approche-toi d’une borne pour voyager.'); ui.fermer(); env({ k: 'voyager', c: a.voyage }); }
+    else if (a.pose) { J.pose = a.pose; J.horsBloc = null; ui.fermer(); ui.maj(); } else if (a.sur) { ui.quest = a; ui.avant = onglet; ui.ouvrir('sur'); } else if (a.retour) ui.ouvrir(ui.avant);
     else if (a.effets) { V.effets = !V.effets; V.ecrire('valombre-effets', V.effets ? 'tous' : 'reduits'); dessinerPanneau(); }
-    else if (a.son) { V.basculerSon(); dessinerPanneau(); } else if (a.accueil) quitterVersAccueil(); else if (a.effacer) { quitterVersAccueil(); V.effacerPartie(); V.ecrire('valombre-brume', ''); V.ecrire('valombre-brume2', ''); accueil(); }
+    else if (a.son) { V.basculerSon(); dessinerPanneau(); } else if (a.accueil) quitterVersAccueil(); else if (a.effacer) { quitterVersAccueil(); V.effacerPartie(); try { for (const k of Object.keys(localStorage)) if (k.startsWith('valombre-brume')) localStorage.removeItem(k); } catch {} accueil(); }
     else { env(a); if (onglet === 'sur') ui.fermer(); if (a.k === 'rejoindre') ui.fermer(); }
   };
   $('fermer').onclick = ui.fermer; $('panneau').onclick = e => { if (e.target === $('panneau')) ui.fermer(); };

@@ -4,7 +4,9 @@ Jeu Android en pixels : aventure à la Zelda, métiers à la Ultima Online, bloc
 
 **[Télécharger la dernière version pour Android](https://github.com/Dugabar/valombre/raw/main/telechargement/Valombre.apk)**
 
-Ouvre le fichier sur le téléphone et autorise l'installation. Ensuite, le jeu se met à jour tout seul : il télécharge les nouvelles versions publiées ici et propose de les installer.
+Ouvre le fichier sur le téléphone et autorise l'installation. Ensuite, le jeu se met à jour tout seul : il télécharge les nouvelles versions publiées ici et propose de les installer. L'écran d'accueil montre la version installée, la dernière version disponible et un bouton pour l'installer tout de suite.
+
+L'univers compte 441 cartes de 256 cases de côté, chacune avec son sous-sol, reliées par des portes. Elles sont recréées à partir d'une graine : seules les cartes utiles sont en mémoire, et seuls les changements des joueurs sont sauvegardés.
 
 - `www/` : le jeu, en HTML5 et JavaScript, sans étape de compilation.
 - `www/js/shared/` : les règles (`data.js` pour l'équilibrage, `world.js` pour la carte, `sim.js` pour la simulation). Le serveur et le mode hors ligne utilisent les mêmes fichiers.
@@ -22,7 +24,7 @@ En ligne, le mettre derrière un proxy HTTPS (Caddy par exemple), avec `PROXY=1`
 
 ## Publier une version
 
-1. Augmenter `versionCode` et `versionName` dans `android/app/build.gradle`.
+1. Augmenter `versionCode` et `versionName` dans `android/app/build.gradle`, et `NOM_VERSION` dans `www/js/shared/data.js`.
 2. `CLE_VALOMBRE=/chemin/cle.properties outils/publier.sh "Ce qui change"`
 3. Pousser `telechargement/` sur `main` : les jeux installés la trouveront.
 

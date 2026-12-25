@@ -10,6 +10,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -75,8 +76,17 @@ public class Jeu extends Activity {
             });
         }
         setContentView(cadre);
-        maj = new MiseAJour(this, () -> { if (vue != null) vue.evaluateJavascript("dispatchEvent(new Event('pagehide'))", null); });
+        maj = new MiseAJour(this, () -> { if (vue != null) vue.evaluateJavascript("dispatchEvent(new Event('pagehide'))", null); },
+                e -> { if (vue != null) vue.evaluateJavascript("window.V && V.maj && V.maj(" + e + ")", null); });
+        vue.addJavascriptInterface(new Pont(), "ValombreApp");
         vue.loadUrl("https://" + HOTE + "/");
+    }
+
+    /** Ce que l'écran d'accueil peut demander à l'application. */
+    private class Pont {
+        @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
+        @JavascriptInterface public void verifier() { runOnUiThread(() -> maj.verifier(true)); }
+        @JavascriptInterface public void installer() { runOnUiThread(maj::accepter); }
     }
 
     /** Relance le jeu si l'affichage s'arrête. Après deux arrêts rapprochés, attend un geste du joueur. */
@@ -115,7 +125,7 @@ public class Jeu extends Activity {
     }
 
     @Override protected void onPause() { super.onPause(); if (vue != null) vue.onPause(); }
-    @Override protected void onResume() { super.onResume(); if (vue != null) vue.onResume(); maj.verifier(); }
+    @Override protected void onResume() { super.onResume(); if (vue != null) vue.onResume(); maj.verifier(false); }
     @Override protected void onStop() { super.onStop(); maj.enPartant(); }
 
     /** Le bouton retour ferme d'abord les panneaux du jeu. */

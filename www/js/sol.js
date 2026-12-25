@@ -8,12 +8,13 @@
   pal(3, '#66a54b', '#71b152', '#7ebc59', '#8dc763'); pal(4, '#47843f', '#518f46', '#5c9b4c', '#69a754'); pal(5, '#bf9c64', '#cbaa70', '#d6b87e', '#e0c58e');
   pal(7, '#8d877f', '#99938a', '#a59f96', '#b2aca2'); pal(8, '#557a4c', '#5f8553', '#6a905b', '#779b64'); pal(13, '#b8ac94', '#c6bba4', '#d2c8b2', '#ddd4c0'); pal(17, '#8f877b', '#a29a8c', '#b4ab9c', '#c4bcad');
   pal(15, '#4a4450', '#544d5a', '#5e5764', '#69616e'); pal(16, '#c23b1c', '#e0561f', '#f27a2c', '#ffa941');
+  pal(18, '#c3d3e4', '#d8e4ef', '#e8f0f7', '#f7fbff'); pal(19, '#3f3a40', '#4a444a', '#565056', '#655d61');
   const RIVE = rgb('#7a5a3c'), RIVE2 = rgb('#5b412d'), ECUME = rgb('#d9f2f2'), OMBRE = rgb('#3c7a3c');
   const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   // Sol visible sous les cases à relief
-  const mou = (esp, m, x, y) => { const c = esp.c(m, x, y); if (c === C.FALAISE) return 7; if (c === C.ROC) return 15; if (c !== C.PONT) return c; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = esp.c(m, x + a, y + b); if (n === 0 || n === 1 || n === 16) return n; } return m ? 15 : 3; };
+  const mou = (esp, m, x, y) => { const c = esp.c(m, x, y); if (c === C.FALAISE) return 7; if (c === C.ROC) return 15; if (c !== C.PONT) return c; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = esp.c(m, x + a, y + b); if (n === 0 || n === 1 || n === 16) return n; } return V.sous(m) ? 15 : { neige: 18, desert: 2, volcan: 19 }[V.biome(m)] || 3; };
 
-  V.solide = (esp, m, x, y) => { const c = esp.c(m, x, y); return c === C.ROC || c === C.FALAISE || m === 2 && V.MINERAIS.has(esp.o(m, x, y)); };
+  V.solide = (esp, m, x, y) => { const c = esp.c(m, x, y); return c === C.ROC || c === C.FALAISE || V.sous(m) && V.MINERAIS.has(esp.o(m, x, y)); };
   V.expose = (esp, m, x, y) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (!V.solide(esp, m, x + a, y + b)) return true; return false; };
 
   V.peindreBloc = function (esp, m, bx, by) {
@@ -22,7 +23,7 @@
     // 1. Type de sol de chaque pixel, avec une marge de 6 pixels au-dessus et 1 autour
     const M = 6, W = S + M * 2, t = new Uint8Array(W * W), n = B + 4, cases = new Uint8Array(n * n);
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) cases[y * n + x] = mou(esp, m, X0 + x - 2, Y0 + y - 2);
-    const poids = new Float32Array(20);
+    const poids = new Float32Array(24);
     for (let py = 0; py < W; py++) for (let px = 0; px < W; px++) {
       const gx = px - M, gy = py - M; let fx = gx / T + 1.5, fy = gy / T + 1.5, ix = Math.floor(fx), iy = Math.floor(fy), k = iy * n + ix, a = cases[k], b = cases[k + 1], c = cases[k + n], d = cases[k + n + 1];
       if (a === b && a === c && a === d) { t[py * W + px] = a; continue; }
@@ -59,18 +60,18 @@
     }
     return cv;
   };
-  const TEINTES = { 0: ['#4b4654', '#6b6474', '#837b8a', '#9a92a0', '#b6aebb'], 2: ['#2b2732', '#4a4351', '#5f5667', '#756a7c', '#90839a'] };
+  const TEINTES = { feu: ['#2a2024', '#43353a', '#574549', '#6a565a', '#83696a'], froid: ['#4b566a', '#6d7c92', '#8a9ab0', '#b4c3d4', '#eef5fb'], sable: ['#6e4f35', '#94704b', '#b28a5e', '#c9a374', '#e2c190'], 0: ['#4b4654', '#6b6474', '#837b8a', '#9a92a0', '#b6aebb'], 2: ['#2b2732', '#4a4351', '#5f5667', '#756a7c', '#90839a'] };
   function roche(g, esp, m, x, y, px, py) {
-    const q = TEINTES[m], R = (c, a, b, l = 1, h = 1) => { g.fillStyle = c; g.fillRect(px + a, py + b, l, h); }, r = n => hash(x * 5 + n, y * 11 + n * 7, 350), plein = (a, b) => V.solide(esp, m, x + a, y + b);
-    if (!V.expose(esp, m, x, y)) { R(m ? '#17141c' : q[3], 0, 0, 16, 16); if (!m) for (let i = 0; i < 6; i++) R(q[i & 1 ? 2 : 4], Math.floor(r(i) * 13), Math.floor(r(i + 9) * 14), 3, 1); return; }
+    const sous = V.sous(m), q = TEINTES[sous ? 2 : { volcan: 'feu', neige: 'froid', desert: 'sable' }[V.biome(m)] || 0], R = (c, a, b, l = 1, h = 1) => { g.fillStyle = c; g.fillRect(px + a, py + b, l, h); }, r = n => hash(x * 5 + n, y * 11 + n * 7, 350), plein = (a, b) => V.solide(esp, m, x + a, y + b);
+    if (!V.expose(esp, m, x, y)) { R(sous ? '#17141c' : q[3], 0, 0, 16, 16); if (!sous) for (let i = 0; i < 6; i++) R(q[i & 1 ? 2 : 4], Math.floor(r(i) * 13), Math.floor(r(i + 9) * 14), 3, 1); return; }
     const h = plein(0, -1), b = plein(0, 1), g0 = plein(-1, 0), d = plein(1, 0), face = b ? 16 : 6;
     R(q[3], 0, 0, 16, face); for (let i = 0; i < 6; i++) { const yy = Math.floor(r(i + 6) * (face - 1)); R(q[i & 1 ? 2 : 4], Math.floor(r(i) * 13), yy, 3, 1); }
     if (!b) {   // paroi : le sommet, puis des strates éclairées
       R(q[4], 0, 5, 16, 1); R(q[2], 0, 6, 16, 10); for (let i = 0; i < 4; i++) { const a = i * 4 + Math.floor(r(i + 20) * 2), k = 5 + Math.floor(r(i + 24) * 5); R(q[1], a, 7, 1, k); R(q[3], a + 1, 7, 2, k - 2); } R(q[1], 0, 13, 16, 2); R(q[0], 0, 15, 16, 1); for (let i = 0; i < 3; i++) R(q[1], Math.floor(r(i + 30) * 14), 9 + i * 2, 3, 1);
     }
     if (!h) { R(q[4], 0, 0, 16, 1); R(q[2], 0, 1, 16, 1); } if (!g0) R(q[4], 0, 1, 1, face); if (!d) R(q[1], 15, 0, 1, 16);
-    for (const [a, c, ex, ey] of [[-1, -1, 0, 0], [1, -1, 13, 0]]) if (!h && !plein(a, 0)) { g.clearRect(px + (a < 0 ? 0 : 15), py, 1, 3); g.clearRect(px + (a < 0 ? 0 : 13), py, 3, 1); g.fillStyle = m ? '#544d5a' : '#99938a'; g.fillRect(px + (a < 0 ? 0 : 15), py, 1, 3); g.fillRect(px + (a < 0 ? 0 : 13), py, 3, 1); }
-    if (!m && r(40) < .3) { R('#5c9b4c', 2 + Math.floor(r(41) * 8), 1, 5, 2); R('#7ebc59', 3 + Math.floor(r(41) * 8), 1, 2, 1); }
-    const o = m === 2 ? esp.o(2, x, y) : 0; if (o) { const [a, c] = { [O.CHARBON]: ['#15171e', '#4c5364'], [O.FILON]: ['#c06f34', '#ffbe80'], [O.OR]: ['#e0a11d', '#ffe88f'], [O.DIAMANT]: ['#35bcd4', '#e0fcff'] }[o]; for (const [u, v] of [[2, 3], [8, 2], [11, 8], [5, 9], [2, 12], [10, 12]]) { R(a, u, v, 4, 3); R(c, u, v, 2, 1); } }
+    for (const [a, c, ex, ey] of [[-1, -1, 0, 0], [1, -1, 13, 0]]) if (!h && !plein(a, 0)) { g.clearRect(px + (a < 0 ? 0 : 15), py, 1, 3); g.clearRect(px + (a < 0 ? 0 : 13), py, 3, 1); g.fillStyle = sous ? '#544d5a' : '#99938a'; g.fillRect(px + (a < 0 ? 0 : 15), py, 1, 3); g.fillRect(px + (a < 0 ? 0 : 13), py, 3, 1); }
+    if (!sous && q === TEINTES[0] && r(40) < .3) { R('#5c9b4c', 2 + Math.floor(r(41) * 8), 1, 5, 2); R('#7ebc59', 3 + Math.floor(r(41) * 8), 1, 2, 1); }
+    const o = sous ? esp.o(m, x, y) : 0; if (o) { const [a, c] = { [O.CHARBON]: ['#15171e', '#4c5364'], [O.FILON]: ['#c06f34', '#ffbe80'], [O.OR]: ['#e0a11d', '#ffe88f'], [O.DIAMANT]: ['#35bcd4', '#e0fcff'] }[o]; for (const [u, v] of [[2, 3], [8, 2], [11, 8], [5, 9], [2, 12], [10, 12]]) { R(a, u, v, 4, 3); R(c, u, v, 2, 1); } }
   }
 })(globalThis.V);
