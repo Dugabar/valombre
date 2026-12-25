@@ -9,6 +9,7 @@
   pal(7, '#8d877f', '#99938a', '#a59f96', '#b2aca2'); pal(8, '#557a4c', '#5f8553', '#6a905b', '#779b64'); pal(13, '#b8ac94', '#c6bba4', '#d2c8b2', '#ddd4c0'); pal(17, '#8f877b', '#a29a8c', '#b4ab9c', '#c4bcad');
   pal(15, '#4a4450', '#544d5a', '#5e5764', '#69616e'); pal(16, '#c23b1c', '#e0561f', '#f27a2c', '#ffa941');
   pal(18, '#c3d3e4', '#d8e4ef', '#e8f0f7', '#f7fbff'); pal(19, '#3f3a40', '#4a444a', '#565056', '#655d61');
+  const GLACE = ['#a9d3e4', '#bfe1ee', '#d2edf6', '#e8f8fd'].map(rgb), FENTE = rgb('#8fbfd4');
   const RIVE = rgb('#7a5a3c'), RIVE2 = rgb('#5b412d'), ECUME = rgb('#d9f2f2'), OMBRE = rgb('#3c7a3c');
   const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   // Sol visible sous les cases à relief
@@ -32,12 +33,16 @@
       let r = a; if (poids[b] > poids[r]) r = b; if (poids[c] > poids[r]) r = c; if (poids[d] > poids[r]) r = d; t[py * W + px] = r;
     }
     // 2. Couleur
+    const gel = esp.gel.has(m), glace = (wx, wy, c) => c === 1 && !V.pleinSite(m, Math.floor(wx / T), Math.floor(wy / T));
     const im = g.createImageData(S, S), D = im.data, eau = c => c === 0 || c === 1, vert = c => c === 3 || c === 4 || c === 8;
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const i = (y + M) * W + x + M, c = t[i], wx = X0 * T + x, wy = Y0 * T + y, q = P[c] || P[3]; let col;
       let s = bruit(wx / 46, wy / 46, 310 + (c === 0 || c === 1 ? 5 : 0)) * 2.6 + bruit(wx / 9, wy / 9, 311) * 1.1 - .45;
       const h0 = t[i - W], g0 = t[i - 1], d0 = t[i + 1], b0 = t[i + W];
-      if (eau(c)) {
+      if (gel && glace(wx, wy, c)) {   // lac pris par le froid
+        s = bruit(wx / 26, wy / 11, 312) * 3.2 + (hash(wx >> 2, wy, 341) > .985 ? 1.5 : 0); if (Math.abs(bruit(wx / 24, wy / 24, 342) - .5) < .007) col = FENTE; else if (!eau(h0) || !eau(g0) || !eau(d0) || !eau(b0)) col = GLACE[3]; else if (!eau(t[i - W * 2])) col = GLACE[0];
+        if (!col) col = GLACE[Math.max(0, Math.min(3, Math.floor(s)))];
+      } else if (eau(c)) {
         let k = 0; for (let j = 1; j <= 5; j++) if (!eau(t[i - W * j])) { k = j; break; }
         const terre = k ? t[i - W * k] : 0; s = bruit(wx / 30, wy / 14, 312) * 3.4;
         if (k && terre !== 2 && k <= 3) col = k === 1 ? RIVE : RIVE2; else if (k && (k === 4 || terre === 2 && k <= 1) || !eau(g0) || !eau(d0) || !eau(b0)) col = ECUME; else if (k === 5) s = 0;

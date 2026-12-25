@@ -274,6 +274,7 @@
       this.blocs = new ParCarte(); this.sols = new ParCarte(); this.orig = new ParCarte();   // ce que les joueurs ont posé ou creusé
       this.coupes = new ParCarte();     // objets récoltés ou cassés
       this.occ = new ParCarte(); this.bats = new Map(); this.md = -1; this.kd = null;
+      this.gel = new Set();   // cartes dont les lacs sont gelés en ce moment
       this.dursPnj = new Set(V.PNJ.map(p => p.m * 1e6 + Math.floor(p.y) * N + Math.floor(p.x)));
     }
     carte(m) {
@@ -310,7 +311,7 @@
     oter(b) { this.bats.delete(b.id); this.casesBat(b, c => this.occ.delete(c)); }
     bat(m, x, y) { return !V.surf(m) || x < 0 || y < 0 || x >= N || y >= N ? null : this.bats.get(this.occ.get(m * 1e6 + y * N + x)) || null; }
     dur(m, x, y, drap, vol) {
-      const c = this.c(m, x, y); if ((vol ? casesVol : casesDures).has(c) && !(c === C.EAU && drap && drap.palmes)) return true;
+      const c = this.c(m, x, y); if ((vol ? casesVol : casesDures).has(c) && !(c === C.EAU && (drap && drap.palmes || this.gel.has(m) && !V.pleinSite(m, x, y)))) return true;
       if (c === C.LAVE && !vol && !(drap && drap.manteau) && (V.interieur(m) || V.pleinSite(m, x, y))) return true;   // là, courir ne suffit pas
       if (!vol && (this.occ.has(m * 1e6 + y * N + x) || this.dursPnj.has(m * 1e6 + y * N + x))) return true;
       if (!V.interieur(m)) { const b = V.BLOCS[this.blocs.get(m * 1e6 + y * N + x)]; if (b && (b.porte && !drap || b.dur && !(vol && b.bas))) return true; }

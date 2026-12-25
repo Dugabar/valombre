@@ -8,7 +8,7 @@
   const possede = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
   const propre = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
   const zero = o => Object.fromEntries(Object.keys(o).map(k => [k, 0]));
-  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr', 'arm', 'honneur', 'faction', 'facT', 'vu', 'ret'];
+  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr', 'arm', 'honneur', 'faction', 'facT', 'vu', 'ret', 'comp', 'av', 'snap'];
 
   class Monde {
     constructor(sauvegarde, seed = 42) {
@@ -25,7 +25,7 @@
       for (const [k, b] of s.blocs || []) this.esp.blocs.set(k, b);
       for (const [k, c] of s.sols || []) this.esp.sol(k, c);
       for (const v of this.villages.values()) { v.stock = { ...zero(V.RES), ...v.stock }; v.humeur ??= 60; v.impot ??= 1; if (!v.cite) this.bilan(v); }   // anciennes sauvegardes
-      for (const v of this.villages.values()) this.reglerVillage(v); this.equipes = new Map(); this.creerHameaux(); this.points = this.pointsCrypte();
+      for (const v of this.villages.values()) this.reglerVillage(v); this.equipes = new Map(); this.compas = new Map(); this.creerHameaux(); this.points = this.pointsCrypte(); if (s.fin) this.rattraper(s.fin);
     }
     creerCite() {
       const { x, y } = V.CITE;
@@ -43,9 +43,9 @@
     }
     serialiser() {
       for (const p of this.joueurs.values()) this.fiches.set(p.cle, this.fiche(p));
-      return { seed: this.seed, t: this.t, nid: this.nid, joueurs: Object.fromEntries(this.fiches), villages: [...this.villages.values()], bats: [...this.esp.bats.values()], repousses: [...this.repousses], blocs: [...this.esp.blocs], sols: [...this.esp.sols] };
+      return { seed: this.seed, fin: Date.now(), t: this.t, nid: this.nid, joueurs: Object.fromEntries(this.fiches), villages: [...this.villages.values()], bats: [...this.esp.bats.values()], repousses: [...this.repousses], blocs: [...this.esp.blocs], sols: [...this.esp.sols] };
     }
-    fiche(p) { return JSON.parse(JSON.stringify(Object.fromEntries(SAUV.map(k => [k, p[k]])))); }
+    fiche(p) { p.vu = Date.now(); p.snap = this.cliche(p); return JSON.parse(JSON.stringify(Object.fromEntries(SAUV.map(k => [k, p[k]])))); }
 
     // ---- Connexions -------------------------------------------------------
     joindre(cle, msg, envoyer) {
@@ -58,13 +58,13 @@
         f = { nom: n, look: Math.abs(msg.look | 0) % V.COULEURS.length, m: 0, x: (V.CITE.x + .5) * T, y: (V.CITE.y + 3.5) * T, vus: [0], bornes: [0], tres: [], pv: 8, pvMax: 8, res: zero(V.RES), obj: { potion: 1, repas: 2, fleche: 0 }, eq: { epee: 1, hache: 1, pioche: 1, bouclier: 0, arc: 0 }, exc: {}, met: zero(V.METIERS), drap: {}, village: 0, quete: 0 };
       } else f = JSON.parse(JSON.stringify(f));
       f.vus = f.vus || [0]; f.bornes = f.bornes || [0]; f.tres = f.tres || []; f.hist = f.hist || {}; f.cpt = f.cpt || {}; f.trouv = f.trouv || []; f.dons = f.dons || []; f.secr = f.secr || []; if (!V.carteValable(f.m)) f.m = 0;
-      f.res = { ...zero(V.RES), ...f.res }; f.eq = { armure: 0, baton: 0, lanterne: 0, ...f.eq }; f.arm = f.arm || []; f.honneur = f.honneur || 0; f.faction = f.faction || ''; f.vu = Date.now(); f.met = { ...zero(V.METIERS), ...f.met };
+      f.res = { ...zero(V.RES), ...f.res }; f.eq = { armure: 0, baton: 0, lanterne: 0, ...f.eq }; f.arm = f.arm || []; f.honneur = f.honneur || 0; f.faction = f.faction || ''; f.comp = f.comp || 0; const avant = f.vu, snap = f.snap; f.vu = Date.now(); f.met = { ...zero(V.METIERS), ...f.met };
       if (f.village && !(this.villages.has(f.village) && this.villages.get(f.village).membres.includes(cle))) f.village = 0; if (!f.drap.hon) { f.drap.hon = 1; f.honneur += this.honneurAcquis(f); } const tombe = !(f.pv > 0); if (tombe) f.pv = f.pvMax;
       const p = { ...f, cle, id: this.nid++, envoyer, dir: 1, marche: 0, bud: 60, inv: 0, cdA: 0, cdU: 0, connus: new Set(), sale: true, saleV: true, peche: null, mord: 0, cdC: 0, dort: 0, surP: false, repos: this.t, ordre: [], stele: 0, cdE: 0, esq: 0, rip: 0, combo: 0, tCombo: 0, soinL: 0, lev: V.DONJONS[f.m] ? V.DONJONS[f.m].depart : 0, levT: 0, levN: [] };
       p.terre = 0; p.rel = 0; p.cdI = 0; if (tombe || !this.esp.libre(p.m, p.x, p.y, p.drap)) this.versFoyer(p); this.retrouverEquipe(p);
       p.carte = p.m; this.joueurs.set(p.id, p); this.fiches.set(cle, this.fiche(p));
       envoyer({ k: 'init', id: p.id, seed: this.seed, t: this.t, carte: this.paquet(p.m), atlas: this.atlas(p), villages: [...this.villages.values()].map(v => this.vPublic(v)), pos: [p.m, p.x, p.y] });
-      this.annonce(p.nom + ' arrive dans le royaume.', p);
+      this.annonce(p.nom + ' arrive dans le royaume.', p); if (avant) this.retour(p, avant, snap);
       return p;
     }
     quitter(p) {
@@ -80,7 +80,7 @@
     annonce(txt, sauf) { for (const p of this.joueurs.values()) if (p !== sauf) p.envoyer({ k: 'chat', sys: 1, txt }); }
     dire(p, txt) { p.envoyer({ k: 'info', txt }); }
     vPublic(v) { return { id: v.id, nom: v.nom, m: v.m, x: v.x, y: v.y, age: v.age, pop: v.pop, postes: v.postes, cite: v.cite, hameau: v.hameau, ouvert: v.ouvert, guilde: v.guilde, cap: v.cite ? 0 : this.logis(v) }; }
-    vMaj(v) { this.tous({ k: 'vil', v: this.vPublic(v) }); this.vSale(v); }
+    vMaj(v) { this.peupler(v); this.tous({ k: 'vil', v: this.vPublic(v) }); this.vSale(v); }
     vSale(v) { for (const p of this.joueurs.values()) if (p.village === v.id) p.saleV = true; }
     nomDe(cle) { const f = this.fiches.get(cle); return f ? f.nom : '?'; }
 
@@ -164,12 +164,13 @@
       this.fxA(mob.m, mob.x, mob.y, ['h', mob.id, d, ax, ay, force > 1 ? 1 : 0]);
       if (mob.pv > 0) return;
       this.mobs.delete(mob.id); this.fxA(mob.m, mob.x, mob.y, ['d', mob.k]);
+      if (mob.brigand) { const b = this.joueurs.get(mob.brigand), c = b && b.av && b.av.cours; if (c && c.t === 'camp') c.tues = (c.tues || 0) + 1; }
       if (mob.point) mob.point.libre = this.t + 90;
       const s = V.MONSTRES[mob.k];
       if (p && !p.arm.includes(arme)) { p.arm.push(arme); if (p.arm.length === 4) this.defi(p, 'roles'); }
       // Tous ceux qui ont pris part au combat reçoivent leur part entière
       for (const id of (mob.par || new Map()).keys()) {
-        const q = this.joueurs.get(id); if (!q || q.m !== mob.m || dist(q, mob) > 320) continue; this.chasse(q, mob);
+        const q = this.joueurs.get(id); if (!q || q.m !== mob.m || dist(q, mob) > 320) continue; this.chasse(q, mob); this.prise(q, mob);
         if (s.or) this.gagner(q, 'or', s.or + V.niveau(mob.m), mob.x, mob.y - 8); if (s.charbon) { this.gagner(q, 'charbon', s.charbon, mob.x, mob.y - 14); this.defi(q, 'vesse'); } if (s.viande) this.gagner(q, 'vivres', s.viande, mob.x, mob.y - 8);
       }
       if (chef && mob.m > 1000) this.chefVaincu(mob);
@@ -192,11 +193,11 @@
       if (p.pv <= 0) this.tomber(p);
     }
     mourir(p) {
-      p.terre = 0; const perte = Math.floor(p.res.or * .2); p.res.or -= perte; p.pv = p.pvMax; this.versFoyer(p); p.inv = this.t + 3; this.replacer(p);
+      p.terre = 0; p.sauve = 0; const perte = Math.floor(p.res.or * .2); p.res.or -= perte; p.pv = p.pvMax; this.versFoyer(p); p.inv = this.t + 3; this.replacer(p);
       p.envoyer({ k: 'mort', txt: 'Tu es tombé. Tu reviens à toi en lieu sûr' + (perte ? ', avec ' + perte + ' pièces d’or en moins.' : '.') });
     }
     zone(m, x, y, r, t) { this.fxA(m, x, y, ['z', r, t]); }
-    tirer(m, x, y, a, v, deg, de, k, ttl) { const id = this.nid++; this.tirs.set(id, { id, k, m, x, y, a, vx: Math.cos(a) * v, vy: Math.sin(a) * v, deg, de, fin: this.t + ttl }); }
+    tirer(m, x, y, a, v, deg, de, k, ttl) { if ((k === 'boule' || k === 'flamme') && deg > 1 && this.mouille(m) && alea() < .6) deg--; const id = this.nid++; this.tirs.set(id, { id, k, m, x, y, a, vx: Math.cos(a) * v, vy: Math.sin(a) * v, deg, de, fin: this.t + ttl }); }
 
     // ---- Apparitions ------------------------------------------------------
     naitre(k, m, x, y, plus) { const id = this.nid++, s = V.MONSTRES[k], niv = V.niveau(m), pv = Math.round(s.pv * (1 + niv * .3)), o = { id, k, m, x, y, pv, pvm: pv, plus: s.deg ? Math.floor(niv / 3) : 0, dir: 1, st: 'erre', st_t: 0, a: alea() * TAU, ox: x, oy: y, ...plus }; this.mobs.set(id, o); return o; }
@@ -229,7 +230,7 @@
         const faune = V.FAUNE[bio] && V.FAUNE[bio][nuit ? 'nuit' : 'jour'];
         if (faune) k = faune[ent(faune.length)];
         else if (nuit && r > .6) k = r > .9 ? 'vesse' : r > .77 ? 'squelette' : r > .68 ? 'araignee' : 'chauve';
-        for (let i = V.MONSTRES[k].meute ? 2 + ent(V.MONSTRES[k].meute - 1) : 1; i--;) this.naitre(k, m, x + i * 9, y + (i & 1) * 9);
+        k = this.creatureRare(m) || k; for (let i = V.MONSTRES[k].meute ? 2 + ent(V.MONSTRES[k].meute - 1) : 1; i--;) this.naitre(k, m, x + i * 9, y + (i & 1) * 9);
       }
       if (dedans.size) for (const q of this.points) if (dedans.has(q.m) && !q.mob && q.libre < this.t) { const o = this.naitre(q.k, q.m, q.x, q.y, { point: q }); q.mob = o.id; }
       for (const m of dedans) if (!(this.boss[m] > this.t) && ![...this.mobs.values()].some(o => o.m === m && V.MONSTRES[o.k].chef)) {
@@ -266,7 +267,7 @@
         return;
       }
       if (s.fuit) {
-        if (c && d < s.vue) { if (!aller(vers + Math.PI + (o.dev || 0), s.v)) o.dev = (alea() - .5) * 3; }
+        if (c && d < s.vue * this.flou(o.m)) { if (!aller(vers + Math.PI + (o.dev || 0), s.v)) o.dev = (alea() - .5) * 3; }
         else { if (o.st_t <= 0) { o.st_t = 1 + alea() * 3; o.a = alea() * TAU; o.pause = alea() < .5; } if (!o.pause) aller(o.a, 20); }
         return;
       }
@@ -280,7 +281,7 @@
       if (o.st === 'terre') { if (c && d > 6) aller(vers, s.v); if (o.st_t <= 0) { o.st = 'perce'; o.st_t = .5; this.zone(o.m, o.x, o.y, 18, .5); } return; }
       if (o.st === 'perce') { if (o.st_t <= 0) { this.heurt(o, 18, s.deg + o.plus); o.st = 'sonne'; o.st_t = 1.2; } return; }
       if (o.st === 'dash') { if (!aller(o.ca, s.v * 3.4) && s.charge) { o.st = 'sonne'; o.st_t = 1.6; this.fxA(o.m, o.x, o.y, ['d', 'pot']); return; } if (o.st_t <= 0) { o.st = 'cherche'; o.st_t = .9; } return; }
-      if (c && !abri && (d < s.vue || o.agresse && d < 200)) {
+      if (c && !abri && (d < s.vue * this.flou(o.m) || o.agresse && d < 200)) {
         if (s.tir && d > s.tir[2] && d < s.tir[3] && o.st_t <= 0) { this.tirer(o.m, o.x, o.y - 5, vers, s.tir[1], 1 + o.plus, 0, s.tir[0], 1.6); o.st_t = s.tir[4]; return; }
         if (s.elan && d < s.elan && o.st_t <= 0) { o.st = 'elan'; o.st_t = s.elanT; return; }
         if (s.saute && d < s.saute && o.st_t <= 0) { o.st = 'saut'; o.st_t = .7; o.bx = c.x; o.by = c.y; this.zone(o.m, c.x, c.y, 18, .7); return; }
@@ -342,8 +343,8 @@
         const membres = [...this.joueurs.values()].filter(p => p.village === v.id), f = (membres.length ? 1 : .25) * (v.savoirs.includes('roue') ? 1.4 : 1) * (.6 + v.humeur / 125), max = V.AGES[v.age].plafond;
         const lien = r => { const B = [...this.esp.bats.values()].filter(b => b.v === v.id && V.BATIMENTS[b.t].poste === r); return B.length ? 1 + .4 * B.filter(b => v.relies.has(b.id)).length / B.length : 1; }; this.bilan(v);
         const plus = (r, n) => { n *= lien(r === 'minerai' ? 'pierre' : r); v.stock[r] = Math.max(v.stock[r], Math.min(max, v.stock[r] + n * f)); };
-        plus('bois', (v.postes.bois || 0)); plus('pierre', (v.postes.pierre || 0) * .8); plus('vivres', (v.postes.vivres || 0) * (v.savoirs.includes('charrue') ? 2 : 1)); plus('savoir', (v.postes.savoir || 0) * .5);
-        if (v.age >= 2) plus('minerai', (v.postes.pierre || 0) * .4);
+        plus('bois', this.bras(v, 'bois')); plus('pierre', this.bras(v, 'pierre') * .8); plus('vivres', this.bras(v, 'vivres') * (this.mouille(v.m) ? 1.5 : 1) * (v.savoirs.includes('charrue') ? 2 : 1)); plus('savoir', this.bras(v, 'savoir') * .5);
+        if (v.age >= 2) plus('minerai', this.bras(v, 'pierre') * .4);
         this.grandir(v, membres.length ? 1 : .25); this.vSale(v);
         const la = membres.filter(p => p.m === v.m && Math.hypot(p.x / T - v.x, p.y / T - v.y) < 24);
         if (v.age >= 2 && la.length && this.estNuit() && (v.raid || 0) < this.t && alea() < .15) {
@@ -394,7 +395,7 @@
         for (const o of this.mobs.values()) if (o.m === b.m && !V.MONSTRES[o.k].fuit) { const e = Math.hypot(o.x - x, o.y - y); if (e < d) { d = e; c = o; } }
         if (c) { b.cd = this.t + 1.4; this.fxA(b.m, x, y, ['tir', c.x, c.y]); this.frapper(c, fort ? 3 : 2, 0, 0, null); }
       }
-      this.ticSociete(dt); this.diffuser();
+      this.ticSociete(dt); this.ticVivant(dt); this.diffuser();
     }
     diffuser() {
       const J = [...this.joueurs.values()], M = [...this.mobs.values()], F = [...this.tirs.values()], r = n => Math.round(n * 10) / 10;
@@ -403,11 +404,12 @@
         const vu = q => q.m === p.m && Math.abs(q.x - p.x) < VUE_X && Math.abs(q.y - p.y) < VUE_Y, e = [], qui = [];
         for (const q of J) if (q !== p && vu(q)) { e.push([q.id, 'j', r(q.x), r(q.y), q.dir, q.terre ? 2 : q.marche, r(q.pv / q.pvMax)]); if (!p.connus.has(q.id)) { p.connus.add(q.id); qui.push(this.carteVisite(q)); } }
         for (const o of M) if (vu(o)) e.push(lig(o));
+        for (const c of this.compas.values()) if (vu(c)) { e.push([c.id, 'c', r(c.x), r(c.y), c.dir, c.marche, 1]); if (!p.connus.has(c.id)) { p.connus.add(c.id); qui.push([c.id, c.nom, c.look, 1, 0, '', '']); } }
         for (const f of F) if (vu(f)) e.push([f.id, f.k, r(f.x), r(f.y), r(f.a), 0, 1]);
         const s = { k: 's', t: r(this.t), e }; if (qui.length) s.qui = qui;
         const fx = this.fx.filter(vu); if (fx.length) s.fx = fx.map(q => [r(q.x), r(q.y), ...q.o]);
         p.envoyer(s);
-        if (p.sale) { p.sale = false; p.envoyer({ k: 'moi', nom: p.nom, look: p.look, pv: p.pv, pvMax: p.pvMax, res: p.res, obj: p.obj, eq: p.eq, exc: p.exc, met: p.met, drap: p.drap, lev: p.lev, quete: p.quete, village: p.village, honneur: p.honneur, faction: p.faction, terre: p.terre, enLigne: J.length }); }
+        if (p.sale) { p.sale = false; p.envoyer({ k: 'moi', nom: p.nom, look: p.look, pv: p.pv, pvMax: p.pvMax, res: p.res, obj: p.obj, eq: p.eq, exc: p.exc, met: p.met, drap: p.drap, lev: p.lev, quete: p.quete, village: p.village, honneur: p.honneur, faction: p.faction, terre: p.terre, sauve: p.sauve ? 1 : 0, comp: p.comp, av: p.av, enLigne: J.length }); }
         if (p.saleV) { p.saleV = false; const v = this.vil(p); p.envoyer({ k: 'monvil', v: v && { ...this.vPublic(v), stock: v.stock, savoirs: v.savoirs, humeur: Math.round(v.humeur), impot: v.impot, besoins: v.besoins, nb: this.nbBats(v), ...this.detail(p, v) } }); }
       }
       for (const o of M) o.lig = null; this.fx = [];
@@ -473,7 +475,7 @@
         this.pvObj.delete(cle); this.mettreSol(cle, V.sous(p.m) ? C.GROTTE : C.ROCHE); this.gagner(p, 'pierre', 1, px, py - 8); this.pratiquer(p, 'mineur'); return;
       }
       if (!o && (c === C.EAU || c === C.MER)) {
-        if (!p.peche) { p.peche = this.t + 1.2 + alea() * 2.6; p.mord = 0; p.envoyer({ k: 'peche', e: 1, x: px, y: py }); }
+        if (this.esp.gel.has(p.m)) return this.dire(p, 'La glace est trop épaisse pour pêcher.'); if (!p.peche) { p.peche = this.t + (1.2 + alea() * 2.6) * (this.mouille(p.m) ? .55 : 1); p.mord = 0; p.envoyer({ k: 'peche', e: 1, x: px, y: py }); }
         else { const pris = p.mord > this.t; p.peche = null; p.mord = 0; p.envoyer({ k: 'peche', e: 0, txt: pris ? '' : 'Trop tôt !' }); if (pris) { this.gagner(p, 'vivres', (2 + (alea() < p.met.pecheur / 60 ? 2 : 0)) * (p.dons.includes('hamecon') ? 2 : 1), px, py); this.pratiquer(p, 'pecheur'); } }
         return;
       }
@@ -602,6 +604,7 @@
     },
     parler(p, m) {
       const n = V.PNJ.find(q => q.id === m.id); if (!n || p.m !== n.m || Math.hypot(n.x * T - p.x, n.y * T - p.y) > 3 * T) return; let txt;
+      if (n.id === 'tableau') return ACTIONS.avVoir.call(this, p); { const c = p.av && p.av.cours; if (c && c.t === 'lettre' && c.pnj === n.id) { this.finirAventure(p); return p.envoyer({ k: 'dlg', nom: n.nom, txt: 'Une lettre, pour moi ? Donne vite… Oh. Merci d’avoir fait tout ce chemin. Tiens, pour ta peine.' }); } }
       if (n.faction) return this.emissaire(p, n); if (n.m) return this.recit(p, n);
       if (n.id === 'maelle') {
         if (V.eclats(p.hist) >= V.NB_ECLATS && !p.drap.aube) { p.drap.aube = 1; p.pvMax += 4; p.pv = p.pvMax; p.sale = true; return p.envoyer({ k: 'dlg', nom: n.nom, txt: 'Les dix éclats de l’Aube… Je croyais que c’était un conte. Regarde, ils se réchauffent dans ta main. Tu gagnes deux cœurs. Et si les vieux récits disent vrai, d’autres portes que celles des cartes vont bientôt s’ouvrir.' }); }

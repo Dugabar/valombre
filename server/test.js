@@ -1,6 +1,6 @@
 // Vérifie les règles du monde sans réseau : node test.js
 const assert = require('assert'), path = require('path');
-for (const f of ['data', 'world', 'recits', 'donjons', 'sim', 'societe']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
+for (const f of ['data', 'world', 'recits', 'donjons', 'sim', 'societe', 'vivant']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
 const { T, O, C, N } = V, m = new V.Monde(null, 42);
 const entrer = (cle, nom) => { const r = []; const p = m.joindre(cle, { nom, look: 1 }, x => r.push(x)); p.recu = r; return p; };
 const tics = n => { for (let i = 0; i < n; i++) m.tic(1 / 15); }, aller = (p, c, x, y) => { p.m = c; p.x = x; p.y = y; p.peche = null; };
@@ -150,7 +150,7 @@ const m4 = new V.Monde(JSON.parse(JSON.stringify(m.serialiser()))), g4 = m4.join
   mettre(); o = m.naitre('momie', M, X + 24, Y); q.pv = 2; m.message(p, { k: 'lueur' }); assert(o.lent > m.t && o.pv < o.pvm, 'lanterne'); assert(q.pv > 2, 'soin');
   const orP = p.res.or, orQ = q.res.or; m.frapper(o, 1, 1, 0, q); m.frapper(o, 999, 1, 0, p); assert(p.res.or > orP && q.res.or > orQ, 'butin pour chacun');
   for (const [b, f] of Object.entries(V.FAUNE)) for (const k of [...f.jour, ...f.nuit]) assert(V.MONSTRES[k], b + ' ' + k);
-  for (const k of Object.keys(V.MONSTRES)) if (!V.MONSTRES[k].chef) { mettre(); q.pv = q.pvMax; m.mobs.clear(); o = m.naitre(k, M, X - 40, Y); o.agresse = p.id; const vus = new Set(); let mal = 0; for (let i = 0; i < 15 * 14; i++) { p.pv = p.pvMax; q.x = X + 900; if (!m.mobs.has(o.id)) break; m.tic(1 / 15); if (p.m !== M) break; mal += p.pvMax - p.pv; vus.add(o.st); assert(Number.isFinite(o.x + o.y), k); } if (!['cerf', 'pillard'].includes(k)) assert(mal > 0 || !m.mobs.has(o.id), k + ' inoffensif ' + [...vus]); }
+  for (const k of Object.keys(V.MONSTRES)) if (!V.MONSTRES[k].chef) { mettre(); q.pv = q.pvMax; m.mobs.clear(); o = m.naitre(k, M, X - 40, Y); o.agresse = p.id; const vus = new Set(); let mal = 0; for (let i = 0; i < 15 * 14; i++) { p.pv = p.pvMax; q.x = X + 900; if (!m.mobs.has(o.id)) break; m.tic(1 / 15); if (p.m !== M) break; mal += p.pvMax - p.pv; vus.add(o.st); assert(Number.isFinite(o.x + o.y), k); } if (!['cerf', 'cerfbrume', 'pillard'].includes(k)) assert(mal > 0 || !m.mobs.has(o.id), k + ' inoffensif ' + [...vus]); }
   assert(p.honneur > 0); m.quitter(p); m.quitter(q); }
 console.log('Toutes les règles passent.');
 
@@ -193,4 +193,37 @@ console.log('Toutes les règles passent.');
   for (const p of [b, c, d, e, g]) assert(!JSON.stringify(p.recu).includes('secret-'), 'aucune clé secrète');
   for (const k of ['inviter', 'reponse', 'grade', 'exclure', 'retirer', 'guilde', 'admettre', 'relever', 'rejoindreEq', 'chat', 'ceder', 'inviterVil', 'repondre']) for (const w of [{}, { id: '__proto__', nom: 'constructor', r: 'toString' }, { nom: {}, id: {}, r: [], c: 1e9, s: -1 }]) m.message(b, { k, ...w });
   console.log('Factions, honneur, guildes et équipes : tout passe.');
+}
+
+// ---- Un monde plus vivant : météo, habitants, compagnon, aventures ----
+{
+  const m = new V.Monde(null, 42), r = [], p = m.joindre('secret-v', { nom: 'Ana', look: 1 }, x => r.push(x)), S = m.esp, tic = (n, net = 1) => { for (let i = 0; i < n; i++) { if (net) m.mobs.clear(); m.tic(1 / 15); } }, dit = () => (r.filter(x => x.k === 'info').at(-1) || {}).txt; p.inv = 1e9;
+  // météo : même résultat partout, chaque temps existe quelque part
+  const vus = {}; for (const M of [0, 485, 441, 439, 399, 401]) for (let i = 1; i < 300; i++) vus[V.meteo(M, i * 200 + 100).k] = 1; assert(vus.pluie && vus.brume && vus.froid && vus.neige && vus.clair, Object.keys(vus) + ''); assert.equal(V.meteo(0, 50).k, 'clair'); assert.equal(V.meteo(2, 900).k, 'clair', 'rien sous terre');
+  // le gel ouvre les lacs, mais jamais les passages scellés ; au dégel, retour à la rive
+  const M = 439; let n = 1; while (V.meteo(M, n * 200 + 100).k !== 'froid') n++; let lac; for (let i = 0; i < N * N && !lac; i++) { const x = i % N, y = i / N | 0; if (x > 20 && x < 235 && y > 20 && y < 235 && [0, 1, 2].every(a => [0, 1, 2].every(b => S.c(M, x + a, y + b) === C.EAU && !S.o(M, x + a, y + b) && !V.pleinSite(M, x + a, y + b)))) lac = [(x + 1.5) * T, (y + 1.5) * T]; }
+  assert(lac, 'un lac en terre de neige'); aller2(M, ...lac); assert(!S.libre(M, ...lac, {})); m.t = n * 200 + 100; tic(8); assert(S.gel.has(M) && S.libre(M, ...lac, {}), 'gelé'); assert(p.drap.d_glace); for (const [id, [K, x, y, t]] of Object.entries(V.SITES)) if (t === 'palmes' || t === 'dpalmes') { S.gel.add(K); let e = 0; for (let b = -8; b <= 8; b++) for (let a = -8; a <= 8; a++) if (S.c(K, x + a, y + b) === C.EAU && V.pleinSite(K, x + a, y + b)) { e++; assert(S.dur(K, x + a, y + b, {}), id + ' reste scellé'); } assert(e > 10, id); S.gel.delete(K); }
+  m.t = n * 200 + 196; tic(8); assert(!S.gel.has(M)); assert(S.libre(M, p.x, p.y, p.drap), 'rendu à la rive'); assert(Math.hypot(p.x - lac[0], p.y - lac[1]) < 60 * T);
+  function aller2(M, x, y) { p.m = M; p.x = x; p.y = y; m.replacer(p); }
+  // habitants : ils suivent la population et vont au métier qu'ils aiment
+  let s0; for (let y = 100; y < 225 && !s0; y++) for (let x = 60; x < 215 && !s0; x++) if (Math.hypot(x - 127, y - 146) > 33 && !S.refus(0, 'foyer', x, y) && S.libre(0, (x + 1.5) * T, (y + 3.6) * T)) s0 = [x, y]; const chez = () => aller2(0, (s0[0] + 1.5) * T, (s0[1] + 3.6) * T); chez(); p.res.bois = p.res.pierre = 100; m.message(p, { k: 'fonder', x: s0[0], y: s0[1], nom: 'Clairval' }); const v = m.vil(p); assert.equal(v.hab.length, 2); assert.notEqual(v.hab[0].nom, v.hab[1].nom);
+  v.pop = 6; v.postes = { bois: 1, vivres: 2 }; m.vMaj(v); assert.equal(v.hab.length, 6); assert.equal(v.hab.filter(h => h.p === 'bois').length, 1); assert.equal(v.hab.find(h => h.p === 'bois').met, 'bois'); assert.equal(m.bras(v, 'bois'), 1.25); assert.equal(v.hab.filter(h => h.p === 'vivres').length, 2); assert(r.filter(x => x.k === 'vil').every(x => !x.v.hab), 'les habitants ne vont qu’aux membres');
+  // compagnon qui se bat, puis qui soigne, puis qui relève
+  const [bu, sa] = v.hab; aller2(0, 128 * T, 153.5 * T); m.message(p, { k: 'compagnon', id: bu.id }); assert.equal(p.comp, 0, 'il faut aller le chercher'); chez(); m.message(p, { k: 'compagnon', id: bu.id }); assert.equal(p.comp, bu.id, dit()); tic(5); const c = m.compas.get(p.id); assert.equal(c.m, 0);
+  let l0; for (let a = 0; a < 40 && !l0; a++) { const x = p.x + Math.cos(a) * 40, y = p.y + Math.sin(a) * 40; if (S.libre(0, x, y, null, 7)) l0 = [x, y]; } m.mobs.clear(); m.naitre('gelee', 0, ...l0); p.res.or = 0; for (let i = 0; i < 400 && m.mobs.size; i++) { m.accApp = 0; m.tic(1 / 15); } assert(p.res.or > 0 && bu.xp > 0, 'le compagnon a vaincu et la prise revient au joueur');
+  v.pop = 1; m.vMaj(v); assert.equal(v.hab[0].id, bu.id, 'un compagnon ne disparaît pas'); v.pop = 3; m.vMaj(v); const so = v.hab.find(h => h.id !== bu.id); so.met = 'savoir'; m.message(p, { k: 'compagnon', id: so.id }); p.pv = 2; tic(200); assert(p.pv > 2, 'soigné');
+  p.inv = 0; p.pv = 1; p.eq.bouclier = 0; m.blesser(p, 5, 1, 0); assert(p.terre && p.pv === 0); const ou = [p.x, p.y]; tic(80); assert(!p.terre && p.pv > 0); assert.deepEqual([p.x, p.y], ou, 'relevé sur place'); p.inv = 0; p.pv = 1; m.blesser(p, 5, 1, 0); assert(!p.terre && p.pv === p.pvMax, 'pas deux fois de suite'); p.inv = 1e9; chez(); tic(3); so.met = 'pierre'; let q = 0; for (let i = 0; i < 300; i++) q += m.aide(p, 'bois'); assert(q > 50 && q < 160, q + '');
+  // aventures : chacune se termine
+  const tab = V.PNJ.find(n => n.id === 'tableau'), va = () => aller2(0, tab.x * T, (tab.y + 1) * T), faites = {}; m.message(p, { k: 'avPrendre', n: 0 }); assert(!p.av); va(); m.message(p, { k: 'parler', id: 'tableau' }); assert.equal(p.av.offres.length, 3); p.comp = 0;
+  for (let i = 0; i < 90 && Object.keys(faites).length < 5; i++) {
+    va(); p.cdAv = 0; m.message(p, { k: 'avAutres' }); const k = p.av.offres.findIndex(o => !faites[o.t]); if (k < 0) continue; const o = p.av.offres[k]; if (o.t === 'livrer') p.res[o.r] = 0, v.stock[o.r] = 0; const f = p.av.faits; m.message(p, { k: 'avPrendre', n: k }); const a = p.av.cours; assert(a, o.t); assert(!a.but.includes('undefined') && !a.txt.includes('undefined'), a.txt);
+    if (o.t === 'chasse') for (let j = 0; j < o.n; j++) { const b = m.naitre(o.k, 0, p.x + 20, p.y); m.frapper(b, 99, 1, 0, p); } else if (o.t === 'livrer') { m.message(p, { k: 'avVoir' }); assert.equal(p.av.faits, f); p.res[o.r] = o.n; m.message(p, { k: 'avVoir' }); assert.equal(p.res[o.r], 0); } else if (o.t === 'lettre') { const d = V.PNJ.find(z => z.id === o.pnj); aller2(d.m, d.x * T, (d.y + 1) * T); m.message(p, { k: 'parler', id: d.id }); }
+    else { assert(S.libre(0, (a.x + .5) * T, (a.y + .5) * T, {})); aller2(0, (a.x + .5) * T, (a.y + (o.t === 'camp' ? 3.5 : .5)) * T); m.mobs.clear(); m.accApp = -9; for (let j = 0; j < 8; j++) m.tic(1 / 15); if (o.t === 'camp') { const g = [...m.mobs.values()].filter(z => z.brigand); assert.equal(g.length, 4); m.mobs.clear(); tic(8); assert.equal(p.av.faits, f, 'disparus, pas vaincus'); m.accApp = -9; for (let j = 0; j < 8; j++) m.tic(1 / 15); for (const z of [...m.mobs.values()]) if (z.brigand) { z.st = 'erre'; m.frapper(z, 999, 0, 0, p); } for (let j = 0; j < 8; j++) m.tic(1 / 15); } }
+    assert.equal(p.av.faits, f + 1, o.t + ' terminée'); assert(!p.av.cours); faites[o.t] = 1;
+  }
+  assert.equal(Object.keys(faites).length, 5, Object.keys(faites) + ''); assert(p.drap.d_aventure);
+  // absence : le village a travaillé, un habitant le raconte
+  chez(); v.postes = { bois: 2 }; v.stock.bois = 0; m.quitter(p); const sv = JSON.parse(JSON.stringify(m.serialiser())); sv.fin -= 3 * 36e5; sv.joueurs['secret-v'].vu -= 3 * 36e5; const t0 = Date.now(), m2 = new V.Monde(sv), r2 = []; const ms = Date.now() - t0; m2.joindre('secret-v', {}, x => r2.push(x)); const d2 = r2.find(x => x.k === 'dlg'); assert(d2 && d2.txt.includes('3 heures'), JSON.stringify(d2)); assert(ms < 2500, ms + ' ms'); console.log('  retour :', d2.nom, ':', d2.txt, '(' + ms + ' ms)');
+  for (const k of ['compagnon', 'avVoir', 'avAutres', 'avPrendre', 'avLaisser']) for (const w of [{}, { id: '__proto__', n: 'x' }, { id: {}, n: -1 }]) m2.message([...m2.joueurs.values()][0], { k, ...w });
+  console.log('Météo, habitants, compagnon et aventures : tout passe.');
 }

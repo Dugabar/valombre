@@ -40,7 +40,7 @@
   ui.maj = () => {
     const m = J.moi; if (!m) return; let c = ''; for (let i = 0; i < m.pvMax; i += 2) c += ic(m.pv >= i + 2 ? 'coeur' : m.pv > i ? 'coeurDemi' : 'coeurVide', 24); $('coeurs').innerHTML = c;
     $('ressources').innerHTML = Object.keys(V.RES).filter((r, i) => i < 3 || r === 'or' || J.avoir(r) > 0).map(r => `<span title="${V.RES[r]}">${ic(r, 18)}${J.avoir(r)}</span>`).join('');
-    const sv = J.suivi && V.etape(J.atlas.hist, J.suivi), dj = J.moiPos.m > 1000 ? J.moiPos.m : V.DONJONS[J.suivi] ? J.suivi : 0; $('quete').textContent = dj ? butDonjon(dj) : sv ? sv.but + (sv.t === 'tuer' ? ' (' + (J.atlas.cpt[J.suivi] || 0) + '/' + sv.n + ')' : '') : V.QUETES[m.quete] || ''; const pose = J.pose;
+    const sv = J.suivi && V.etape(J.atlas.hist, J.suivi), dj = J.moiPos.m > 1000 ? J.moiPos.m : V.DONJONS[J.suivi] ? J.suivi : 0; $('quete').textContent = J.suivi === 'av' && m.av && m.av.cours && !(J.moiPos.m > 1000) ? V.butAventure(m.av.cours) : dj ? butDonjon(dj) : sv ? sv.but + (sv.t === 'tuer' ? ' (' + (J.atlas.cpt[J.suivi] || 0) + '/' + sv.n + ')' : '') : V.QUETES[m.quete] || ''; const pose = J.pose;
     $('icB').src = V.url[pose ? 'menu' : J.objet]; $('nB').textContent = pose ? '' : J.objet === 'arc' ? (m.eq.arc ? m.obj.fleche : '') : m.obj[J.objet]; $('bB').classList.toggle('vide', !pose && (J.objet === 'arc' ? !m.eq.arc : !m.obj[J.objet])); $('bC').hidden = !!pose;
     const ar = V.armes(); $('bW').hidden = ar.length < 2 || !!pose || J.horsBloc !== null; $('bD').hidden = !!pose || J.horsBloc !== null; $('icW').src = V.url[J.arme];
     const bl = J.horsBloc; $('barre').hidden = bl === null; $('bBloc').setAttribute('aria-pressed', bl !== null); if (bl !== null) { $('icB').src = V.url.menu; $('nB').textContent = ''; $('bC').hidden = true; $('bB').classList.remove('vide'); const cle = bl + ':' + ORDRE.map(b => b ? Object.entries(V.BLOCS[b].cout).every(([r, n]) => J.avoir(r) >= n) : 1).join(); if (cle !== barreH) { barreH = cle; $('barre').innerHTML = '<div>' + ORDRE.map(b => `<button type="button" data-b="${b}" aria-pressed="${b === bl}" aria-label="${b ? V.BLOCS[b].nom : 'Casser'}" class="${b && !Object.entries(V.BLOCS[b].cout).every(([r, n]) => J.avoir(r) >= n) ? 'pauvre' : ''}"><img src="${b ? urlBloc(b) : V.url.casser}" height="34" alt=""></button>`).join('') + '</div><p>' + (bl ? V.BLOCS[bl].nom + cout(V.BLOCS[bl].cout) : 'Casser et récupérer') + '</p>'; $('barre').querySelector('[aria-pressed=true]').scrollIntoView({ inline: 'center', block: 'nearest' }); } }
@@ -74,7 +74,7 @@
   const repondreInvit = oui => { const i = J.invits.shift(); if (i) env({ k: 'reponse', t: i.t, de: i.de, oui }); ui.invitations(); };
   $('invitOui').onclick = () => repondreInvit(1); $('invitNon').onclick = () => repondreInvit(0);
   ui.terre = () => { $('terre').hidden = !(J.moi && J.moi.terre); }; $('abandon').onclick = () => env({ k: 'abandon' });
-  setInterval(() => { if (J.moi && J.moi.terre) $('terreT').textContent = 'Un équipier peut te relever. Encore ' + Math.max(0, Math.ceil(J.moi.terre - J.t)) + ' s.'; }, 250);
+  setInterval(() => { if (J.moi && J.moi.terre) $('terreT').textContent = J.moi.sauve ? 'Ton compagnon accourt pour te relever.' : 'Un équipier peut te relever. Encore ' + Math.max(0, Math.ceil(J.moi.terre - J.t)) + ' s.'; }, 250);
   ui.occupe = () => !!(onglet || dlg || !$('saisie').hidden);
 
   // ---- Dialogue ----
@@ -137,7 +137,7 @@
       const h = J.atlas.hist, R = Object.entries(V.RECITS), cours = R.filter(([k]) => V.etape(h, k)), finis = R.filter(([k]) => h[k] < 0), lieu = r => V.hameau(r.m).nom, n = V.eclats(h);
       const l = (k, t, d) => ligne('', t, d, String(J.suivi) === String(k) || !J.suivi && !k ? '<em>Suivie</em>' : bout({ suivre: k }, 'Suivre'));
       return `<div class="age"><b>Éclats de l’Aube : ${n} sur ${V.NB_ECLATS}</b>${jauge(n / V.NB_ECLATS * 100)}<small>Dix villages voisins ont chacun une histoire à vivre et une stèle à percer. Stèles percées : ${J.atlas.secr.length} sur ${Object.keys(V.SECRETS).length}.</small></div>
-        <h3>En cours</h3><ul>${l(null, 'Ton royaume', V.QUETES[J.moi.quete])}${cours.map(([k, r]) => { const e = V.etape(h, k); return l(k, r.nom, lieu(r) + '. ' + e.but + (e.t === 'tuer' ? ` (${J.atlas.cpt[k] || 0} sur ${e.n})` : e.t === 'trouver' && e.l.length > 1 ? ` (${e.l.filter(q => J.atlas.trouv.includes(q)).length} sur ${e.l.length})` : '')); }).join('')}</ul>
+        <h3>En cours</h3><ul>${l(null, 'Ton royaume', V.QUETES[J.moi.quete])}${J.moi.av && J.moi.av.cours ? l('av', J.moi.av.cours.titre, V.butAventure(J.moi.av.cours)) : ''}${cours.map(([k, r]) => { const e = V.etape(h, k); return l(k, r.nom, lieu(r) + '. ' + e.but + (e.t === 'tuer' ? ` (${J.atlas.cpt[k] || 0} sur ${e.n})` : e.t === 'trouver' && e.l.length > 1 ? ` (${e.l.filter(q => J.atlas.trouv.includes(q)).length} sur ${e.l.length})` : '')); }).join('')}</ul>
         <h3>Donjons</h3><ul>${Object.entries(V.DONJONS).map(([k, D]) => J.moi.drap['b' + k] ? ligne('', D.nom, 'Gardien vaincu : ' + V.CHEFS[D.chef][0], '<em>Fini</em>') : l(k, D.nom, butDonjon(k))).join('')}</ul>
         ${finis.length ? `<h3>Terminées</h3><ul class="defis">${finis.map(([, r]) => `<li class="ok">${r.nom}, ${lieu(r)}</li>`).join('')}</ul>` : ''}`;
     },
@@ -152,9 +152,10 @@
         ${a ? `<div class="age"><b>Passer à l’${a.nom[0].toLowerCase() + a.nom.slice(1)}</b><small>${a.batiments ? `${Math.min(a.batiments, n.length - 1)}/${a.batiments} bâtiments. ` : ''}${a.relique ? (J.moi.drap.relique ? 'Tu as la Relique. ' : 'Il faut la Relique de la crypte. ') : ''}</small>${cout(a.cout)}${bout({ k: 'age' }, 'Avancer', !assez(a.cout) || a.batiments && n.length - 1 < a.batiments || a.relique && !J.moi.drap.relique)}</div>` : ''}
         <h3>Villageois : ${v.pop} sur ${v.cap}, ${v.pop - occ} libre${v.pop - occ > 1 ? 's' : ''}</h3>
         <ul>${Object.entries(V.POSTES).map(([p, nom]) => { const t = Object.keys(V.BATIMENTS).find(b => V.BATIMENTS[b].poste === p), max = 2 * nb(t); return ligne(ic(p, 32), nom, max ? `${v.postes[p] || 0} sur ${max} postes` : 'À bâtir : ' + V.BATIMENTS[t].nom.toLowerCase(), max ? `<span class="pm">${bout({ k: 'poste', p, d: -1 }, '−', !v.postes[p])}<b>${v.postes[p] || 0}</b>${bout({ k: 'poste', p, d: 1 }, '+', v.pop === occ)}</span>` : ''); }).join('')}
-        ${ligne(ic('main', 32), 'Accueillir un villageois', cout({ vivres: 10 }), bout({ k: 'accueillir' }, 'Accueillir', !assez({ vivres: 10 }) || v.pop >= v.cap))}</ul>
+        ${ligne(ic('main', 32), 'Accueillir un habitant', cout({ vivres: 10 }), bout({ k: 'accueillir' }, 'Accueillir', !assez({ vivres: 10 }) || v.pop >= v.cap))}</ul>
+        <h3>Habitants</h3><p class="note">Chacun préfère un métier, et y travaille mieux. Touche un nom pour faire connaissance ou l’emmener avec toi.</p><ul>${v.hab.map(h => ligne(`<img src="${V.S.villageois[h.look][1][0].toDataURL()}" width="36" height="44" alt="">`, h.nom + (h.id === J.moi.comp ? ', avec toi' : ''), 'Aime ' + V.METIER_HAB[h.met] + '. ' + (h.id === J.moi.comp ? 'En voyage' : h.p ? V.POSTES[h.p] + (h.p === h.met ? ', à sa place' : '') : 'Sans poste'), bout({ hab: h.id }, 'Voir', true))).join('')}</ul>
         <h3>Réserve du Foyer</h3><p class="note">Commune aux membres, ${V.AGES[v.age].plafond} au plus par ressource. Tes achats y puisent tout seuls${v.dispo.bois < 0 ? '' : ', dans la limite de ta part du jour : encore ' + v.dispo.bois + ' de chaque ressource courante'}. Près du Foyer, touche une ressource pour en prendre 10.</p><p class="reserve">${Object.keys(V.RES).map(r => r === 'savoir' ? `<span>${ic(r, 18)}${Math.floor(v.stock[r] || 0)}</span>` : bout({ k: 'retirer', r }, ic(r, 18) + Math.floor(v.stock[r] || 0), true)).join('')}</p>
-        <div class="rang">${bout({ k: 'deposer' }, 'Tout déposer')}${v.grade >= V.DROITS.gerer ? bout({ k: 'ouvrir' }, v.ouvert ? 'Fermer aux voyageurs' : 'Ouvrir aux voyageurs') : ''}${bout({ sur: { k: 'partir' }, txt: v.gens.length > 1 ? 'Quitter ce village ?' : 'Quitter et raser ce village ? Tout sera perdu.' }, 'Quitter')}</div>`;
+        <div class="rang">${bout({ k: 'deposer' }, 'Tout déposer')}${bout({ k: 'avVoir' }, 'Petites aventures')}${v.grade >= V.DROITS.gerer ? bout({ k: 'ouvrir' }, v.ouvert ? 'Fermer aux voyageurs' : 'Ouvrir aux voyageurs') : ''}${bout({ sur: { k: 'partir' }, txt: v.gens.length > 1 ? 'Quitter ce village ?' : 'Quitter et raser ce village ? Tout sera perdu.' }, 'Quitter')}</div>`;
     },
     ville() {
       const v = J.vil; if (!v || !v.besoins) return '<p class="note">Fonde un village pour gérer ta ville.</p>'; const m = v.humeur, nm = m >= 75 ? 'Heureux' : m >= 58 ? 'Contents' : m >= 40 ? 'Partagés' : m >= 22 ? 'Mécontents' : 'En colère', pire = Object.entries(v.besoins).sort((a, b) => a[1] - b[1])[0];
@@ -162,6 +163,16 @@
         <h3>Ce qu’ils demandent</h3><ul>${Object.entries(V.BESOINS).map(([k, [n]]) => ligne(ic(k, 32), n, jauge(v.besoins[k]))).join('')}</ul>
         <h3>Impôts</h3><p class="note">Ils rapportent de l’or, mais pèsent sur l’humeur.</p><div class="rang">${V.IMPOTS.map((n, i) => bout({ k: 'impot', n: i }, n, i !== v.impot)).join('')}</div>
         <h3>Grandir</h3><p class="note">Une maison reliée par une route et servie en eau passe à deux étages. Avec des loisirs, une tour et l’âge des Artisans, elle en gagne un troisième. Des gens heureux viennent s’installer seuls et travaillent mieux.</p>`;
+    },
+    habitant() {
+      const v = J.vil, h = v && v.hab.find(q => q.id === ui.qui); if (!h) return ''; const c = V.CARACTERES[h.car], R = V.COMPAGNONS[h.met], avec = J.moi.comp === h.id, n = V.niveauComp(h.xp), b = Object.entries(v.besoins || {}).sort((a, b) => a[1] - b[1])[0];
+      return `<div class="tete"><img src="${V.S.villageois[h.look][1][0].toDataURL()}" width="54" height="66" alt=""><div><b>${h.nom}</b><small>${c[0]}</small><small>Aime ${V.METIER_HAB[h.met]}</small></div></div><p>« ${b && b[1] < 45 && h.id % 2 ? V.BESOINS[b[0]][2] : h.p && h.p !== h.met ? 'Je fais de mon mieux, mais je préférerais ' + V.METIER_HAB[h.met] + '.' : c[1][ui.replique % c[1].length]} »</p>
+        <h3>En voyage : ${R[0].toLowerCase()}</h3><p class="note">${R[1]} Et si tu tombes, te relève, une fois de temps en temps.</p>${jauge(n < 3 ? (h.xp || 0) % 40 / 40 * 100 : 100)}<p class="note" style="margin-top:6px">Assurance : ${n} sur 3. Elle grandit en t’accompagnant.</p>
+        <div class="rang">${avec ? bout({ k: 'compagnon', id: 0 }, 'Laisser rentrer au village') : bout({ k: 'compagnon', id: h.id }, 'Partir ensemble')}${bout({ ouvre: 'village' }, 'Voir le village', true)}</div>`;
+    },
+    aventures() {
+      const a = J.moi.av; if (!a) return ''; const c = a.cours; return (c ? `<div class="age"><b>${c.titre}</b><small>${V.butAventure(c)}</small><div class="rang">${bout({ k: 'avLaisser' }, 'Abandonner', true)}</div></div>` : '<p class="note">De petites demandes à finir en quelques minutes, sans date limite. On peut aussi les lire au Foyer de chaque village.</p>')
+        + (c ? '' : `<ul>${a.offres.map((o, n) => ligne('', o.titre, o.txt + `<span class="cout"><span>${ic('or', 16)}${o.or}</span></span>`, bout({ k: 'avPrendre', n }, 'Accepter'))).join('')}</ul><div class="rang">${bout({ k: 'avAutres' }, 'D’autres demandes', true)}</div>`) + `<p class="note" style="margin-top:12px">Aventures réussies : ${a.faits}</p>`;
     },
     guilde() {
       const v = J.vil, m = J.moi, r = V.rangHonneur(m.honneur); if (!v) return `<p class="note">Une guilde naît dans un village. Fonde le tien, ou rejoins celui d’un autre joueur en allant à son Foyer.</p>`;
@@ -192,7 +203,7 @@
       return `<div class="tete"><img src="${V.S.joueurs[q.look][1][0].toDataURL()}" width="54" height="66" alt=""><div><b>${esc(q.nom)}</b><small>${V.TITRES[q.titre][0]}${q.fac ? ', faction ' + V.FACTIONS[q.fac].nom : ''}</small><small>${q.grp ? esc(q.grp) : 'Sans village'}</small></div></div><div class="rang">${J.eq.some(o => o.id === ui.qui) ? '' : bout({ k: 'inviter', id: ui.qui }, 'Inviter dans l’équipe', !!(l && l.eq))}${peut && !q.grp ? bout({ k: 'inviterVil', id: ui.qui }, J.vil.guilde ? 'Inviter dans la guilde' : 'Inviter au village') : ''}${bout({ muet: q.nom }, muet ? 'Ne plus masquer' : 'Masquer ses messages', true)}</div>`;
     },
     savoirs() { const v = J.vil; if (!v) return '<p class="note">Les savoirs s’étudient dans un village.</p>'; return `<p class="note">L’École rapporte du savoir. Tu en as ${J.avoir('savoir')}.</p><ul>${Object.entries(V.SAVOIRS).map(([k, s]) => ligne(ic('savoir', 32), s.nom, s.desc + (v.savoirs.includes(k) ? '' : cout({ savoir: s.cout })), v.savoirs.includes(k) ? '<em>Acquis</em>' : bout({ k: 'etudier', s: k }, 'Étudier', !assez({ savoir: s.cout })))).join('')}</ul>`; },
-    carte() { return '<canvas id="grande" width="768" height="768"></canvas><p class="note">En jaune, toi. En blanc, les villages. En orange, ton objectif. Sur les bords, les portes : violettes si tu ne connais pas encore la carte voisine.</p>'; },
+    carte() { return `<canvas id="grande" width="768" height="768"></canvas>${(() => { const m = J.moiPos.m, q = V.meteo(m, J.t), t = V.TEMPS[q.k]; return V.surf(m) ? `<p class="note"><b>${t[0]}</b>${t[1] ? '. ' + t[1] : ''}${q.k !== 'clair' ? ` Encore ${Math.max(1, Math.round(q.reste / 60))} min environ.` : ''}</p>` : ''; })()}<p class="note">En jaune, toi. En blanc, les villages. En orange, ton objectif. Sur les bords, les portes : violettes si tu ne connais pas encore la carte voisine.</p>`; },
     univers() {
       const m = choix ?? ici(), vu = connue(m), n = V.niveau(m), b = J.atlas.bornes.includes(m), v = vu && village(m), T2 = V.tresors(m), pris = T2.filter((_, i) => J.atlas.tres.includes(m * 2 + i)).length;
       const aller = m === ici() ? '<em>Tu es ici</em>' : !b ? '<em>Borne endormie</em>' : bout({ voyage: m }, 'Voyager', !presBorne());
@@ -208,17 +219,19 @@
       const b = J.esp.bats.get(ui.sel); if (!b) return ''; const d = V.BATIMENTS[b.t], v = J.villages.get(b.v), mien = v && J.moi.village === v.id;
       let r = `<div class="tete">${vignette(b.t, Math.max(d.age, v ? v.age : 1))}<div><b>${d.nom}</b><small>${v ? esc(v.nom) : ''}</small><small>${d.desc}</small></div></div>`;
       if (b.t === 'foyer' && !mien) r += v.cite ? '<p class="note">Le Foyer de la cité.</p>' : v.ouvert && !J.moi.village ? `<div class="rang">${bout({ k: 'rejoindre', id: v.id }, 'Rejoindre ce village')}</div>` : J.moi.village ? '<p class="note">Tu as déjà ton village.</p>' : `<p class="note">L’entrée se fait sur demande.</p><div class="rang">${bout({ k: 'rejoindre', id: v.id }, 'Demander à entrer')}</div>`;
+      if (b.t === 'foyer' && v && v.cite) r += `<div class="rang">${bout({ k: 'avVoir' }, 'Petites aventures')}</div>`;
       if (mien && b.t !== 'foyer') r += `<div class="rang">${bout({ sur: { k: 'demolir', id: b.id }, txt: 'Démolir ? Tu récupères la moitié des matériaux.' }, 'Démolir')}</div>`; return r;
     },
     nommer() { return '<form id="fNom"><label for="nomV">Nom du village</label><input id="nomV" maxlength="18" autocomplete="off"><button>Fonder</button></form>'; },
     sur() { return `<p>${esc(ui.quest.txt)}</p><div class="rang">${bout(ui.quest.sur, 'Oui')}${bout({ retour: 1 }, 'Non')}</div>`; },
   };
-  const TITRES = { troc: 'Marché', bat: 'Bâtiment', nommer: 'Nouveau village', membre: 'Membre', creer: 'Guilde', joueur: 'Joueur', sur: 'Es-tu sûr ?' };
+  const TITRES = { troc: 'Marché', bat: 'Bâtiment', nommer: 'Nouveau village', membre: 'Membre', creer: 'Guilde', joueur: 'Joueur', habitant: 'Habitant', aventures: 'Petites aventures', sur: 'Es-tu sûr ?' };
   function dessinerPanneau(force) {
     if ((onglet === 'nommer' || onglet === 'creer') && !force) return; com = ['batir', 'village', 'savoirs'].includes(onglet); const s = PAN[onglet](); if (s === dernierHtml && !force) return; dernierHtml = s; const z = $('contenu'), y = z.scrollTop;
     z.innerHTML = s; z.scrollTop = force ? 0 : y; if (onglet === 'carte') carte($('grande'), 0); if (onglet === 'univers') atlas($('atlas'));
   }
   ui.ouvrir = o => { if (!J.moi) return; if (dlg) return; if (o === 'univers') choix = null; onglet = o; V.tenirA(false); V.manche.id = null; if (o === 'equipe' && !J.net.local) J.net.envoyer({ k: 'liste' }); $('panneau').hidden = false; $('titreP').textContent = TITRES[o] || ONGLETS[o]; $('onglets').hidden = !!TITRES[o]; $('onglets').innerHTML = Object.entries(ONGLETS).map(([k, n]) => `<button type="button" data-o="${k}" aria-pressed="${k === o}">${n}</button>`).join(''); dessinerPanneau(true); V.son('menu'); $('onglets').querySelector('[aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); };
+  ui.habitant = id => { if (dlg) return; ui.qui = id; ui.replique = (ui.replique || 0) + 1; ui.ouvrir('habitant'); };
   ui.joueur = id => { if (ui.occupe()) return; ui.qui = id; ui.ouvrir('joueur'); };
   ui.fermer = () => { onglet = null; $('panneau').hidden = true; $('saisie').hidden = true; };
   ui.batiment = b => { const v = J.villages.get(b.v), mien = v && v.id === J.moi.village; if (b.t === 'marche') return ui.ouvrir('troc'); if (b.t === 'forge' && !mien) return ui.ouvrir('sac'); if (b.t === 'foyer' && mien) return ui.ouvrir('village'); ui.sel = b.id; ui.ouvrir('bat'); };
@@ -229,7 +242,7 @@
     const b = e.target.closest('button[data-a]'); if (!b) return; const a = JSON.parse(b.dataset.a);
     if (a.suivre !== undefined) { V.suivre(a.suivre); ui.maj(); }
     else if (a.voyage !== undefined) { if (!presBorne()) return ui.info('Approche-toi d’une borne pour voyager.'); ui.fermer(); env({ k: 'voyager', c: a.voyage }); }
-    else if (a.creer) { const g = J.vil.guilde; ui.ban = g ? { c: g.c, s: g.s } : { c: 1, s: 0 }; ui.ouvrir('creer'); } else if (a.ouvre) ui.ouvrir(a.ouvre); else if (a.membre) { ui.qui = a.membre; ui.ouvrir('membre'); } else if (a.fiche) { ui.qui = a.fiche; ui.ouvrir('joueur'); }
+    else if (a.creer) { const g = J.vil.guilde; ui.ban = g ? { c: g.c, s: g.s } : { c: 1, s: 0 }; ui.ouvrir('creer'); } else if (a.ouvre) ui.ouvrir(a.ouvre); else if (a.membre) { ui.qui = a.membre; ui.ouvrir('membre'); } else if (a.hab) ui.habitant(a.hab); else if (a.fiche) { ui.qui = a.fiche; ui.ouvrir('joueur'); }
     else if (a.ban) { ui.ban[a.ban] = a.n; const n = $('nomG') && $('nomG').value; dessinerPanneau(true); if (n) $('nomG').value = n; }
     else if (a.guilder) { env({ k: 'guilde', nom: $('nomG') ? $('nomG').value : '', ...ui.ban }); ui.ouvrir('guilde'); }
     else if (a.borne) { if (!presBorne()) return ui.info('Approche-toi d’une borne pour rejoindre ton équipier.'); ui.fermer(); env({ k: 'rejoindreEq', id: a.borne }); }
@@ -237,7 +250,7 @@
     else if (a.pose) { J.pose = a.pose; J.horsBloc = null; ui.fermer(); ui.maj(); } else if (a.sur) { ui.quest = a; ui.avant = onglet; ui.ouvrir('sur'); } else if (a.retour) ui.ouvrir(ui.avant);
     else if (a.effets) { V.effets = !V.effets; V.ecrire('valombre-effets', V.effets ? 'tous' : 'reduits'); dessinerPanneau(); }
     else if (a.son) { V.basculerSon(); dessinerPanneau(); } else if (a.accueil) quitterVersAccueil(); else if (a.effacer) { quitterVersAccueil(); V.effacerPartie(); V.suivre(null); try { for (const k of Object.keys(localStorage)) if (k.startsWith('valombre-brume')) localStorage.removeItem(k); } catch {} accueil(); }
-    else { env(a); if (onglet === 'sur') ui.fermer(); if (['rejoindre', 'inviter', 'inviterVil'].includes(a.k)) ui.fermer(); if (a.k === 'grade') setTimeout(() => onglet === 'membre' && ui.ouvrir('guilde'), 200); }
+    else { env(a); if (onglet === 'sur') ui.fermer(); if (['compagnon', 'rejoindre', 'inviter', 'inviterVil'].includes(a.k)) ui.fermer(); if (a.k === 'grade') setTimeout(() => onglet === 'membre' && ui.ouvrir('guilde'), 200); }
   };
   $('fermer').onclick = ui.fermer; $('panneau').onclick = e => { if (e.target === $('panneau')) ui.fermer(); };
   V.retour = () => { if (dlg) { ui.suite(); return true; } if (onglet || !$('saisie').hidden) { ui.fermer(); return true; } if (J.horsBloc !== null) { V.modeBloc(null); return true; } if (J.pose) { J.pose = null; ui.maj(); return true; } return false; };
