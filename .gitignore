@@ -1,0 +1,12 @@
+node_modules
+server/donnees
+android/.gradle
+android/build
+android/app/build
+android/local.properties
+
+android/cle.properties
+*.keystore
+*.jks
+*.apk
+sortie

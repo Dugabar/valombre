@@ -1,0 +1,139 @@
+// Données du jeu, communes au serveur et au client. Tout l'équilibrage est ici.
+(function (V) {
+  V.VERSION = 2;
+  V.T = 16;            // taille d'une case en pixels
+  V.VITESSE = 82;      // vitesse du joueur, pixels par seconde
+  V.JOUR = 480;        // durée d'un cycle jour + nuit, en secondes
+  V.NUIT = 330;        // début de la nuit dans le cycle
+
+  V.RES = {
+    bois: 'Bois', pierre: 'Pierre', vivres: 'Vivres', minerai: 'Minerai',
+    lingot: 'Lingots', or: 'Or', savoir: 'Savoir', herbe: 'Herbes', charbon: 'Charbon', diamant: 'Diamants',
+  };
+  V.OBJETS = { potion: 'Potion', repas: 'Repas', fleche: 'Flèches' };
+
+  V.METIERS = {
+    bucheron: 'Bûcheron', mineur: 'Mineur', pecheur: 'Pêcheur', cueilleur: 'Cueilleur',
+    epee: 'Épée', arc: 'Tir à l’arc', artisan: 'Artisan',
+  };
+  V.titre = s => s >= 90 ? 'Maître' : s >= 70 ? 'Expert' : s >= 50 ? 'Compagnon' : s >= 30 ? 'Apprenti' : 'Novice';
+
+  V.AGES = [null,
+    { nom: 'Âge des Pionniers', plafond: 150 },
+    { nom: 'Âge des Artisans', plafond: 300, cout: { bois: 60, pierre: 30, vivres: 30 }, batiments: 3 },
+    { nom: 'Âge des Châteaux', plafond: 600, cout: { bois: 120, pierre: 120, lingot: 10, or: 50 }, relique: true },
+  ];
+
+  // l, h : emprise au sol en cases
+  V.BATIMENTS = {
+    foyer: { nom: 'Foyer', l: 3, h: 3, age: 1, cout: { bois: 20, pierre: 8 }, desc: 'Le cœur du village.' },
+    maison: { nom: 'Maison', l: 2, h: 2, age: 1, cout: { bois: 20 }, desc: 'Loge 2 habitants, puis 4 et 6 en grandissant.' },
+    camp: { nom: 'Camp de bûcherons', l: 2, h: 2, age: 1, cout: { bois: 15 }, poste: 'bois', desc: '2 postes. Rapporte du bois.' },
+    ferme: { nom: 'Ferme', l: 3, h: 2, age: 1, cout: { bois: 20 }, poste: 'vivres', desc: '2 postes. Rapporte des vivres.' },
+    carriere: { nom: 'Carrière', l: 2, h: 2, age: 1, cout: { bois: 25, pierre: 5 }, poste: 'pierre', desc: '2 postes. Pierre, puis minerai à l’âge des Artisans.' },
+    forge: { nom: 'Forge', l: 2, h: 2, age: 2, cout: { bois: 30, pierre: 30 }, desc: 'Fond le minerai et forge les armes.' },
+    ecole: { nom: 'École', l: 2, h: 2, age: 2, cout: { bois: 40, pierre: 20 }, poste: 'savoir', desc: '2 postes. Rapporte du savoir.' },
+    marche: { nom: 'Marché', l: 3, h: 2, age: 2, cout: { bois: 40, or: 10 }, desc: 'Échange tes ressources contre de l’or.' },
+    tour: { nom: 'Tour de guet', l: 1, h: 1, age: 2, cout: { bois: 15, pierre: 25 }, service: 'securite', desc: 'Protège les maisons à 9 pas. Tire sur les pillards et les monstres.' },
+    fontaine: { nom: 'Fontaine', l: 1, h: 1, age: 1, cout: { pierre: 10 }, service: 'eau', desc: 'Donne de l’eau aux maisons à 9 pas.' },
+    parc: { nom: 'Parc', l: 2, h: 2, age: 1, cout: { bois: 10, herbe: 2 }, service: 'loisirs', desc: 'Loisirs pour les maisons à 9 pas.' },
+    taverne: { nom: 'Taverne', l: 2, h: 2, age: 2, cout: { bois: 30, pierre: 15 }, service: 'loisirs', rayon: 14, desc: 'Loisirs pour les maisons à 14 pas.' },
+    chateau: { nom: 'Château', l: 4, h: 3, age: 3, cout: { bois: 150, pierre: 200, lingot: 15 }, desc: 'La fierté de tout le royaume.' },
+  };
+  V.POSTES = { bois: 'Bûcherons', vivres: 'Fermiers', pierre: 'Carriers', savoir: 'Savants' };
+
+  V.SAVOIRS = {
+    roue: { nom: 'La roue', cout: 8, desc: 'Les villageois rapportent 40 % de plus.' },
+    outils: { nom: 'Outils affûtés', cout: 10, desc: '+1 à chaque récolte des membres.' },
+    charrue: { nom: 'La charrue', cout: 10, desc: 'Les fermes rapportent le double.' },
+    herboristerie: { nom: 'Herboristerie', cout: 12, desc: 'Une potion ne coûte plus que 2 herbes.' },
+    fortification: { nom: 'Fortification', cout: 12, desc: 'Les tours tirent plus loin et plus fort.' },
+    metallurgie: { nom: 'Métallurgie', cout: 15, desc: 'Permet de forger l’épée d’acier.' },
+  };
+
+  V.RECETTES = {
+    repas: { nom: 'Repas chaud', cout: { vivres: 6 }, objet: 'repas', n: 1, desc: 'Rend 3 cœurs.' },
+    potion: { nom: 'Potion de soin', cout: { herbe: 3 }, objet: 'potion', n: 1, desc: 'Rend tous les cœurs.' },
+    fleche: { nom: '10 flèches', cout: { bois: 5 }, objet: 'fleche', n: 10, besoin: 'arc', desc: 'Il te faut un arc.' },
+    lingot: { nom: 'Lingot', cout: { minerai: 2, bois: 1 }, res: 'lingot', n: 1, four: true, desc: 'Minerai fondu.' },
+    hache: { nom: 'Hache de fer', cout: { lingot: 3, bois: 5 }, equip: 'hache', niv: 2, etabli: true, desc: 'Coupe deux fois plus vite.' },
+    pioche: { nom: 'Pioche de fer', cout: { lingot: 3, bois: 5 }, equip: 'pioche', niv: 2, etabli: true, desc: 'Creuse deux fois plus vite. Entame l’or et le diamant.' },
+    epee: { nom: 'Épée de fer', cout: { lingot: 5, bois: 5 }, equip: 'epee', niv: 2, etabli: true, desc: 'Dégâts doublés.' },
+    bouclier: { nom: 'Bouclier', cout: { lingot: 2, bois: 15 }, equip: 'bouclier', niv: 1, etabli: true, desc: 'Bloque un coup sur trois.' },
+    acier: { nom: 'Épée d’acier', cout: { lingot: 12, or: 30 }, equip: 'epee', niv: 3, forge: true, savoir: 'metallurgie', desc: 'Une lame redoutable.' },
+    charbon: { nom: 'Charbon de bois', cout: { bois: 4 }, res: 'charbon', n: 1, four: true, desc: 'Pour les torches.' },
+    armure: { nom: 'Armure de fer', cout: { lingot: 8 }, equip: 'armure', niv: 1, etabli: true, desc: 'Chaque coup fait moins mal.' },
+    piochediam: { nom: 'Pioche de diamant', cout: { diamant: 3, bois: 5 }, equip: 'pioche', niv: 4, etabli: true, desc: 'La roche fond devant elle.' },
+    hachediam: { nom: 'Hache de diamant', cout: { diamant: 3, bois: 5 }, equip: 'hache', niv: 4, etabli: true, desc: 'Un arbre en un coup.' },
+    epeediam: { nom: 'Épée de diamant', cout: { diamant: 4, or: 20 }, equip: 'epee', niv: 4, etabli: true, desc: 'La meilleure lame du royaume.' },
+    armurediam: { nom: 'Armure de diamant', cout: { diamant: 6, lingot: 4 }, equip: 'armure', niv: 2, etabli: true, desc: 'La meilleure protection.' },
+  };
+  V.EPEES = [null, 'Épée rouillée', 'Épée de fer', 'Épée d’acier', 'Épée de diamant'];
+
+  // Blocs à poser librement. dur : arrête tout le monde ; une porte n'arrête que les monstres
+  V.BLOCS = {
+    1: { nom: 'Mur de bois', cout: { bois: 2 }, dur: 1 },
+    2: { nom: 'Mur de pierre', cout: { pierre: 2 }, dur: 1, solide: 1 },
+    3: { nom: 'Porte', cout: { bois: 3 }, porte: 1 },
+    4: { nom: 'Plancher ou pont', cout: { bois: 1 }, sol: 9 },
+    5: { nom: 'Torche', cout: { bois: 1, charbon: 1 } },
+    6: { nom: 'Établi', cout: { bois: 8 }, dur: 1 },
+    7: { nom: 'Fourneau', cout: { pierre: 12 }, dur: 1 },
+    8: { nom: 'Lit', cout: { bois: 10, vivres: 4 }, dur: 1 },
+    9: { nom: 'Puits de mine', cout: { bois: 10, pierre: 5 }, puits: 1 },
+    10: { nom: 'Clôture', cout: { bois: 1 }, dur: 1, bas: 1 },
+    11: { nom: 'Route', cout: { pierre: 1 }, sol: 17 },
+  };
+  // Besoins des habitants : [nom, poids dans l'humeur, conseil quand ça manque]
+  V.BESOINS = {
+    vivres: ['Nourriture', 3, 'Bâtis une ferme et envoie des fermiers, ou dépose des vivres au Foyer.'],
+    logis: ['Logement', 2, 'Les maisons sont pleines. Bâtis-en d’autres ou aide-les à grandir.'],
+    travail: ['Travail', 2, 'Des habitants n’ont rien à faire. Bâtis des lieux de travail et ouvre des postes.'],
+    route: ['Routes', 2, 'Relie les bâtiments au Foyer avec des routes (bouton Blocs).'],
+    eau: ['Eau', 2, 'Pose une fontaine près des maisons.'],
+    loisirs: ['Loisirs', 1, 'Un parc ou une taverne près des maisons ferait du bien.'],
+    securite: ['Sécurité', 1, 'Une tour de guet rassurerait tout le monde.'],
+  };
+  V.IMPOTS = ['Aucun', 'Légers', 'Normaux', 'Lourds'];
+  V.DEFIS = {
+    mur: 'Poser un premier mur', sous: 'Descendre sous terre', torche: 'Éclairer les ténèbres', lit: 'Dormir dans son lit', vesse: 'Vaincre une vesse avant qu’elle n’explose', armure: 'Porter une armure', diamant: 'Trouver un diamant',
+  };
+
+  // donne [ressource, quantité] contre reçoit [ressource, quantité]
+  V.TROCS = [
+    [['bois', 10], ['or', 4]], [['pierre', 10], ['or', 5]], [['vivres', 10], ['or', 4]], [['minerai', 5], ['or', 8]],
+    [['or', 6], ['bois', 10]], [['or', 7], ['pierre', 10]], [['or', 6], ['vivres', 10]], [['or', 9], ['herbe', 3]],
+    [['charbon', 6], ['or', 4]], [['diamant', 1], ['or', 15]],
+  ];
+
+  // v : vitesse, vue : distance de poursuite, pv, deg en demi-cœurs
+  V.MONSTRES = {
+    gelee: { pv: 2, v: 26, vue: 80, deg: 1, r: 6, or: 1 },
+    gobelin: { pv: 4, v: 46, vue: 105, deg: 2, r: 6, or: 3 },
+    pillard: { pv: 5, v: 40, vue: 70, deg: 2, r: 6, or: 4 },
+    sanglier: { pv: 5, v: 40, vue: 60, deg: 2, r: 7, or: 0, viande: 4 },
+    chauve: { pv: 1, v: 60, vue: 110, deg: 1, r: 5, or: 1, vole: true },
+    squelette: { pv: 5, v: 36, vue: 115, deg: 2, r: 6, or: 4 },
+    cerf: { pv: 3, v: 66, vue: 70, deg: 0, r: 7, or: 0, viande: 5, fuit: true },
+    vesse: { pv: 4, v: 34, vue: 110, deg: 0, r: 7, or: 2, charbon: 2 },
+    araignee: { pv: 4, v: 54, vue: 90, deg: 1, r: 7, or: 2 },
+    golem: { pv: 30, v: 26, vue: 130, deg: 3, r: 14, or: 40 },
+  };
+
+  V.QUETES = [
+    'Parle à Maëlle, sur la place de Valombre',
+    'Récolte 20 bois et 8 pierres',
+    'Fonde ton village loin de la cité (Menu, Bâtir)',
+    'Bâtis une maison',
+    'Bâtis un camp et confie-le à un villageois',
+    'Fais passer le village à l’âge des Artisans',
+    'Forge une épée de fer',
+    'Entre dans la crypte, au nord',
+    'Trouve l’arc, puis la clé, et vaincs le Gardien',
+    'Fais passer le village à l’âge des Châteaux',
+    'Bâtis le château',
+    'Ton château domine le royaume. Le monde est à toi !',
+  ];
+
+  V.COULEURS = ['#c8452f', '#2f6fb5', '#3f8f4f', '#8a4fa3', '#d08a2a', '#4a5560'];
+})(globalThis.V = globalThis.V || {});

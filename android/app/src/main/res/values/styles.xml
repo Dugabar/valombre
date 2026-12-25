@@ -1,0 +1,7 @@
+<resources>
+    <color name="nuit">#1C2430</color>
+    <color name="pre">#7DBB57</color>
+    <style name="Jeu" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/nuit</item>
+    </style>
+</resources>

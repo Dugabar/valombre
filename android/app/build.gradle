@@ -1,0 +1,18 @@
+plugins { id 'com.android.application' }
+// La clé de signature ne vit jamais dans le dépôt : CLE_VALOMBRE donne le chemin de son fichier de réglages.
+def cle = new Properties()
+def fichierCle = file(System.getenv('CLE_VALOMBRE') ?: '../cle.properties')
+if (fichierCle.exists()) fichierCle.withInputStream { cle.load(it) }
+android {
+    namespace 'fr.valombre.jeu'
+    compileSdk 35
+    defaultConfig { applicationId 'fr.valombre.jeu'; minSdk 26; targetSdk 35; versionCode 3; versionName '0.3' }
+    signingConfigs { if (cle.storeFile) publication { storeFile file(cle.storeFile); storePassword cle.storePassword; keyAlias cle.keyAlias; keyPassword cle.keyPassword } }
+    buildTypes { release { signingConfig cle.storeFile ? signingConfigs.publication : signingConfigs.debug; minifyEnabled false } }
+    buildFeatures { buildConfig true }
+    defaultConfig { buildConfigField 'String', 'MAJ', '"' + (System.getenv('MAJ_URL') ?: 'https://github.com/Dugabar/valombre/releases/latest/download/version.json') + '"' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    // Le jeu vient directement du dossier www, sans copie à tenir à jour
+    sourceSets { main { assets.srcDirs = ['../../www'] } }
+    lint { checkReleaseBuilds false }
+}

@@ -1,0 +1,76 @@
+// Peinture du sol : bords naturels, rives, textures nuancées. Un bloc de 8 x 8 cases à la fois.
+(function (V) {
+  const { T, C, O, hash, bruit } = V, B = 8, S = B * T;
+  const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
+  const P = {}; // nuances du sombre au clair
+  const pal = (c, ...l) => { P[c] = l.map(rgb); };
+  pal(0, '#1f5d86', '#256b95', '#2c779f', '#337fa6'); pal(1, '#338bad', '#3c98b8', '#47a5c1', '#55b1c9'); pal(2, '#dcc98c', '#e6d69c', '#eee1ab', '#f5ebbd');
+  pal(3, '#66a54b', '#71b152', '#7ebc59', '#8dc763'); pal(4, '#47843f', '#518f46', '#5c9b4c', '#69a754'); pal(5, '#bf9c64', '#cbaa70', '#d6b87e', '#e0c58e');
+  pal(7, '#8d877f', '#99938a', '#a59f96', '#b2aca2'); pal(8, '#557a4c', '#5f8553', '#6a905b', '#779b64'); pal(13, '#b8ac94', '#c6bba4', '#d2c8b2', '#ddd4c0'); pal(17, '#8f877b', '#a29a8c', '#b4ab9c', '#c4bcad');
+  pal(15, '#4a4450', '#544d5a', '#5e5764', '#69616e'); pal(16, '#c23b1c', '#e0561f', '#f27a2c', '#ffa941');
+  const RIVE = rgb('#7a5a3c'), RIVE2 = rgb('#5b412d'), ECUME = rgb('#d9f2f2'), OMBRE = rgb('#3c7a3c');
+  const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  // Sol visible sous les cases à relief
+  const mou = (esp, m, x, y) => { const c = esp.c(m, x, y); if (c === C.FALAISE) return 7; if (c === C.ROC) return 15; if (c !== C.PONT) return c; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = esp.c(m, x + a, y + b); if (n === 0 || n === 1 || n === 16) return n; } return m ? 15 : 3; };
+
+  V.solide = (esp, m, x, y) => { const c = esp.c(m, x, y); return c === C.ROC || c === C.FALAISE || m === 2 && V.MINERAIS.has(esp.o(m, x, y)); };
+  V.expose = (esp, m, x, y) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (!V.solide(esp, m, x + a, y + b)) return true; return false; };
+
+  V.peindreBloc = function (esp, m, bx, by) {
+    const cv = V.toile(S, S), g = cv.getContext('2d'), X0 = bx * B, Y0 = by * B;
+    if (m === 1) { for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) V.peindreCase(g, esp, 1, X0 + x, Y0 + y, x * T, y * T); return cv; }
+    // 1. Type de sol de chaque pixel, avec une marge de 6 pixels au-dessus et 1 autour
+    const M = 6, W = S + M * 2, t = new Uint8Array(W * W), n = B + 4, cases = new Uint8Array(n * n);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) cases[y * n + x] = mou(esp, m, X0 + x - 2, Y0 + y - 2);
+    const poids = new Float32Array(20);
+    for (let py = 0; py < W; py++) for (let px = 0; px < W; px++) {
+      const gx = px - M, gy = py - M; let fx = gx / T + 1.5, fy = gy / T + 1.5, ix = Math.floor(fx), iy = Math.floor(fy), k = iy * n + ix, a = cases[k], b = cases[k + 1], c = cases[k + n], d = cases[k + n + 1];
+      if (a === b && a === c && a === d) { t[py * W + px] = a; continue; }
+      const wx = X0 * T + gx, wy = Y0 * T + gy; fx += (bruit(wx / 7, wy / 7, 301) - .5) * .5; fy += (bruit(wx / 7, wy / 7, 302) - .5) * .5; ix = Math.max(0, Math.min(n - 2, Math.floor(fx))); iy = Math.max(0, Math.min(n - 2, Math.floor(fy))); k = iy * n + ix; a = cases[k]; b = cases[k + 1]; c = cases[k + n]; d = cases[k + n + 1];
+      const u = fx - ix, v = fy - iy; poids[a] = poids[b] = poids[c] = poids[d] = 0; poids[a] += (1 - u) * (1 - v); poids[b] += u * (1 - v); poids[c] += (1 - u) * v; poids[d] += u * v;
+      let r = a; if (poids[b] > poids[r]) r = b; if (poids[c] > poids[r]) r = c; if (poids[d] > poids[r]) r = d; t[py * W + px] = r;
+    }
+    // 2. Couleur
+    const im = g.createImageData(S, S), D = im.data, eau = c => c === 0 || c === 1, vert = c => c === 3 || c === 4 || c === 8;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const i = (y + M) * W + x + M, c = t[i], wx = X0 * T + x, wy = Y0 * T + y, q = P[c] || P[3]; let col;
+      let s = bruit(wx / 46, wy / 46, 310 + (c === 0 || c === 1 ? 5 : 0)) * 2.6 + bruit(wx / 9, wy / 9, 311) * 1.1 - .45;
+      const h0 = t[i - W], g0 = t[i - 1], d0 = t[i + 1], b0 = t[i + W];
+      if (eau(c)) {
+        let k = 0; for (let j = 1; j <= 5; j++) if (!eau(t[i - W * j])) { k = j; break; }
+        const terre = k ? t[i - W * k] : 0; s = bruit(wx / 30, wy / 14, 312) * 3.4;
+        if (k && terre !== 2 && k <= 3) col = k === 1 ? RIVE : RIVE2; else if (k && (k === 4 || terre === 2 && k <= 1) || !eau(g0) || !eau(d0) || !eau(b0)) col = ECUME; else if (k === 5) s = 0;
+      } else if (c === 16) { s = bruit(wx / 8, wy / 6, 313) * 3.9; if (h0 !== 16 || g0 !== 16) col = rgb('#3a1a18'); }
+      else if (vert(c)) {
+        const r = hash(wx, wy, 320); if (r < .02) s += 1.3; else if (hash(wx, wy + 1, 320) < .02) s -= 1.2; if (!vert(b0)) s = -1; if (c === 8 && bruit(wx / 7, wy / 5, 321) > .74) col = P[1][bruit(wx / 7, wy / 5, 321) > .8 ? 1 : 0];
+        if (!vert(b0) && !eau(b0)) col = OMBRE;
+      } else if (c === 13 || c === 17) {
+        const l = c === 13 ? 4 : 5, rg = Math.floor(wy / l), dx = wx + (rg & 1) * 4 + Math.floor(hash(rg, 0, 330) * 3), cx = Math.floor(dx / 8), jx = ((dx % 8) + 8) % 8, jy = wy - rg * l; s = 1.2 + hash(cx, rg, 331) * 1.9; if (jy === l - 1 || jx === 7) s = 0; else if (jy === 0) s += .8; if (vert(h0)) s = 0;
+      } else { const r = hash(wx >> 1, wy >> 1, 340); if (r < .035) s += 1.4; else if (r > .97) s -= 1.4; if (vert(h0) || vert(t[i - W * 2])) s -= 1.3; }
+      if (!col) { s += (BAY[(wy & 3) * 4 + (wx & 3)] / 16 - .5) * .55; col = q[Math.max(0, Math.min(3, Math.floor(s)))]; }
+      const o = (y * S + x) * 4; D[o] = col[0]; D[o + 1] = col[1]; D[o + 2] = col[2]; D[o + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    // 3. Relief et constructions au sol
+    for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) {
+      const wx = X0 + x, wy = Y0 + y, px = x * T, py = y * T, c = esp.c(m, wx, wy);
+      if (c === C.PONT) { g.drawImage(V.S.blocs[4], px, py); g.fillStyle = '#5a3a24'; if (esp.c(m, wx, wy + 1) !== C.PONT) g.fillRect(px, py + 14, 16, 2); if (esp.c(m, wx, wy - 1) !== C.PONT) g.fillRect(px, py, 16, 1); }
+      else if (V.solide(esp, m, wx, wy)) roche(g, esp, m, wx, wy, px, py);
+    }
+    return cv;
+  };
+  const TEINTES = { 0: ['#4b4654', '#6b6474', '#837b8a', '#9a92a0', '#b6aebb'], 2: ['#2b2732', '#4a4351', '#5f5667', '#756a7c', '#90839a'] };
+  function roche(g, esp, m, x, y, px, py) {
+    const q = TEINTES[m], R = (c, a, b, l = 1, h = 1) => { g.fillStyle = c; g.fillRect(px + a, py + b, l, h); }, r = n => hash(x * 5 + n, y * 11 + n * 7, 350), plein = (a, b) => V.solide(esp, m, x + a, y + b);
+    if (!V.expose(esp, m, x, y)) { R(m ? '#17141c' : q[3], 0, 0, 16, 16); if (!m) for (let i = 0; i < 6; i++) R(q[i & 1 ? 2 : 4], Math.floor(r(i) * 13), Math.floor(r(i + 9) * 14), 3, 1); return; }
+    const h = plein(0, -1), b = plein(0, 1), g0 = plein(-1, 0), d = plein(1, 0), face = b ? 16 : 6;
+    R(q[3], 0, 0, 16, face); for (let i = 0; i < 6; i++) { const yy = Math.floor(r(i + 6) * (face - 1)); R(q[i & 1 ? 2 : 4], Math.floor(r(i) * 13), yy, 3, 1); }
+    if (!b) {   // paroi : le sommet, puis des strates éclairées
+      R(q[4], 0, 5, 16, 1); R(q[2], 0, 6, 16, 10); for (let i = 0; i < 4; i++) { const a = i * 4 + Math.floor(r(i + 20) * 2), k = 5 + Math.floor(r(i + 24) * 5); R(q[1], a, 7, 1, k); R(q[3], a + 1, 7, 2, k - 2); } R(q[1], 0, 13, 16, 2); R(q[0], 0, 15, 16, 1); for (let i = 0; i < 3; i++) R(q[1], Math.floor(r(i + 30) * 14), 9 + i * 2, 3, 1);
+    }
+    if (!h) { R(q[4], 0, 0, 16, 1); R(q[2], 0, 1, 16, 1); } if (!g0) R(q[4], 0, 1, 1, face); if (!d) R(q[1], 15, 0, 1, 16);
+    for (const [a, c, ex, ey] of [[-1, -1, 0, 0], [1, -1, 13, 0]]) if (!h && !plein(a, 0)) { g.clearRect(px + (a < 0 ? 0 : 15), py, 1, 3); g.clearRect(px + (a < 0 ? 0 : 13), py, 3, 1); g.fillStyle = m ? '#544d5a' : '#99938a'; g.fillRect(px + (a < 0 ? 0 : 15), py, 1, 3); g.fillRect(px + (a < 0 ? 0 : 13), py, 3, 1); }
+    if (!m && r(40) < .3) { R('#5c9b4c', 2 + Math.floor(r(41) * 8), 1, 5, 2); R('#7ebc59', 3 + Math.floor(r(41) * 8), 1, 2, 1); }
+    const o = m === 2 ? esp.o(2, x, y) : 0; if (o) { const [a, c] = { [O.CHARBON]: ['#15171e', '#4c5364'], [O.FILON]: ['#c06f34', '#ffbe80'], [O.OR]: ['#e0a11d', '#ffe88f'], [O.DIAMANT]: ['#35bcd4', '#e0fcff'] }[o]; for (const [u, v] of [[2, 3], [8, 2], [11, 8], [5, 9], [2, 12], [10, 12]]) { R(a, u, v, 4, 3); R(c, u, v, 2, 1); } }
+  }
+})(globalThis.V);

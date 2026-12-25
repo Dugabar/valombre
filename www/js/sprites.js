@@ -1,0 +1,234 @@
+// Tous les dessins du jeu, tracés en pixels par le code. Aucune image externe.
+(function (V) {
+  const T = V.T, CONTOUR = '#1c2430';
+  const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  V.toile = toile;
+  // P(couleur, x, y, l, h) pose un rectangle ; un contour sombre est ajouté autour
+  function dessin(w, h, f, contour = CONTOUR) {
+    const c = toile(w, h), g = c.getContext('2d', { willReadFrequently: true });
+    f((col, x, y, l = 1, k = 1) => { g.fillStyle = col; g.fillRect(x, y, l, k); }, g);
+    if (contour) {
+      const d = g.getImageData(0, 0, w, h).data, b = [], op = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 200;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] < 30 && (op(x - 1, y) || op(x + 1, y) || op(x, y - 1) || op(x, y + 1))) b.push(x, y);
+      g.fillStyle = contour; for (let i = 0; i < b.length; i += 2) g.fillRect(b[i], b[i + 1], 1, 1);
+    }
+    return c;
+  }
+  const miroir = c => { const m = toile(c.width, c.height), g = m.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); return m; };
+  const blanc = c => { const m = toile(c.width, c.height), g = m.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); return m; };
+  const noir = c => { const m = toile(c.width, c.height), g = m.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#16203a'; g.fillRect(0, 0, c.width, c.height); return m; };
+  const teinte = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
+  const disque = (P, col, cx, cy, rx, ry) => { for (let y = Math.ceil(-ry); y <= ry; y++) { const l = Math.floor(rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)) + .3); P(col, cx - l, cy + y, l * 2, 1); } };
+
+  // Personnage 18 x 22. dir : 0 droite, 1 bas, 2 gauche, 3 haut ; pas : 0, 1, 2
+  function humain(o) {
+    const { peau, chev, habit, bas = '#4b3b52', oreilles, os } = o, som = teinte(habit, -.28), cl = teinte(habit, .22), pe = teinte(peau, -.22);
+    const face = pas => dessin(18, 22, P => {
+      const g = pas === 1 ? 1 : 0, d = pas === 2 ? 1 : 0;
+      P(bas, 6, 17, 2, 3 - g); P(bas, 10, 17, 2, 3 - d); P('#2d2230', 6, 19 - g, 2, 1); P('#2d2230', 10, 19 - d, 2, 1);
+      P(habit, 5, 11, 8, 6); P(cl, 5, 11, 8, 1); P(som, 5, 16, 8, 1); P('#e8c36a', 5, 14, 8, 1);
+      P(som, 4, 12, 1, 4); P(som, 13, 12, 1, 4); P(peau, 4, 15 - g, 1, 1); P(peau, 13, 15 - d, 1, 1);
+      P(peau, 5, 4, 8, 7); P(pe, 5, 10, 8, 1);
+      if (oreilles) { P(peau, 2, 5, 3, 2); P(peau, 13, 5, 3, 2); }
+      if (chev) { P(chev, 4, 2, 10, 3); P(chev, 4, 5, 1, 3); P(chev, 13, 5, 1, 3); P(teinte(chev, .25), 6, 2, 4, 1); P(chev, 5, 5, 3, 1); P(chev, 11, 5, 2, 1); }
+      if (os) { P('#1c2430', 6, 6, 2, 3); P('#1c2430', 10, 6, 2, 3); P('#1c2430', 7, 10, 1, 1); P('#1c2430', 9, 10, 1, 1); P('#1c2430', 11, 10, 1, 1); }
+      else { P(o.oeil || '#1c2430', 7, 7, 1, 2); P(o.oeil || '#1c2430', 10, 7, 1, 2); }
+      if (o.echarpe) { P(o.echarpe, 5, 10, 8, 2); P(teinte(o.echarpe, -.25), 11, 12, 2, 2); }
+    });
+    const dos = pas => dessin(18, 22, P => {
+      const g = pas === 1 ? 1 : 0, d = pas === 2 ? 1 : 0;
+      P(bas, 6, 17, 2, 3 - g); P(bas, 10, 17, 2, 3 - d);
+      P(habit, 5, 11, 8, 6); P(som, 5, 16, 8, 1); P('#e8c36a', 5, 14, 8, 1); P(som, 4, 12, 1, 4); P(som, 13, 12, 1, 4);
+      P(chev || peau, 4, 2, 10, 8); P(teinte(chev || peau, .2), 6, 2, 4, 1); P(peau, 6, 10, 6, 1);
+      if (oreilles) { P(peau, 2, 5, 3, 2); P(peau, 13, 5, 3, 2); }
+      if (o.echarpe) { P(o.echarpe, 5, 10, 8, 2); P(teinte(o.echarpe, -.2), 8, 12, 2, 3); }
+    });
+    const cote = pas => dessin(18, 22, P => {
+      const a = pas === 1 ? 2 : pas === 2 ? -1 : 0;
+      P(teinte(bas, -.2), 8 - a, 17, 2, 3); P(bas, 8 + a, 17, 2, 3);
+      P(habit, 6, 11, 6, 6); P(som, 6, 16, 6, 1); P('#e8c36a', 6, 14, 6, 1); P(som, 8 + (pas ? a > 0 ? 1 : -1 : 0), 12, 2, 4); P(peau, 8 + (pas ? a > 0 ? 1 : -1 : 0), 15, 2, 1);
+      P(peau, 5, 4, 8, 7); P(pe, 5, 10, 8, 1); P(peau, 13, 7, 1, 2);
+      if (oreilles) P(peau, 3, 5, 4, 2);
+      if (chev) { P(chev, 4, 2, 9, 3); P(chev, 4, 5, 4, 4); P(teinte(chev, .25), 6, 2, 4, 1); }
+      if (os) { P('#1c2430', 9, 6, 3, 3); P('#1c2430', 11, 10, 1, 1); } else P(o.oeil || '#1c2430', 11, 7, 1, 2);
+      if (o.echarpe) { P(o.echarpe, 5, 10, 8, 2); P(teinte(o.echarpe, -.2), 3, 11 + (pas === 1 ? 1 : 0), 3, 2); }
+    });
+    const c = [0, 1, 2].map(cote); return [c, [0, 1, 2].map(face), c.map(miroir), [0, 1, 2].map(dos)];
+  }
+
+  const S = V.S = {};
+  const cheveux = ['#5b3a24', '#e0b050', '#2c2a35', '#a5482a', '#7a5a3a', '#d9d5cc'];
+  S.joueurs = V.COULEURS.map((c, i) => humain({ peau: i % 3 === 2 ? '#a8714c' : '#f0c090', chev: cheveux[i], habit: c, echarpe: i === 0 ? '#f2d16b' : '#d8503a' }));
+  S.villageois = ['#a08a5a', '#7d8f6a', '#8a6f86'].map((c, i) => humain({ peau: i === 1 ? '#a8714c' : '#ecbd92', chev: cheveux[(i * 2 + 2) % 6], habit: c }));
+  S.gobelin = humain({ peau: '#7fae4a', habit: '#7a4a2e', bas: '#4d3524', oreilles: true, oeil: '#a01818' });
+  S.pillard = humain({ peau: '#6f9a4a', chev: '#a5281f', habit: '#3a3444', bas: '#2c2833', oreilles: true, oeil: '#ffd34d' });
+  S.squelette = humain({ peau: '#e6e2cf', habit: '#b9b49c', bas: '#d2cdb6', os: true });
+  const bete = f => { const a = f(0), b = f(1); return { 1: [a, b], '-1': [miroir(a), miroir(b)] }; };
+  S.gelee = bete(e => dessin(18, 16, P => { const h = e ? 4 : 5.4, l = e ? 7 : 6; disque(P, '#3fa7a0', 9, 14 - h, l, h); P('#3fa7a0', 9 - l, 11, l * 2, 3); disque(P, '#6fd0c0', 8, 12 - h, l - 3, h - 2.4); P('#1c2430', 7, 10, 2, 2); P('#1c2430', 12, 10, 2, 2); P('#fff', 5, 8, 2, 1); }));
+  S.chauve = bete(e => dessin(20, 14, P => { P('#5d4a7a', 7, 4, 6, 6); P('#5d4a7a', 7, 2, 2, 2); P('#5d4a7a', 11, 2, 2, 2); const y = e ? 6 : 2; P('#7b64a0', 2, y, 5, 3); P('#7b64a0', 13, y, 5, 3); P('#5d4a7a', 1, y + (e ? 2 : 1), 3, 2); P('#5d4a7a', 16, y + (e ? 2 : 1), 3, 2); P('#ffd34d', 8, 6); P('#ffd34d', 11, 6); P('#fff', 9, 9); }));
+  S.sanglier = bete(e => dessin(22, 16, P => { P('#3b2a22', 5 + e, 12, 2, 3); P('#3b2a22', 13 - e, 12, 2, 3); P('#7a5238', 3, 5, 13, 8); P('#5e3d2a', 3, 4, 11, 3); P('#8f6446', 14, 6, 5, 6); P('#d99a86', 18, 8, 2, 3); P('#fff', 16, 11, 1, 1); P('#fff', 17, 10); P('#1c2430', 15, 7); P('#5e3d2a', 13, 4, 2, 2); }));
+  S.cerf = bete(e => dessin(22, 22, P => { P('#7a4d30', 5 + e, 15, 2, 6); P('#7a4d30', 12 - e, 15, 2, 6); P('#b9793f', 4, 10, 11, 6); P('#e9d2a8', 6, 15, 6, 1); P('#e9d2a8', 3, 10, 2, 2); P('#b9793f', 13, 6, 3, 6); P('#b9793f', 13, 4, 6, 4); P('#1c2430', 16, 5); P('#5e3d2a', 18, 6); P('#d9c39a', 12, 1, 1, 3); P('#d9c39a', 15, 1, 1, 3); P('#d9c39a', 11, 1); P('#d9c39a', 16, 1); P('#f4e2bd', 7, 11); P('#f4e2bd', 10, 12); }));
+  S.vesse = bete(e => dessin(20, 20, P => { const h = e ? 7 : 6; P('#8a7358', 6, 15, 3, 4); P('#8a7358', 11, 15, 3, 4); disque(P, '#d9cdb4', 10, 10, 8, h); disque(P, '#f1e8d4', 8, 8, 5, 3); for (const [x, y] of [[5, 5], [13, 6], [15, 11], [3, 11], [10, 3]]) P('#b06a5a', x, y, 2, 2); P('#1c2430', 7, 10, 2, 3); P('#1c2430', 12, 10, 2, 3); P('#1c2430', 9, 14, 3, 1); }));
+  S.araignee = bete(e => dessin(24, 16, P => { for (const [x, d] of [[3, 0], [7, 1], [14, 1], [18, 0]]) { const y = (d ^ e) ? 1 : 0; P('#3a2c3f', x, 6 + y, 1, 8 - y); P('#3a2c3f', x + 1, 5 + y, 2, 1); } disque(P, '#4b3852', 9, 8, 6, 5); disque(P, '#5f4968', 8, 6, 3, 2); disque(P, '#4b3852', 16, 9, 4, 3); P('#e2384a', 17, 8); P('#e2384a', 19, 8); P('#e2384a', 18, 10); }));
+  S.golem = bete(e => dessin(40, 40, P => {
+    const a = '#7d8791', b = '#5b646f', c = '#a7b1b8'; P(b, 11, 30 - e, 7, 8); P(b, 22, 29 + e, 7, 8); P(a, 8, 12, 24, 19); P(c, 8, 12, 24, 3); P(b, 8, 27, 24, 4);
+    P(a, 2, 14 + e, 7, 15); P(c, 2, 14 + e, 7, 2); P(b, 2, 26 + e, 7, 4); P(a, 31, 15 - e, 7, 15); P(c, 31, 15 - e, 7, 2); P(b, 31, 27 - e, 7, 4);
+    P(a, 13, 3, 14, 10); P(c, 13, 3, 14, 2); P('#1c2430', 15, 7, 10, 3); P('#ff7a3c', 16, 7, 3, 2); P('#ff7a3c', 21, 7, 3, 2); P('#4f8f58', 9, 12, 5, 2); P('#4f8f58', 25, 3, 3, 3); P('#ff7a3c', 18, 18, 4, 5); P('#ffd34d', 19, 19, 2, 3); P(b, 12, 20, 3, 1); P(b, 25, 23, 4, 1);
+  }));
+  S.blanc = new Map(); const noirs = new Map(); V.enNoir = c => { let b = noirs.get(c); if (!b) noirs.set(c, b = noir(c)); return b; };
+  V.enBlanc = c => { let b = S.blanc.get(c); if (!b) S.blanc.set(c, b = blanc(c)); return b; };
+
+  // Nature : ancrage en bas au centre de la case
+  const teintes = c => teinte(c, .25);
+  // Feuillage en grappes, éclairé depuis le haut à gauche
+  const feuillage = (g, tons, fruit) => dessin(36, 44, P => {
+    const al = V.rng(g); P('#5a3a28', 15, 30, 6, 12); P('#7a5238', 15, 30, 3, 12); P('#432a1e', 20, 31, 1, 11); P('#5a3a28', 12, 40, 12, 2); P('#7a5238', 11, 41, 4, 1); P('#5a3a28', 11, 28, 4, 2); P('#5a3a28', 21, 27, 4, 2);
+    const G = []; for (let i = 0; i < 13; i++) { const a = i / 13 * 6.28 + al() * .4; G.push([18 + Math.cos(a) * 9.5, 17 + Math.sin(a) * 8.5, 4.6 + al() * 1.6]); } for (let i = 0; i < 9; i++) G.push([18 + (al() - .5) * 13, 16 + (al() - .5) * 12, 4 + al() * 2]);
+    G.sort((a, b) => b[1] - a[1]); disque(P, tons[0], 18, 18, 12, 11);
+    for (const [x, y, q] of G) { const X = Math.round(x), Y = Math.round(y), k = (X - 18) * .5 + (Y - 17), n = k > 4 ? 0 : k > -3 ? 1 : 2; disque(P, tons[n], X, Y, q, q - .6); disque(P, tons[n + 1], X - 1, Y - 1, q - 2, q - 2.6); if (n) P(tons[Math.min(3, n + 2)], X - 2, Y - 3, 2, 1); }
+    for (let i = 0; i < 16; i++) P(tons[i % 3], 8 + Math.floor(al() * 20), 8 + Math.floor(al() * 19), 2, 1);
+    if (fruit) for (let i = 0; i < 9; i++) { const x = 8 + Math.floor(al() * 19), y = 9 + Math.floor(al() * 16); P(fruit, x, y, 2, 2); P('#ffffffaa', x, y); }
+  }, '#17332f');
+  S.arbres = [feuillage(3, ['#22573f', '#33784a', '#4c9a50', '#78bb58']), feuillage(8, ['#2f6135', '#4a873a', '#6fa943', '#a3cc58']), feuillage(21, ['#24594a', '#327258', '#4b9468', '#7ebd80']), feuillage(5, ['#8a3f22', '#b9612a', '#dc8c38', '#f3bd5c']), feuillage(13, ['#96506f', '#c2708f', '#e29ab0', '#f9ccd4'])];
+  S.touffes = [['#4f8f45', '#8fd068'], ['#3f7d42', '#74b257'], ['#5a8f4a', '#b2d56a']].map(([a, b], n) => dessin(12, 10, P => { for (const [x, h] of [[2, 4], [4, 7], [6, 5], [8, 6], [10, 3]].slice(0, 5 - n % 2)) { P(a, x, 9 - h, 1, h); P(b, x, 9 - h, 1, 2); } }, null));
+  S.fleurs = ['#ffffff', '#ffd34d', '#f08aa8', '#8fb0ff'].map(c => dessin(10, 10, P => { P('#4c9a4a', 4, 5, 1, 5); P('#62ab55', 5, 7, 2, 1); P(c, 3, 2, 3, 3); P(c, 4, 1, 1, 5); P(c, 2, 3, 5, 1); P('#f0a429', 4, 3); }, null));
+  S.sapin = dessin(24, 36, P => { P('#5e3d2a', 10, 28, 4, 6); for (const [y, l] of [[24, 10], [17, 8], [10, 6], [4, 3]]) for (let k = 0; k < 8; k++) { const w = Math.max(1, Math.round(l * (k + 1) / 8)); P(k > 5 ? '#1f5148' : '#2f6f5a', 12 - w, y - 3 + k, w * 2, 1); P('#4c9072', 12 - w, y - 3 + k, Math.ceil(w * .5), 1); } }, '#14302f');
+  S.souche = dessin(16, 12, P => { P('#6b4630', 4, 4, 8, 6); P('#d2a873', 4, 3, 8, 3); P('#a87c50', 6, 4, 4, 1); });
+  S.rocher = dessin(18, 16, P => { disque(P, '#7b858c', 9, 9, 7, 5); P('#7b858c', 2, 9, 14, 5); disque(P, '#a3adb0', 7, 7, 4, 3); P('#5d666f', 3, 13, 12, 1); P('#5d666f', 11, 8, 3, 1); });
+  S.filon = dessin(18, 18, P => { disque(P, '#5f6470', 9, 10, 7, 7); P('#5f6470', 2, 10, 14, 6); disque(P, '#7f8590', 7, 7, 4, 3); for (const [x, y] of [[5, 8], [10, 6], [12, 11], [7, 12]]) { P('#d9803e', x, y, 3, 2); P('#ffc07a', x, y); } });
+  S.buisson = dessin(18, 16, P => { disque(P, '#3b7d47', 9, 9, 7, 6); disque(P, '#5aa050', 7, 7, 5, 3); for (const [x, y] of [[4, 8], [8, 6], [12, 9], [9, 12], [5, 12], [13, 6]]) { P('#d8384a', x, y, 2, 2); P('#ff9aa0', x, y); } }, '#1b3a33');
+  S.herbe = dessin(14, 14, P => { P('#4c9a4a', 6, 5, 2, 8); P('#4c9a4a', 3, 8, 3, 2); P('#4c9a4a', 8, 9, 3, 2); P('#e7e0ff', 5, 2, 4, 3); P('#b08ae0', 6, 3, 2, 1); });
+  S.pot = dessin(14, 16, P => { disque(P, '#b86a45', 7, 9, 5, 5); P('#d98d62', 4, 6, 2, 5); P('#8b4a32', 4, 2, 6, 2); P('#e0b090', 3, 9, 8, 1); });
+  S.torche = [0, 1].map(e => dessin(10, 20, P => { P('#5b646f', 3, 9, 4, 9); P('#8a949c', 2, 8, 6, 2); P('#ff7a3c', 3, 3 + e, 4, 5 - e); P('#ffd34d', 4 - e, 4 + e, 2, 3); }));
+  S.coffre = [0, 1].map(e => dessin(18, 16, P => { P('#9a5f34', 2, 6, 14, 8); P('#c98647', 2, e ? 2 : 5, 14, 3); if (e) P('#1c2430', 3, 6, 12, 3); P('#f4c95d', 2, 9, 14, 1); P('#f4c95d', 8, e ? 10 : 7, 2, 3); }));
+  S.oeil = [0, 1].map(e => dessin(18, 20, P => { P('#5b646f', 4, 13, 10, 5); disque(P, '#a7b1b8', 9, 8, 7, 6); if (e) P('#5b646f', 3, 8, 12, 1); else { disque(P, '#fff', 9, 8, 5, 4); P('#d8384a', 7, 6, 4, 5); P('#1c2430', 8, 7, 2, 3); } }));
+  S.grille = dessin(16, 20, P => { for (let x = 1; x < 15; x += 4) P('#a7b1b8', x, 1, 2, 17); P('#7d8791', 1, 4, 14, 2); P('#7d8791', 1, 12, 14, 2); });
+  S.porte = dessin(16, 20, P => { P('#7a4a2e', 1, 1, 14, 18); P('#9a5f34', 3, 1, 4, 18); P('#f4c95d', 1, 5, 14, 2); P('#f4c95d', 1, 14, 14, 2); P('#1c2430', 7, 9, 2, 4); });
+  S.crypte = dessin(48, 44, P => { P('#6d7680', 4, 10, 40, 33); P('#8d979f', 4, 10, 40, 3); P('#8d979f', 0, 4, 48, 7); P('#a7b1b8', 0, 4, 48, 2); P('#6d7680', 14, 0, 20, 5); P('#ff7a3c', 22, 1, 4, 2); P('#10151d', 16, 20, 16, 23); P('#10151d', 18, 17, 12, 4); for (const x of [6, 36]) { P('#a7b1b8', x, 13, 6, 30); P('#5b646f', x + 4, 13, 2, 30); } for (const [x, y] of [[13, 25], [33, 31], [14, 38]]) P('#4f8f58', x, y, 3, 2); });
+  const bois = (P, y, h) => { for (let i = 0; i < h; i++) { const l = i % 5; P(l === 4 ? '#5a3a24' : l === 0 ? '#c08a56' : '#a87245', 0, y + i, 16, 1); } P('#5a3a24', 5, y, 1, 4); P('#5a3a24', 11, y + 5, 1, 4); };
+  const brut = (w, h, f) => dessin(w, h, f, null);
+  S.blocs = {
+    1: brut(16, 24, P => { bois(P, 9, 15); P('#d8a870', 0, 0, 16, 9); P('#c08a56', 0, 4, 16, 1); P('#e8c290', 0, 0, 16, 1); P('#7a5030', 0, 9, 16, 1); P('#3f2818', 0, 23, 16, 1); }),
+    2: brut(16, 24, P => { P('#6f7882', 0, 9, 16, 15); for (const [x, y, l] of [[0, 10, 7], [8, 10, 8], [0, 15, 3], [4, 15, 8], [13, 15, 3], [0, 20, 7], [8, 20, 8]]) { P('#929ca5', x, y, l, 3); P('#b2bcc3', x, y, l, 1); } P('#b9c2c8', 0, 0, 16, 9); P('#d5dce0', 0, 0, 16, 1); P('#9aa5ad', 7, 1, 1, 7); P('#9aa5ad', 0, 8, 16, 1); P('#454d57', 0, 23, 16, 1); }),
+    3: dessin(16, 26, P => { P('#5a3a24', 1, 1, 14, 24); P('#9a5f34', 3, 3, 10, 22); P('#b9783f', 3, 3, 4, 22); P('#5a3a24', 7, 3, 1, 22); P('#3d454e', 3, 7, 10, 2); P('#3d454e', 3, 18, 10, 2); P('#ffd34d', 11, 13, 2, 2); }),
+    6: dessin(18, 20, P => { P('#7a5030', 2, 9, 14, 9); P('#5a3a24', 4, 11, 10, 7); P('#d8a870', 1, 3, 16, 7); P('#e8c290', 1, 3, 16, 1); P('#a87245', 1, 9, 16, 1); P('#aeb9c2', 4, 4, 5, 2); P('#6b4630', 8, 5, 4, 1); P('#d8503a', 12, 6, 2, 3); }),
+    7: dessin(18, 24, P => { P('#6f7882', 1, 6, 16, 17); P('#929ca5', 1, 3, 16, 6); P('#b2bcc3', 1, 3, 16, 1); P('#10151d', 4, 12, 10, 8); P('#ff7a3c', 5, 15, 8, 5); P('#ffd34d', 7, 17, 4, 3); P('#454d57', 1, 21, 16, 2); P('#454d57', 5, 1, 8, 3); }),
+    8: dessin(18, 24, P => { P('#7a5030', 1, 1, 16, 22); P('#f5f0e6', 2, 3, 14, 7); P('#d8d0c0', 2, 9, 14, 1); P('#c8452f', 2, 10, 14, 10); P('#e2654c', 2, 10, 14, 2); P('#9a3022', 2, 19, 14, 1); P('#5a3a24', 1, 20, 16, 3); }),
+    9: dessin(18, 24, P => { P('#7a5030', 1, 1, 3, 21); P('#7a5030', 14, 1, 3, 21); P('#a87245', 1, 1, 16, 3); P('#0c1018', 4, 12, 10, 10); P('#c08a56', 6, 6, 1, 15); P('#c08a56', 11, 6, 1, 15); for (let y = 8; y < 21; y += 3) P('#d8a870', 6, y, 6, 1); }),
+    10: dessin(18, 16, P => { P('#a87245', 1, 5, 16, 2); P('#a87245', 1, 10, 16, 2); for (const x of [3, 12]) { P('#c08a56', x, 2, 3, 13); P('#e8c290', x, 2, 3, 1); } }),
+  };
+  S.blocs[5] = S.torche[0]; S.blocs[4] = brut(16, 16, P => bois(P, 0, 16)); S.blocs[11] = brut(16, 16, P => { P('#8b8378', 0, 0, 16, 16); for (const [x, y, l] of [[0, 1, 5], [6, 1, 9], [0, 6, 8], [9, 6, 6], [1, 11, 4], [6, 11, 9]]) { P('#b5ac9d', x, y, l, 4); P('#cbc3b4', x, y, l, 1); } });
+  S.trou = dessin(26, 22, P => { disque(P, '#6d6776', 13, 13, 11, 7); disque(P, '#0c1018', 13, 13, 8, 5); P('#c08a56', 10, 4, 1, 14); P('#c08a56', 15, 4, 1, 14); for (let y = 6; y < 17; y += 3) P('#d8a870', 10, y, 6, 1); });
+  S.pioche0 = null;
+
+  // Bâtiments : l'allure change d'âge en âge
+  const STYLE = [null, { toit: '#d2a24c', mur: '#a9784e', bois: '#6b4630' }, { toit: '#c4513a', mur: '#e2cfa6', bois: '#7a4a2e' }, { toit: '#46659a', mur: '#b9c0c6', bois: '#5b646f' }];
+  function toit(P, x, y, l, h, c) { for (let i = 0; i < h; i++) { const r = Math.round((1 - i / h) * 3); P(teinte(c, i < 2 ? .25 : i % 4 === 3 ? -.18 : 0), x + r, y + i, l - 2 * r, 1); } for (let i = 3; i < h; i += 4) for (let a = (i % 8 === 3 ? 2 : 5); a < l - 2; a += 6) P(teinte(c, -.18), x + a, y + i - 2, 1, 2); P(teinte(c, -.4), x, y + h, l, 1); }
+  const porte = (P, x, y, c) => { P(teinte(c, -.35), x, y, 7, 10); P(c, x + 1, y + 1, 5, 9); P('#f4c95d', x + 4, y + 5); };
+  const fen = (P, x, y) => { P('#3b2a22', x, y, 6, 6); P('#ffe08a', x + 1, y + 1, 4, 4); P('#3b2a22', x + 3, y + 1, 1, 4); };
+  const cache = new Map();
+  V.dessinBat = function (t, age, niv = 1) {
+    const cle = t + age + '.' + niv; if (cache.has(cle)) return cache.get(cle);
+    const d = V.BATIMENTS[t], s = STYLE[age], H = { foyer: 20, tour: 24, chateau: 34, ferme: 4, fontaine: 8, parc: 14, maison: [12, 12, 24, 36][niv] }[t] ?? 12, l = d.l * T, h = d.h * T + H;
+    const c = dessin(l + 2, h + 2, P0 => {
+      const P = (k, x, y, a, b) => P0(k, x + 1, y + 1, a, b), mur = (x, y, a, b) => { P(s.mur, x, y, a, b); P(teinte(s.mur, -.2), x, y + b - 2, a, 2); if (age === 2) for (let i = x; i < x + a; i += 10) P(s.bois, i, y, 1, b); if (age === 3) for (let j = y + 2; j < y + b; j += 4) for (let i = x + (j % 8 ? 2 : 5); i < x + a - 2; i += 8) P(teinte(s.mur, -.12), i, j, 4, 1); if (age === 1) for (let j = y + 3; j < y + b; j += 4) P(teinte(s.mur, -.15), x, j, a, 1); };
+      const fleurs = (x, y, n) => { P('#7a4a2e', x, y, n, 2); for (let i = 0; i < n; i++) { P('#4c9a4a', x + i, y - 1); if (i % 2) P(['#ff8aa8', '#ffd34d', '#ffffff'][i % 3], x + i, y - 2); } }, tonneau = (x, y) => { P('#8a5a38', x, y, 6, 8); P('#a9784e', x + 1, y, 2, 8); P('#4b4550', x, y + 2, 6, 1); P('#4b4550', x, y + 6, 6, 1); };
+      if (t === 'maison' && niv > 1) {
+        const e = niv === 3 ? 38 : 26; mur(2, h - e, l - 4, e); toit(P, 0, 4, l, h - e - 4, s.toit); P(teinte(s.mur, -.3), l - 9, 0, 4, 8); porte(P, 4, h - 10, s.bois);
+        for (let y = h - 14, k = 0; y > h - e + 1; y -= 12, k++) { if (k) { fen(P, 5, y); fleurs(4, y + 7, 8); } fen(P, 19, y); fleurs(18, y + 7, 8); if (k) P(s.bois, 2, y + 10, l - 4, 1); }
+        if (niv === 3) { for (let x = 1; x < 15; x += 4) P(x % 8 === 1 ? '#f5ead2' : '#d8503a', x, h - 14, 4, 4); P('#f4c95d', l / 2 - 2, 3, 4, 3); }
+      }
+      else if (t === 'fontaine') { disque(P, '#929ca5', 8, h - 6, 8, 5); disque(P, '#4aa6c8', 8, h - 7, 6, 3); P('#b9c2c8', 7, 5, 2, h - 12); P('#b9c2c8', 4, 6, 8, 2); P('#a8e0f0', 4, 8, 1, 6); P('#a8e0f0', 11, 8, 1, 6); P('#d5dce0', 7, 2, 2, 3); }
+      else if (t === 'parc') { P('#5fa04e', 0, H, l, h - H); P('#6fb557', 1, H + 1, l - 2, 2); P('#d5b67c', 13, H, 6, h - H); P('#c8a466', 13, H, 1, h - H); disque(P, '#33784a', 7, 13, 6, 9); disque(P, '#4c9a50', 6, 11, 5, 6); disque(P, '#78bb58', 5, 8, 2, 2); P('#5a3a28', 6, 22, 3, 6); disque(P, '#c2708f', 25, 16, 5, 6); disque(P, '#f0b0c0', 24, 14, 3, 3); P('#5a3a28', 24, 22, 2, 5); P('#a87245', 21, h - 9, 9, 2); P('#7a5030', 21, h - 7, 1, 3); P('#7a5030', 29, h - 7, 1, 3); for (let x = 1; x < 12; x += 3) { P('#ffd34d', x, h - 5, 1, 1); P('#ff8aa8', x + 1, h - 3, 1, 1); } }
+      else if (t === 'taverne') { mur(2, h - 20, l - 4, 20); toit(P, 0, 5, l, h - 25, s.toit); porte(P, 4, h - 10, s.bois); fen(P, 14, h - 14); tonneau(l - 9, h - 8); P('#5a3a24', l - 8, h - 21, 7, 1); P('#f4c95d', l - 7, h - 20, 5, 5); P('#fff', l - 7, h - 20, 5, 1); }
+      else if (t === 'maison') { mur(3, h - 18, l - 6, 18); toit(P, 0, 4, l, h - 22, s.toit); P(teinte(s.mur, -.3), l - 9, 0, 4, 7); porte(P, 6, h - 10, s.bois); fen(P, 18, h - 13); fleurs(17, h - 6, 8); }
+      else if (t === 'foyer') { mur(4, h - 26, l - 8, 26); toit(P, 0, 12, l, h - 38, s.toit); P(s.bois, l / 2 - 1, 0, 2, 13); P('#d8384a', l / 2 + 1, 1, 9, 5); P(s.toit, l / 2 + 1, 6, 7, 1); porte(P, l / 2 - 8, h - 12, s.bois); porte(P, l / 2 + 1, h - 12, s.bois); fen(P, 8, h - 20); fen(P, l - 14, h - 20); }
+      else if (t === 'camp') { mur(2, h - 20, 18, 20); toit(P, 0, 4, 22, h - 24, s.toit); porte(P, 7, h - 10, s.bois); for (const [x, y] of [[23, h - 6], [23, h - 12], [23, h - 18]]) { P('#8a5a38', x, y, 9, 5); P('#d2a873', x, y + 1, 3, 3); } }
+      else if (t === 'ferme') { P('#7a5236', 0, H, l, h - H); for (let y = H + 2; y < h - 2; y += 6) { P('#5e3d2a', 1, y + 3, l - 2, 2); for (let x = 3; x < l - 4; x += 5) { P(age === 1 ? '#7fae4a' : '#e8c34d', x, y - 1, 2, 4); P('#4c9a4a', x + 1, y + 1, 2, 2); } } P(s.bois, 0, H, l, 1); P(s.bois, 0, H, 1, h - H); P(s.bois, l - 1, H, 1, h - H); mur(l - 17, 12, 15, 12); toit(P, l - 19, 1, 19, 11, s.toit); }
+      else if (t === 'carriere') { P('#5d666f', 0, 14, l, h - 14); P('#8d979f', 2, 16, l - 4, h - 20); P('#5d666f', 7, 22, l - 14, h - 30); P('#3d454e', 10, 25, l - 20, h - 36); for (const [x, y] of [[2, h - 9], [20, h - 10], [12, h - 7]]) { P('#a7b1b8', x, y, 9, 7); P('#7b858c', x, y + 5, 9, 2); } P(s.bois, 5, 2, 2, 20); P(s.bois, 5, 2, 16, 2); P('#d9c39a', 19, 4, 1, 14); P('#a7b1b8', 17, 17, 5, 4); }
+      else if (t === 'forge') { mur(2, h - 20, l - 4, 20); toit(P, 0, 7, l, h - 27, teinteHex(s.toit)); P('#5b646f', l - 11, 0, 7, 14); P('#10151d', l - 10, 0, 5, 2); P('#10151d', 5, h - 13, 12, 13); P('#ff7a3c', 7, h - 8, 8, 6); P('#ffd34d', 9, h - 6, 4, 4); P('#3d454e', 20, h - 6, 8, 3); P('#3d454e', 22, h - 3, 4, 3); }
+      else if (t === 'ecole') { mur(2, h - 20, l - 4, 20); toit(P, 0, 8, l, h - 28, s.toit); P(s.mur, l / 2 - 4, 1, 8, 9); P(s.toit, l / 2 - 5, 0, 10, 3); P('#f4c95d', l / 2 - 2, 5, 4, 3); porte(P, l / 2 - 4, h - 10, s.bois); fen(P, 4, h - 14); fen(P, l - 10, h - 14); }
+      else if (t === 'marche') { P(s.bois, 2, 10, 2, h - 10); P(s.bois, l - 4, 10, 2, h - 10); P('#a9784e', 1, h - 14, l - 2, 12); P('#7a4a2e', 1, h - 5, l - 2, 5); for (let x = 0; x < l; x += 8) { P(x % 16 ? '#f5ead2' : '#d8503a', x, 4, 8, 14); P(x % 16 ? '#d8cba9' : '#a83a2a', x, 16, 8, 3); } for (let x = 4; x < l - 8; x += 9) { const k = ['#d8384a', '#f4c95d', '#62ab55', '#d9803e'][x % 4]; P(k, x, h - 17, 6, 4); P(teinte(k, .4), x + 1, h - 17, 2, 1); } }
+      else if (t === 'tour') { P(teinte('#a7b1b8', -.1), 2, 10, 12, h - 10); P('#7b858c', 10, 10, 4, h - 10); P('#a7b1b8', 0, 5, 16, 7); for (const x of [0, 6, 12]) P('#a7b1b8', x, 2, 4, 4); P('#10151d', 6, 18, 3, 6); P('#d8384a', 3, h - 16, 6, 7); }
+      else if (t === 'chateau') { mur(6, 26, l - 12, h - 26); for (let x = 6; x < l - 8; x += 7) P(s.mur, x, 22, 4, 5); for (const x of [0, l - 15]) { P(s.mur, x, 18, 15, h - 18); P(teinte(s.mur, -.2), x + 11, 18, 4, h - 18); toit(P, x - 0, 3, 15, 15, s.toit); fen(P, x + 4, 28); P('#d8384a', x + 7, 0, 5, 3); } P(s.mur, l / 2 - 9, 10, 18, 24); toit(P, l / 2 - 11, 0, 22, 12, s.toit); fen(P, l / 2 - 3, 18); P('#3b2a22', l / 2 - 7, h - 17, 14, 17); P('#7a4a2e', l / 2 - 5, h - 15, 10, 15); P('#f4c95d', l / 2 - 1, h - 9, 2, 2); }
+    });
+    const r = { c, H }; cache.set(cle, r); return r;
+  };
+  const teinteHex = c => { const n = parseInt(c.slice(1), 16), f = v => Math.round(v * .72).toString(16).padStart(2, '0'); return '#' + f(n >> 16) + f(n >> 8 & 255) + f(n & 255); };
+
+  // Icônes 14 x 14
+  const I = {
+    bois: P => { P('#8a5a38', 2, 5, 10, 5); P('#d2a873', 2, 6, 3, 3); P('#6b4630', 6, 9, 6, 1); },
+    pierre: P => { disque(P, '#8d979f', 7, 8, 5, 4); P('#c3ccd0', 4, 5, 4, 2); },
+    vivres: P => { disque(P, '#d8384a', 7, 8, 5, 4.5); P('#4c9a4a', 7, 1, 2, 3); P('#ff9aa0', 4, 6, 2, 2); },
+    minerai: P => { disque(P, '#5f6470', 7, 8, 5, 4.5); P('#d9803e', 4, 6, 3, 2); P('#d9803e', 8, 8, 3, 2); P('#ffc07a', 4, 6); },
+    lingot: P => { P('#9aa8b5', 3, 5, 8, 5); P('#d5dee5', 4, 4, 7, 2); P('#6d7a88', 3, 9, 8, 1); },
+    or: P => { disque(P, '#f0b429', 7, 7, 5, 5); P('#ffe08a', 4, 4, 3, 2); P('#a86f10', 6, 5, 2, 5); },
+    savoir: P => { P('#3f73b5', 2, 3, 10, 9); P('#f5ead2', 3, 3, 4, 8); P('#fff', 8, 3, 3, 8); P('#8aa', 4, 5, 2, 1); P('#8aa', 9, 5, 1, 1); },
+    herbe: P => { P('#4c9a4a', 6, 4, 2, 9); P('#62ab55', 2, 6, 4, 2); P('#62ab55', 8, 8, 4, 2); P('#b08ae0', 5, 1, 4, 3); },
+    potion: P => { P('#d2a873', 5, 1, 4, 2); P('#cfe8f0', 5, 3, 4, 2); disque(P, '#d8384a', 7, 9, 5, 4); P('#ff9aa0', 4, 7, 2, 2); },
+    repas: P => { P('#c98647', 1, 7, 12, 3); P('#8b4a32', 3, 10, 8, 2); P('#f4c95d', 3, 5, 8, 2); P('#fff', 5, 1, 1, 3); P('#fff', 8, 1, 1, 3); },
+    fleche: P => { for (let i = 0; i < 9; i++) P('#d2a873', 2 + i, 11 - i); P('#d5dee5', 10, 1, 3, 3); P('#d8384a', 1, 11, 2, 2); },
+    arc: P => { P('#8a5a38', 8, 1, 2, 2); P('#8a5a38', 10, 3, 2, 8); P('#8a5a38', 8, 11, 2, 2); P('#f5ead2', 7, 2, 1, 10); P('#d5dee5', 2, 6, 8, 1); },
+    epee: P => { for (let i = 0; i < 8; i++) P('#d5dee5', 4 + i, 9 - i, 2, 1); P('#f0b429', 2, 8, 2, 2); P('#f0b429', 5, 11, 2, 1); P('#8a5a38', 2, 11, 2, 2); },
+    hache: P => { for (let i = 0; i < 9; i++) P('#8a5a38', 2 + i, 12 - i, 2, 1); P('#aeb9c2', 5, 2, 5, 4); P('#e8eef2', 4, 2, 2, 5); },
+    pioche: P => { for (let i = 0; i < 8; i++) P('#8a5a38', 3 + i, 11 - i, 2, 1); P('#aeb9c2', 4, 2, 7, 2); P('#aeb9c2', 11, 3, 2, 7); P('#e8eef2', 4, 2, 4, 1); },
+    canne: P => { for (let i = 0; i < 9; i++) P('#8a5a38', 2 + i, 11 - i); P('#f5ead2', 11, 3, 1, 7); P('#d8384a', 10, 9, 3, 2); },
+    main: P => { P('#f0c090', 4, 5, 6, 7); for (const x of [4, 6, 8]) P('#f0c090', x, 2, 1, 4); P('#f0c090', 10, 6, 2, 3); P('#d49a6a', 4, 11, 6, 1); },
+    parler: P => { P('#fff', 2, 2, 10, 7); P('#fff', 4, 9, 3, 2); P('#4a5560', 4, 5, 1, 1); P('#4a5560', 7, 5, 1, 1); P('#4a5560', 10, 5, 1, 1); },
+    charbon: P => { disque(P, '#2b303c', 7, 8, 5, 4.5); P('#525a6b', 4, 5, 3, 2); P('#3d4452', 8, 8, 3, 2); },
+    diamant: P => { P('#5fd6e6', 3, 4, 8, 3); P('#5fd6e6', 4, 7, 6, 2); P('#5fd6e6', 5, 9, 4, 2); P('#5fd6e6', 6, 11, 2, 1); P('#d8fbff', 4, 4, 3, 2); P('#2fa3bd', 8, 7, 2, 2); },
+    armure: P => { P('#aeb9c2', 3, 3, 8, 9); P('#aeb9c2', 1, 3, 2, 4); P('#aeb9c2', 11, 3, 2, 4); P('#e8eef2', 4, 4, 2, 6); P('#6d7a88', 6, 1, 2, 3); P('#6d7a88', 3, 10, 8, 1); },
+    lit: P => { P('#7a5030', 1, 5, 12, 6); P('#f5f0e6', 2, 4, 4, 4); P('#c8452f', 6, 5, 6, 4); P('#5a3a24', 1, 11, 2, 1); P('#5a3a24', 11, 11, 2, 1); },
+    bloc: P => { P('#d8a870', 2, 2, 10, 4); P('#a87245', 2, 6, 10, 6); P('#5a3a24', 2, 9, 10, 1); P('#5a3a24', 6, 6, 1, 3); P('#e8c290', 2, 2, 10, 1); },
+    casser: P => { for (let i = 0; i < 8; i++) { P('#ff8a70', 3 + i, 3 + i, 2, 1); P('#ff8a70', 9 - i + 1, 3 + i, 2, 1); } },
+    eau: P => { P('#4aa6c8', 6, 1, 2, 2); P('#4aa6c8', 5, 3, 4, 2); disque(P, '#4aa6c8', 7, 8, 4, 4); P('#c8f0fa', 5, 7, 1, 3); },
+    logis: P => { for (let i = 0; i < 5; i++) P('#c4513a', 6 - i, 1 + i, 2 + i * 2, 1); P('#e2cfa6', 3, 6, 8, 6); P('#7a4a2e', 6, 8, 2, 4); },
+    travail: P => I.hache(P), route: P => { P('#b5ac9d', 4, 1, 6, 12); P('#8b8378', 4, 1, 1, 12); P('#8b8378', 9, 1, 1, 12); P('#fff', 6, 2, 2, 2); P('#fff', 6, 6, 2, 2); P('#fff', 6, 10, 2, 2); },
+    loisirs: P => { P('#f4c95d', 5, 2, 6, 2); P('#f4c95d', 5, 2, 1, 8); P('#f4c95d', 10, 2, 1, 7); P('#f4c95d', 3, 9, 3, 3); P('#f4c95d', 8, 8, 3, 3); }, securite: P => I.bouclier(P),
+    bouclier: P => { P('#3f73b5', 3, 2, 8, 7); P('#3f73b5', 4, 9, 6, 2); P('#3f73b5', 6, 11, 2, 1); P('#f4c95d', 6, 3, 2, 7); P('#f4c95d', 4, 5, 6, 1); },
+    relique: P => { P('#f0b429', 5, 1, 4, 12); P('#ff7a3c', 3, 4, 8, 6); P('#ffe08a', 5, 5, 4, 4); },
+    menu: P => { P('#a9784e', 3, 4, 8, 9); P('#8a5a38', 5, 2, 4, 2); P('#c98647', 3, 4, 8, 3); P('#f4c95d', 6, 7, 2, 2); },
+    coeur: P => { P('#e2384a', 2, 3, 4, 5); P('#e2384a', 8, 3, 4, 5); P('#e2384a', 3, 4, 8, 5); P('#e2384a', 4, 9, 6, 1); P('#e2384a', 5, 10, 4, 1); P('#e2384a', 6, 11, 2, 1); P('#ff9aa0', 3, 4, 2, 2); },
+    coeurDemi: P => { I.coeurVide(P); P('#e2384a', 2, 3, 4, 5); P('#e2384a', 3, 4, 4, 5); P('#e2384a', 4, 9, 3, 1); P('#e2384a', 5, 10, 2, 1); P('#e2384a', 6, 11, 1, 1); P('#ff9aa0', 3, 4, 2, 2); },
+    coeurVide: P => { const c = '#4b3b46'; P(c, 2, 3, 4, 5); P(c, 8, 3, 4, 5); P(c, 3, 4, 8, 5); P(c, 4, 9, 6, 1); P(c, 5, 10, 4, 1); P(c, 6, 11, 2, 1); },
+  };
+  V.icones = {}; V.url = {};
+  for (const k in I) { V.icones[k] = dessin(14, 14, I[k]); V.url[k] = V.icones[k].toDataURL(); }
+
+  // Sol : une case peinte selon son type et ses voisines
+  const COL = { 0: '#2a6f97', 1: '#3a8fb0', 2: '#ead9a0', 3: '#7dbb57', 4: '#5fa04e', 5: '#d5b67c', 6: '#7a7480', 7: '#a59f97', 8: '#6d8f5c', 9: '#a9784e', 10: '#6a6f86', 11: '#34384c', 12: '#12151f', 13: '#cfc4ae' };
+  V.COL = COL;
+  V.peindreCase = function (g, esp, m, x, y, px, py) {
+    const c = esp.c(m, x, y), R = (col, a, b, l = 1, h = 1) => { g.fillStyle = col; g.fillRect(px + a, py + b, l, h); }, r = n => V.hash(x * 7 + n, y * 13 + n * 3, 5), v = (a, b) => esp.c(m, x + a, y + b);
+    R(COL[c], 0, 0, 16, 16);
+    const eau = k => k === 0 || k === 1;
+    if (c === 3 || c === 4 || c === 8) {
+      const f = c === 3 ? ['#8bc862', '#6fae4d'] : c === 4 ? ['#6cae57', '#4f8f45'] : ['#7d9f63', '#577a52'];
+      for (let i = 0; i < 5; i++) { const a = Math.floor(r(i) * 14), b = Math.floor(r(i + 9) * 13); R(f[i & 1], a, b, 2, 1); R(f[i & 1], a + 1, b - 1 < 0 ? 0 : b - 1); }
+      if (c === 3 && r(20) < .07) { const a = 3 + Math.floor(r(21) * 9), b = 3 + Math.floor(r(22) * 9), k = ['#fff', '#ffd34d', '#ff9aa0'][Math.floor(r(23) * 3)]; R(k, a - 1, b); R(k, a + 1, b); R(k, a, b - 1); R(k, a, b + 1); R('#f0b429', a, b); }
+      if (c === 8 && r(24) < .3) { R('#3f7d86', 3, 6, 9, 4); R('#5fa3a4', 4, 6, 4, 1); }
+    } else if (c === 2) { for (let i = 0; i < 4; i++) R(i & 1 ? '#f6eabd' : '#d6c184', Math.floor(r(i) * 15), Math.floor(r(i + 5) * 15), 2, 1); }
+    else if (c === 5 || c === 7) { const f = c === 5 ? ['#e3c88f', '#bd9c63'] : ['#b9b3a9', '#8d877f']; for (let i = 0; i < 5; i++) R(f[i & 1], Math.floor(r(i) * 14), Math.floor(r(i + 5) * 15), 2, 1); }
+    else if (c === 13) { for (let j = 0; j < 4; j++) { const d = (j + y) & 1 ? 0 : 4; for (let i = -1; i < 2; i++) { R(r(i + j * 5) < .3 ? '#c0b49b' : '#d9d0bc', Math.max(0, i * 8 + d), j * 4, Math.min(7, i * 8 + d + 7), 3); } } }
+    else if (c === 9) { for (let i = 0; i < 16; i += 4) { R('#c08d5c', 0, i, 16, 2); R('#6b4630', 0, i + 3, 16, 1); } }
+    else if (c === 0 || c === 1) { if (r(1) < .35) { const a = Math.floor(r(2) * 9), b = Math.floor(r(3) * 13); R(c ? '#6fb9cc' : '#3b83aa', a, b, 5, 1); R(c ? '#6fb9cc' : '#3b83aa', a + 2, b + 1, 4, 1); } }
+    else if (c === 6) {
+      if (v(0, 1) !== 6) { R('#57525f', 0, 0, 16, 16); R('#8d8795', 0, 0, 16, 3); for (let i = 0; i < 4; i++) { R('#46414e', Math.floor(r(i) * 14), 4, 1, 5 + Math.floor(r(i + 5) * 6)); R('#6d6776', Math.floor(r(i + 8) * 13), 5 + i * 2, 3, 1); } R('#3b3743', 0, 15, 16, 1); }
+      else { for (let i = 0; i < 4; i++) R(i & 1 ? '#8d8795' : '#6b6571', Math.floor(r(i) * 13), Math.floor(r(i + 5) * 14), 3, 2); if (v(0, -1) !== 6) R('#a39dab', 0, 0, 16, 2); if (v(-1, 0) !== 6) R('#a39dab', 0, 0, 1, 16); if (v(1, 0) !== 6) R('#57525f', 15, 0, 1, 16); }
+    }
+    else if (c === 10) { R('#5c6178', 0, 15, 16, 1); R('#5c6178', 15, 0, 1, 16); R('#787d95', 0, 0, 15, 1); if (r(1) < .2) { R('#575b71', 4, 6, 5, 1); R('#575b71', 8, 7, 1, 4); } }
+    else if (c === 11) { if (v(0, 1) !== 11) { R('#555b75', 0, 0, 16, 16); for (let j = 0; j < 16; j += 5) { R('#3f4459', 0, j + 4, 16, 1); R('#3f4459', j % 2 ? 4 : 10, j, 1, 4); } R('#7a80a0', 0, 0, 16, 1); } else if (r(2) < .1) R('#3d4259', 5, 6, 4, 2); }
+    else if (c === 12) { if (v(0, -1) !== 12) R('#3f4459', 0, 0, 16, 5); }
+    // Bords : écume, berges et lisières irrégulières
+    const bord = (dx, dy, l) => { for (let i = 0; i < 16; i += 2) { const e = l + (V.hash(x * 16 + i, y * 16 + dx * 3 + dy, 9) < .5 ? 1 : 0), a = dx ? (dx < 0 ? 0 : 16 - e) : i, b = dy ? (dy < 0 ? 0 : 16 - e) : i; yield_(a, b, dx ? e : 2, dy ? e : 2); } };
+    let col; const yield_ = (a, b, l, h) => R(col, a, b, l, h);
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const n = v(dx, dy); if (n === c) continue;
+      if (eau(c) && !eau(n) && n !== 9) { col = dy < 0 ? '#8a6f4e' : '#d8f0f2'; bord(dx, dy, dy < 0 ? 3 : 1); if (dy < 0) { g.fillStyle = '#d8f0f2'; for (let i = 0; i < 16; i += 2) g.fillRect(px + i, py + 4 + (r(i) < .5 ? 1 : 0), 2, 1); } }
+      else if (c === 1 && n === 0) { col = COL[0]; bord(dx, dy, 2); }
+      else if ((c === 5 || c === 2 || c === 7 || c === 13 || c === 8) && (n === 3 || n === 4)) { col = COL[n]; bord(dx, dy, 2); }
+      else if (c === 3 && n === 4) { col = COL[4]; bord(dx, dy, 2); }
+    }
+  };
+})(globalThis.V);
