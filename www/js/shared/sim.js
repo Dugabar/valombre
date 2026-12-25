@@ -8,7 +8,7 @@
   const possede = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
   const propre = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
   const zero = o => Object.fromEntries(Object.keys(o).map(k => [k, 0]));
-  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr', 'arm', 'honneur', 'faction', 'facT', 'vu', 'ret', 'comp', 'av', 'snap'];
+  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr', 'arm', 'honneur', 'faction', 'facT', 'vu', 'ret', 'comp', 'av', 'snap', 'rar', 'porte', 'tal'];
 
   class Monde {
     constructor(sauvegarde, seed = 42) {
@@ -371,7 +371,7 @@
     tic(dt) {
       this.t += dt;
       for (const p of this.joueurs.values()) {
-        p.bud = Math.min(60, p.bud + V.VITESSE * (p.dons.includes('bottes') ? 1.4 : 1.25) * dt); if (p.stele) this.veille(p); if (p.levT && p.levT < this.t) { p.levT = 0; if (p.lev) { p.lev = 0; p.sale = true; this.dire(p, 'Les leviers remontent. Il faut aller plus vite.'); } }
+        p.bud = Math.min(60, p.bud + V.VITESSE * (p.dons.includes('bottes') ? 1.4 : 1.25) * (1 + (this.pouvoir(p).vitesse || 0) / 100) * dt); if (p.stele) this.veille(p); if (p.levT && p.levT < this.t) { p.levT = 0; if (p.lev) { p.lev = 0; p.sale = true; this.dire(p, 'Les leviers remontent. Il faut aller plus vite.'); } }
         if (!p.drap.manteau && !V.interieur(p.m) && this.esp.c(p.m, Math.floor(p.x / T), Math.floor(p.y / T)) === C.LAVE) this.blesser(p, 3, 0, 0);
         if (p.peche) { if (!p.mord && this.t > p.peche) { p.mord = this.t + 1.2; p.envoyer({ k: 'peche', e: 2 }); } else if (p.mord && this.t > p.mord) { p.peche = null; p.mord = 0; p.envoyer({ k: 'peche', e: 0, txt: 'Le poisson s’est échappé.' }); } }
       }
@@ -528,9 +528,9 @@
       this.tirer(p.m, p.x, p.y - 6, m.a, 150, (1 + p.eq.baton + (p.exc.baton ? 1 : 0) + (alea() < p.met.magie / 100 ? 1 : 0)) * this.riposte(p), p.id, 'boule', .95); this.pratiquer(p, 'magie');
     },
     lueur(p) {
-      if (!p.eq.lanterne || p.cdA > this.t) return; const r = p.eq.lanterne > 1 ? 58 : 46; p.cdA = this.t + .7; this.fxA(p.m, p.x, p.y, ['l', p.id, r]); const d = (p.eq.lanterne + (p.exc.lanterne ? 1 : 0)) * this.riposte(p); let n = 0;
+      if (!p.eq.lanterne || p.cdA > this.t) return; const w = this.pouvoir(p, 'lanterne'), r = Math.round((p.eq.lanterne > 1 ? 58 : 46) * (1 + (w.ample || 0) / 100)); p.cdA = this.t + .7; this.fxA(p.m, p.x, p.y, ['l', p.id, r]); const d = (p.eq.lanterne + (p.exc.lanterne ? 1 : 0)) * this.riposte(p); let n = 0;
       for (const o of [...this.mobs.values()]) if (o.m === p.m && !V.MONSTRES[o.k].fuit && dist(o, p) < r + V.MONSTRES[o.k].r) { n++; o.lent = this.t + 1.6; const L = dist(o, p) || 1; this.frapper(o, d, (o.x - p.x) / L, (o.y - p.y) / L, p, 'lanterne', .5); }
-      if (p.soinL < this.t) { let s = 0; for (const q of this.joueurs.values()) if (q.m === p.m && q.pv > 0 && q.pv < q.pvMax && dist(q, p) < r + 8 && (q !== p || n)) { q.pv = Math.min(q.pvMax, q.pv + (q === p ? 1 : 1 + p.eq.lanterne)); q.sale = true; this.fxA(q.m, q.x, q.y, ['soin', q.id]); s++; } if (s) p.soinL = this.t + 3; }
+      if (p.soinL < this.t) { let s = 0; for (const q of this.joueurs.values()) if (q.m === p.m && q.pv > 0 && q.pv < q.pvMax && dist(q, p) < r + 8 && (q !== p || n)) { q.pv = Math.min(q.pvMax, q.pv + (q === p ? 1 : 1 + p.eq.lanterne) + (w.soin || 0)); q.sale = true; this.fxA(q.m, q.x, q.y, ['soin', q.id]); s++; } if (s) p.soinL = this.t + 3 - (w.hate || 0); }
       if (n) this.pratiquer(p, 'lumiere');
     },
     manger(p, m) {
@@ -637,7 +637,7 @@
     // Après une esquive au bon moment, le coup suivant frappe deux fois plus fort
     riposte(p) { if (p.rip < this.t) return 1; p.rip = 0; return 2; },
     eclater(f) {
-      const p = this.joueurs.get(f.de), r = p && p.eq.baton > 1 ? 34 : 26; this.fxA(f.m, f.x, f.y + 4, ['x', r]);
+      const p = this.joueurs.get(f.de), r = (p && p.eq.baton > 1 ? 34 : 26) * (p ? 1 + (this.pouvoir(p, 'baton').ample || 0) / 100 : 1); this.fxA(f.m, f.x, f.y + 4, ['x', r]);
       for (const o of [...this.mobs.values()]) if (o.m === f.m) { const L = Math.hypot(o.x - f.x, o.y - 4 - f.y) || 1; if (L < r + V.MONSTRES[o.k].r) this.frapper(o, f.deg, (o.x - f.x) / L, (o.y - 4 - f.y) / L, p, 'baton'); }
     },
   });

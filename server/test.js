@@ -1,6 +1,6 @@
 // Vérifie les règles du monde sans réseau : node test.js
 const assert = require('assert'), path = require('path');
-for (const f of ['data', 'world', 'recits', 'donjons', 'sim', 'societe', 'vivant']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
+for (const f of ['data', 'world', 'recits', 'donjons', 'sim', 'societe', 'vivant', 'objets']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
 const { T, O, C, N } = V, m = new V.Monde(null, 42);
 const entrer = (cle, nom) => { const r = []; const p = m.joindre(cle, { nom, look: 1 }, x => r.push(x)); p.recu = r; return p; };
 const tics = n => { for (let i = 0; i < n; i++) m.tic(1 / 15); }, aller = (p, c, x, y) => { p.m = c; p.x = x; p.y = y; p.peche = null; };
@@ -235,4 +235,18 @@ console.log('Toutes les règles passent.');
   assert.equal(m.serialiser().ventes.length, 1); m.t += 600; const o = p.res.or; m.message(p, { k: 'troc', i: 0 }); assert.equal(p.res.or - o, 4, 'le prix remonte');
   const f = p.obj.repas; p.res.vivres = 6 * 3 + 2; m.message(p, { k: 'faire', r: 'repas', n: 5 }); assert.equal(p.obj.repas, f + 3); assert.equal(p.res.vivres, 2); p.res.vivres = 600; m.message(p, { k: 'faire', r: 'repas', n: 1e9 }); assert.equal(p.obj.repas, f + 13); m.message(p, { k: 'faire', r: 'repas', n: -4 }); assert.equal(p.obj.repas, f + 14); m.message(p, { k: 'faire', r: 'repas', n: 'x' }); assert(p.res.vivres === 600 - 72);
   console.log('Marché et fabrication en série : tout passe.');
+}
+
+// ---- Objets rares et talents ----
+{
+  const m = new V.Monde(null, 42), r = [], p = m.joindre('secret-o', { nom: 'Oda', look: 1 }, x => r.push(x)), M9 = V.carteDe(9, 2); m.mobs.clear();
+  const vus = {}, eff = {}; for (let i = 0; i < 4000; i++) { const o = V.forger(M9); vus[o.q] = (vus[o.q] || 0) + 1; for (const k in o.e) { assert(o.e[k] > 0 && V.EFFETS[k], k); eff[k] = 1; } assert(!V.nomObjet(o).includes('undefined')); assert(!V.texteEffets(o.e).join().includes('undefined')); }
+  assert(vus[1] > vus[4] && vus[4] > 20 && vus[4] < 400, JSON.stringify(vus)); assert.equal(Object.keys(eff).length, Object.keys(V.EFFETS).length); for (const [d] of Object.entries(V.DONJONS)) assert.equal(V.forger(+d, 0, 3).q >= 3, true);
+  for (const L of Object.values(V.LEGENDES)) for (const k in L[2]) assert(V.EFFETS[k], k);
+  const o = { t: 'anneau', q: 2, b: 'neige', n: 0, e: { force: 50, crit: 0 } }; m.trouver(p, o); assert.equal(p.porte.anneau, o.i, 'porté tout de suite'); let tot = 0; for (let i = 0; i < 400; i++) { const g = m.naitre('golem', 0, p.x + 20, p.y); g.st = 'sonne'; const a = g.pv; m.frapper(g, 3, 1, 0, p); tot += a - g.pv; m.mobs.clear(); } assert(tot > 1650 && tot < 1950, 'moitié plus de dégâts : ' + tot / 400);
+  m.message(p, { k: 'recycler', i: o.i }); assert.equal(p.rar.length, 1, 'on ne recycle pas ce qu’on porte'); m.message(p, { k: 'porter', i: o.i }); assert(!p.porte.anneau); m.message(p, { k: 'recycler', i: o.i }); assert.equal(p.rar.length, 0); assert(p.res.or > 0);
+  m.message(p, { k: 'talent', a: 'epee', n: 0, c: 0 }); assert(!p.tal.epee); p.met.epee = 50; m.message(p, { k: 'talent', a: 'epee', n: 1, c: 0 }); assert(!(p.tal.epee || []).length, 'dans l’ordre'); m.message(p, { k: 'talent', a: 'epee', n: 0, c: 0 }); assert.equal(m.pouvoir(p, 'epee').force, 20); assert(!m.pouvoir(p, 'arc').force); p.res.or = 40; m.message(p, { k: 'talent', a: 'epee', n: 0, c: 1 }); assert.equal(p.res.or, 10); assert.equal(m.pouvoir(p, 'epee').crit, 12); m.message(p, { k: 'talent', a: 'epee', n: 2, c: 1 }); assert.equal(p.tal.epee.length, 1);
+  for (let i = 0; i < 30; i++) m.trouver(p, V.forger(M9)); assert.equal(p.rar.length, V.SAC_RARE); assert.equal(new Set(p.rar.map(q => q.i)).size, V.SAC_RARE); m.quitter(p); const m2 = new V.Monde(JSON.parse(JSON.stringify(m.serialiser()))), p2 = m2.joindre('secret-o', {}, () => {}); assert.equal(p2.rar.length, V.SAC_RARE); assert.equal(p2.tal.epee[0], 1);
+  for (const k of ['porter', 'recycler', 'talent']) for (const w of [{}, { i: '__proto__', a: '__proto__', n: 0 }, { i: {}, a: 'epee', n: -1, c: {} }, { a: 'constructor', n: 1e9 }]) m2.message(p2, { k, ...w });
+  console.log('Objets rares et talents : tout passe.');
 }

@@ -70,7 +70,7 @@ h1{font-size:clamp(58px,19vw,120px);line-height:.95;color:#fff;text-shadow:0 .05
 @media(orientation:landscape){#bD{right:196px;bottom:22px}#bW{right:166px;bottom:98px}#panneau{align-items:center}#feuille{height:94%}#accueil{padding-top:4vh}#barre{top:96px;right:120px}#infos{bottom:24px;left:22%;right:32%}#pose{top:12px}#journal{top:134px}#accueil{flex-direction:row;justify-content:center;align-items:center;gap:6vw}h1{font-size:clamp(44px,9.5vw,120px)}#carton{margin:auto 0}}
 #carton,#invit,#terre,#pose,#dialogue{border-radius:18px}#mini,#contenu li,.age,#grande,#atlas{border-radius:12px}#quete,#infos p,#barre p{border-radius:10px}#feuille{border-radius:20px 20px 0 0;overflow:hidden}#onglets button{border-radius:0}.jauge,.vie,.met i{border-radius:9px;overflow:hidden}.vie u{border-radius:9px}.pastille{border-radius:50%}
 @media(orientation:landscape){#feuille{border-radius:20px}}
-body.grands .rond{zoom:1.18}body.grands #infos{bottom:246px}.regle{background:var(--clair)}.regle[aria-pressed=true]{background:#3f7f4a}
+body.grands .rond{zoom:1.18}body.grands #infos{bottom:246px}#onglets .neuf::after{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--or);margin-left:5px;vertical-align:top}#contenu .rare{border-left:5px solid var(--c)}#contenu .rare b{color:var(--c)}.piles{display:grid;gap:6px}#contenu li>.piles{flex:none}.voies{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.voies button{background:var(--clair);text-align:left;font-weight:500;font-size:15px;line-height:1.25;padding:9px 11px;align-content:start;display:grid}.voies b{font-size:17px}.voies [aria-pressed=true]{background:#3f7f4a}.voies :disabled{opacity:.45}.regle{background:var(--clair)}.regle[aria-pressed=true]{background:#3f7f4a}
 body.gaucher #bA{right:auto;left:18px}body.gaucher #bB{right:auto;left:118px}body.gaucher #bC{right:auto;left:108px}body.gaucher #bD{right:auto;left:22px}body.gaucher #bW{right:auto;left:96px}
 @media(orientation:landscape){body.gaucher #bD{left:196px}body.gaucher #bW{left:166px}body.gaucher #infos{left:32%;right:22%}body.grands #infos{bottom:24px}}
 @media(prefers-reduced-motion:reduce){#coeurs.mal,#quete.neuf,#fondu.va{animation:none}}
@@ -117,6 +117,7 @@ body.gaucher #bA{right:auto;left:18px}body.gaucher #bB{right:auto;left:118px}bod
 <script src="js/shared/sim.js"></script>
 <script src="js/shared/societe.js"></script>
 <script src="js/shared/vivant.js"></script>
+<script src="js/shared/objets.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/net.js"></script>
