@@ -5,10 +5,10 @@
   // Cases
   const C = V.C = { MER: 0, EAU: 1, SABLE: 2, PRE: 3, FORET: 4, CHEMIN: 5, FALAISE: 6, ROCHE: 7, MARAIS: 8, PONT: 9, DALLE: 10, MUR: 11, FOSSE: 12, PLACE: 13, ROC: 14, GROTTE: 15, LAVE: 16, ROUTE: 17, NEIGE: 18, CENDRE: 19 };
   // Objets naturels
-  const O = V.O = { RIEN: 0, ARBRE: 1, SAPIN: 2, ROCHER: 3, FILON: 4, BUISSON: 5, HERBE: 6, POT: 7, TORCHE: 8, COFFRE_ARC: 9, COFFRE_CLE: 10, OEIL: 11, GRILLE: 12, PORTE: 13, SORTIE: 14, CRYPTE: 15, CHARBON: 16, OR: 17, DIAMANT: 18, TROU: 19, PORTAIL: 20, BORNE: 21, CACTUS: 22, SAPINEIGE: 23, PALMIER: 24, TRESOR: 25, ARBREMORT: 26, PILIER: 27 };
+  const O = V.O = { RIEN: 0, ARBRE: 1, SAPIN: 2, ROCHER: 3, FILON: 4, BUISSON: 5, HERBE: 6, POT: 7, TORCHE: 8, COFFRE_ARC: 9, COFFRE_CLE: 10, OEIL: 11, GRILLE: 12, PORTE: 13, SORTIE: 14, CRYPTE: 15, CHARBON: 16, OR: 17, DIAMANT: 18, TROU: 19, PORTAIL: 20, BORNE: 21, CACTUS: 22, SAPINEIGE: 23, PALMIER: 24, TRESOR: 25, ARBREMORT: 26, PILIER: 27, LUEUR: 28, MONUMENT: 29 };
   const casesDures = new Set([C.MER, C.EAU, C.FALAISE, C.MUR, C.FOSSE, C.ROC]);
   const casesVol = new Set([C.FALAISE, C.MUR, C.ROC]);
-  const objDurs = new Set([O.ARBRE, O.SAPIN, O.ROCHER, O.FILON, O.BUISSON, O.POT, O.TORCHE, O.COFFRE_ARC, O.COFFRE_CLE, O.OEIL, O.CHARBON, O.OR, O.DIAMANT, O.BORNE, O.CACTUS, O.SAPINEIGE, O.PALMIER, O.TRESOR, O.ARBREMORT, O.PILIER]);
+  const objDurs = new Set([O.ARBRE, O.SAPIN, O.ROCHER, O.FILON, O.BUISSON, O.POT, O.TORCHE, O.COFFRE_ARC, O.COFFRE_CLE, O.OEIL, O.CHARBON, O.OR, O.DIAMANT, O.BORNE, O.CACTUS, O.SAPINEIGE, O.PALMIER, O.TRESOR, O.ARBREMORT, O.PILIER, O.MONUMENT]);
   V.BOISES = new Set([O.ARBRE, O.SAPIN, O.SAPINEIGE, O.PALMIER, O.ARBREMORT]);
   V.MINERAIS = new Set([O.FILON, O.CHARBON, O.OR, O.DIAMANT]);
   V.RECOLTE = { 1: ['bois', 'bucheron', 4], 2: ['bois', 'bucheron', 5], 3: ['pierre', 'mineur', 4], 4: ['minerai', 'mineur', 6], 5: ['vivres', 'cueilleur', 1], 6: ['herbe', 'cueilleur', 1], 16: ['charbon', 'mineur', 4], 17: ['or', 'mineur', 7, 2], 18: ['diamant', 'mineur', 10, 2], 22: ['vivres', 'cueilleur', 2], 23: ['bois', 'bucheron', 5], 24: ['bois', 'bucheron', 4], 26: ['bois', 'bucheron', 3] };
@@ -117,6 +117,7 @@
       }
       if (y % 4 === 3) yield;
     }
+    const ham = V.hameau(m); if (ham) disque(...V.borne(m), 14, (x, y, d) => { const k = y * N + x; if (d < 12.5 || cases[k] <= C.EAU || cases[k] === C.FALAISE || cases[k] === C.LAVE) { cases[k] = base; obj[k] = 0; } });
     s.entrees = entrees(s, seed, m); creuserEntrees(s);
     const [hx, hy] = V.borne(m); let n = 1; for (const q of V.portes(m)) chemin(s, hx, hy, ...devant(q, 5, 0), n++, seed);
     // Ruines : la première est au bout d'un chemin, la seconde se mérite
@@ -125,6 +126,8 @@
       disque(x, y, 3.6, (a, b, d) => { const k = b * N + a; cases[k] = C.PLACE; obj[k] = d > 2.9 && hash(a, b, seed + 61) < .55 ? (i ? O.ROCHER : O.POT) : 0; }); obj[y * N + x] = O.TRESOR;
     });
     disque(hx, hy, 3.6, (x, y) => { cases[y * N + x] = C.PLACE; obj[y * N + x] = 0; }); obj[hy * N + hx] = O.BORNE;
+    for (const l of V.lieux(m)) disque(l.x, l.y, l.vue === 'stele' ? 4.6 : 1.6, (x, y, d) => { const k = y * N + x; if (cases[k] <= C.EAU || cases[k] === C.FALAISE || cases[k] === C.LAVE) cases[k] = base; if (l.vue === 'stele' && d < 2.2) cases[k] = C.PLACE; if (obj[k] !== O.MONUMENT && obj[k] !== O.LUEUR) obj[k] = 0; });
+    for (const l of V.lieux(m)) obj[l.y * N + l.x] = l.vue === 'lueur' ? O.LUEUR : O.MONUMENT;
     percerPortes(s, m); return s;
   }
   function royaume(seed) {
@@ -195,7 +198,7 @@
 
   // Entrées naturelles du monde souterrain : une près de la cité, les autres au hasard des montagnes
   function entrees(s, seed, m) {
-    const l = m ? [] : [[108, 143]], [hx, hy] = V.borne(m), libre = (x, y) => m ? Math.hypot(x - hx, y - hy) > 9 && V.tresors(m).every(([a, b]) => Math.hypot(x - a, y - b) > 9) && V.portes(m).every(q => Math.hypot(x - q.x, y - q.y) > 14) : Math.hypot(x - V.CITE.x, y - V.CITE.y) > 24 && Math.hypot(x - 128, y - 66) > 12;
+    const l = m ? [] : [[108, 143]], [hx, hy] = V.borne(m), libre = (x, y) => m ? Math.hypot(x - hx, y - hy) > (V.hameau(m) ? 17 : 9) && V.lieux(m).every(l => Math.hypot(x - l.x, y - l.y) > 9) && V.tresors(m).every(([a, b]) => Math.hypot(x - a, y - b) > 9) && V.portes(m).every(q => Math.hypot(x - q.x, y - q.y) > 14) : Math.hypot(x - V.CITE.x, y - V.CITE.y) > 24 && Math.hypot(x - 128, y - 66) > 12;
     for (let gy = 1; gy < 8; gy++) for (let gx = 1; gx < 8; gx++) {
       const x = gx * 32 + Math.floor(hash(gx, gy, seed + 70) * 20) - 10, y = gy * 32 + Math.floor(hash(gx, gy, seed + 71) * 20) - 10, c = s.cases[y * N + x];
       if ((c === C.ROCHE || c === C.PRE || m && (c === C.NEIGE || c === C.CENDRE || c === C.SABLE || c === C.FORET) && hash(gx, gy, seed + 72) < .6) && libre(x, y)) l.push([x, y]);
@@ -268,7 +271,7 @@
       this.blocs = new ParCarte(); this.sols = new ParCarte(); this.orig = new ParCarte();   // ce que les joueurs ont posé ou creusé
       this.coupes = new ParCarte();     // objets récoltés ou cassés
       this.occ = new ParCarte(); this.bats = new Map(); this.md = -1; this.kd = null;
-      this.dursPnj = new Set(V.PNJ.map(p => Math.floor(p.y) * N + Math.floor(p.x)));
+      this.dursPnj = new Set(V.PNJ.map(p => p.m * 1e6 + Math.floor(p.y) * N + Math.floor(p.x)));
     }
     carte(m) {
       if (m === this.md) return this.kd; let k = this.cartes.get(m);
@@ -283,7 +286,7 @@
     sol(cle, v) { const m = Math.floor(cle / 1e6), i = cle - m * 1e6, k = this.carte(m).cases; if (!this.orig.has(cle)) this.orig.set(cle, k[i]); k[i] = v; if (v === this.orig.get(cle)) this.sols.delete(cle); else this.sols.set(cle, v); }
     passage(m, x, y) { return m !== 1 && (this.o(m, x, y) === O.TROU || this.bloc(m, x, y) === 9); }
     // Les abords des portes et des bornes restent libres pour tout le monde
-    reserve(m, x, y) { if (!V.surf(m)) return false; for (const q of V.portes(m)) if (Math.hypot(x - q.x, y - q.y) < 8) return true; const [a, b] = V.borne(m); return m !== 0 && Math.hypot(x - a, y - b) < 6; }
+    reserve(m, x, y) { if (!V.surf(m)) return false; for (const q of V.portes(m)) if (Math.hypot(x - q.x, y - q.y) < 8) return true; for (const l of V.lieux(m)) if (Math.hypot(x - l.x, y - l.y) < 3) return true; const [a, b] = V.borne(m); return m !== 0 && Math.hypot(x - a, y - b) < 6; }
     creusable(m, x, y) { const c = this.c(m, x, y); return x > 3 && y > 3 && x < N - 4 && y < N - 4 && (V.sous(m) && c === C.ROC || V.surf(m) && c === C.FALAISE && !(m === 0 && x > 119 && x < 137 && y > 59 && y < 71) && !this.reserve(m, x, y)); }
     // Peut-on poser le bloc b ici ? 0 : casser ce qui a été posé. Renvoie null si oui, sinon la raison.
     refusBloc(b, m, x, y) {
@@ -292,7 +295,7 @@
       if (!b) return this.blocs.has(cle) || this.sols.get(cle) === C.PONT || this.sols.get(cle) === C.ROUTE ? null : 'Rien à casser ici.';
       if (m === 0 && Math.hypot(x - V.CITE.x, y - V.CITE.y) < 19) return 'On ne bâtit pas dans la cité.';
       if (this.reserve(m, x, y)) return 'Ce passage doit rester libre.';
-      if (this.blocs.has(cle) || this.bat(m, x, y) || m === 0 && this.dursPnj.has(y * N + x) || o && o !== O.HERBE) return 'La place est prise.';
+      if (this.blocs.has(cle) || this.bat(m, x, y) || this.dursPnj.has(m * 1e6 + y * N + x) || o && o !== O.HERBE) return 'La place est prise.';
       if (V.BLOCS[b].sol === C.ROUTE && casesDures.has(c)) return 'Une route se pose sur la terre ferme.';
       if (V.BLOCS[b].sol) return c === C.FALAISE || c === C.ROC || c === C.PONT || c === C.ROUTE ? 'Pas de plancher ici.' : null;
       if (casesDures.has(c) || c === C.LAVE) return 'Pose d’abord un plancher.';
@@ -305,7 +308,7 @@
     bat(m, x, y) { return !V.surf(m) || x < 0 || y < 0 || x >= N || y >= N ? null : this.bats.get(this.occ.get(m * 1e6 + y * N + x)) || null; }
     dur(m, x, y, drap, vol) {
       const c = this.c(m, x, y); if ((vol ? casesVol : casesDures).has(c)) return true;
-      if (!vol && (this.occ.has(m * 1e6 + y * N + x) || m === 0 && this.dursPnj.has(y * N + x))) return true;
+      if (!vol && (this.occ.has(m * 1e6 + y * N + x) || this.dursPnj.has(m * 1e6 + y * N + x))) return true;
       if (m !== 1) { const b = V.BLOCS[this.blocs.get(m * 1e6 + y * N + x)]; if (b && (b.porte && !drap || b.dur && !(vol && b.bas))) return true; }
       const o = this.o(m, x, y); if (!o) return false;
       if (o === O.GRILLE) return !(drap && drap.oeil);
@@ -330,7 +333,7 @@
         const c = this.c(m, x + a, y + b), o = this.o(m, x + a, y + b);
         if (this.reserve(m, x + a, y + b)) return 'Ce passage doit rester libre.';
         if (casesDures.has(c) || c === C.LAVE || c === C.PONT || c === C.PLACE || c === C.ROUTE) return 'Le terrain ne convient pas.';
-        if (this.bat(m, x + a, y + b) || this.bloc(m, x + a, y + b) || m === 0 && this.dursPnj.has((y + b) * N + x + a)) return 'La place est déjà prise.';
+        if (this.bat(m, x + a, y + b) || this.bloc(m, x + a, y + b) || this.dursPnj.has(m * 1e6 + (y + b) * N + x + a)) return 'La place est déjà prise.';
         if (o && o !== O.HERBE) return 'Dégage d’abord les arbres et les rochers.';
       }
       return null;

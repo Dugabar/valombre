@@ -31,7 +31,7 @@
   V.maj = e => { Object.assign(etatMaj, e); dessinerMaj(); };
   $('bMaj').onclick = () => { if (etatMaj.etat === 'prete') app.installer(); else { V.maj({ etat: 'cherche' }); app.verifier(); } };
   dessinerMaj(); if (app) app.verifier();
-  function quitterVersAccueil() { if (J.net) { J.net.fermer(); J.net = null; } J.titre = true; J.moi = J.vil = null; J.brumeM = -1; J.moiPos.m = 0; V.nouvelEspace(monde0.esp); J.villages = new Map(monde0.villages); ui.fermer(); $('hud').hidden = true; J.horsBloc = null; $('accueil').hidden = false; $('erreur').textContent = ''; J.ents.clear(); accueil(); }
+  function quitterVersAccueil() { if (J.net) { J.net.fermer(); J.net = null; } J.titre = true; J.moi = J.vil = null; J.brumeM = -1; J.moiPos.m = 0; V.nouvelEspace(monde0.esp); J.villages = new Map(monde0.villages); ui.fermer(); $('hud').hidden = true; J.horsBloc = null; dlg = null; $('dialogue').hidden = true; $('accueil').hidden = false; $('erreur').textContent = ''; J.ents.clear(); accueil(); }
   ui.entrer = () => { essais = 0; $('accueil').hidden = true; $('hud').hidden = false; $('erreur').textContent = ''; $('journal').innerHTML = ''; document.activeElement?.blur(); setTimeout(() => { if (J.moi && J.moi.quete === 0) ui.info(matchMedia('(pointer:coarse)').matches ? 'Glisse le pouce sur l’écran pour marcher. Bouton rouge : agir.' : 'Flèches pour marcher, Espace pour agir, K pour l’objet, B pour les blocs, M pour le menu.', true); }, 700); };
 
   // ---- Affichage permanent ----
@@ -40,7 +40,7 @@
   ui.maj = () => {
     const m = J.moi; if (!m) return; let c = ''; for (let i = 0; i < m.pvMax; i += 2) c += ic(m.pv >= i + 2 ? 'coeur' : m.pv > i ? 'coeurDemi' : 'coeurVide', 24); $('coeurs').innerHTML = c;
     $('ressources').innerHTML = Object.keys(V.RES).filter((r, i) => i < 3 || r === 'or' || J.avoir(r) > 0).map(r => `<span title="${V.RES[r]}">${ic(r, 18)}${J.avoir(r)}</span>`).join('');
-    $('quete').textContent = V.QUETES[m.quete] || ''; const pose = J.pose;
+    const sv = J.suivi && V.etape(J.atlas.hist, J.suivi); $('quete').textContent = sv ? sv.but + (sv.t === 'tuer' ? ' (' + (J.atlas.cpt[J.suivi] || 0) + '/' + sv.n + ')' : '') : V.QUETES[m.quete] || ''; const pose = J.pose;
     $('icB').src = V.url[pose ? 'menu' : J.objet]; $('nB').textContent = pose ? '' : J.objet === 'arc' ? (m.eq.arc ? m.obj.fleche : '') : m.obj[J.objet]; $('bB').classList.toggle('vide', !pose && (J.objet === 'arc' ? !m.eq.arc : !m.obj[J.objet])); $('bC').hidden = !!pose;
     const bl = J.horsBloc; $('barre').hidden = bl === null; $('bBloc').setAttribute('aria-pressed', bl !== null); if (bl !== null) { $('icB').src = V.url.menu; $('nB').textContent = ''; $('bC').hidden = true; $('bB').classList.remove('vide'); const cle = bl + ':' + ORDRE.map(b => b ? Object.entries(V.BLOCS[b].cout).every(([r, n]) => J.avoir(r) >= n) : 1).join(); if (cle !== barreH) { barreH = cle; $('barre').innerHTML = '<div>' + ORDRE.map(b => `<button type="button" data-b="${b}" aria-pressed="${b === bl}" aria-label="${b ? V.BLOCS[b].nom : 'Casser'}" class="${b && !Object.entries(V.BLOCS[b].cout).every(([r, n]) => J.avoir(r) >= n) ? 'pauvre' : ''}"><img src="${b ? urlBloc(b) : V.url.casser}" height="34" alt=""></button>`).join('') + '</div><p>' + (bl ? V.BLOCS[bl].nom + cout(V.BLOCS[bl].cout) : 'Casser et récupérer') + '</p>'; $('barre').querySelector('[aria-pressed=true]').scrollIntoView({ inline: 'center', block: 'nearest' }); } }
     $('pose').hidden = !pose; if (pose) $('pose').textContent = V.BATIMENTS[pose].nom + ' : place-toi, puis bouton rouge pour bâtir, jaune pour annuler';
@@ -52,16 +52,17 @@
   ui.nouvelleQuete = () => { $('quete').classList.remove('neuf'); void $('quete').offsetWidth; $('quete').classList.add('neuf'); };
   ui.age = a => { $('bandeau').innerHTML = `<b>${V.AGES[a].nom}</b><span>Ton village change de visage</span>`; $('bandeau').hidden = false; clearTimeout(ui.tb); ui.tb = setTimeout(() => { $('bandeau').hidden = true; }, 3600); };
   ui.arrivee = m => { const n = V.niveau(m); $('bandeau').innerHTML = `<b>${V.nomCarte(m)}</b><span>${V.BIOMES[V.biome(m)].nom}${n ? ', danger ' + n + ' sur ' + V.RAYON : ', chez toi'}</span>`; $('bandeau').hidden = false; clearTimeout(ui.tb); ui.tb = setTimeout(() => { $('bandeau').hidden = true; }, 2600); V.son('quete'); };
+  ui.gloire = nom => { $('bandeau').innerHTML = `<b>Éclat de l’Aube</b><span>${nom}</span>`; $('bandeau').hidden = false; clearTimeout(ui.tb); ui.tb = setTimeout(() => { $('bandeau').hidden = true; }, 3000); };
   ui.fondu = () => { const f = $('fondu'); f.classList.remove('va'); void f.offsetWidth; f.classList.add('va'); };
   ui.chat = m => { const d = document.createElement('p'); if (m.sys) { d.className = 'sys'; d.textContent = m.txt; } else { const b = document.createElement('b'); b.textContent = m.nom + ' '; d.append(b, m.txt); } const j = $('journal'); while (j.children.length > 3) j.firstChild.remove(); j.append(d); setTimeout(() => d.remove(), 9000); };
   ui.occupe = () => !!(onglet || dlg || !$('saisie').hidden);
 
   // ---- Dialogue ----
-  ui.dialogue = (nom, txt) => { ui.fermer(); dlg = { txt, n: 0 }; $('dlgNom').textContent = nom; $('dlgTxt').textContent = ''; $('dialogue').hidden = false; V.manche.id = null; };
-  ui.suite = () => { if (!dlg) return false; if (dlg.n < dlg.txt.length) dlg.n = dlg.txt.length; else { dlg = null; $('dialogue').hidden = true; } return true; };
-  $('dialogue').onclick = ui.suite;
+  ui.dialogue = (nom, txt, choix, rep) => { ui.fermer(); dlg = { txt, n: 0, choix, rep }; $('dlgChoix').innerHTML = ''; $('dlgChoix').hidden = true; $('dlgNom').textContent = nom; $('dlgTxt').textContent = ''; $('dialogue').hidden = false; V.manche.id = null; };
+  ui.suite = () => { if (!dlg) return false; if (dlg.n < dlg.txt.length) dlg.n = dlg.txt.length; else if (!dlg.choix) { dlg = null; $('dialogue').hidden = true; } return true; };
+  $('dialogue').onclick = e => { const b = e.target.closest('[data-n]'); if (!b) return ui.suite(); const r = dlg.rep; dlg = null; $('dialogue').hidden = true; if (+b.dataset.n >= 0) env({ k: 'repondre', r, n: +b.dataset.n }); };
   let carteT = 0;
-  ui.tic = dt => { if (dlg) { dlg.n = Math.min(dlg.txt.length, dlg.n + dt * 55); $('dlgTxt').textContent = dlg.txt.slice(0, Math.floor(dlg.n)); $('dlgSuite').style.opacity = dlg.n >= dlg.txt.length ? 1 : 0; } if ((carteT += dt) > .2) { carteT = 0; carte($('mini'), 26); if (onglet === 'carte' && $('grande')) carte($('grande'), 0); } };
+  ui.tic = dt => { if (dlg) { dlg.n = Math.min(dlg.txt.length, dlg.n + dt * 55); $('dlgTxt').textContent = dlg.txt.slice(0, Math.floor(dlg.n)); $('dlgSuite').style.opacity = dlg.n >= dlg.txt.length && !dlg.choix ? 1 : 0; if (dlg.choix && dlg.n >= dlg.txt.length && $('dlgChoix').hidden) { $('dlgChoix').innerHTML = [...dlg.choix, 'Je réfléchis encore'].map((t, i) => `<button type="button" data-n="${i < dlg.choix.length ? i : -1}" ${i < dlg.choix.length ? '' : 'class="gris"'}>${esc(t)}</button>`).join(''); $('dlgChoix').hidden = false; } } if ((carteT += dt) > .2) { carteT = 0; carte($('mini'), 26); if (onglet === 'carte' && $('grande')) carte($('grande'), 0); } };
 
   // ---- Carte ----
   function carte(c, rayon) {
@@ -95,7 +96,7 @@
     }
   }
   // ---- Panneaux ----
-  const ONGLETS = { sac: 'Sac', batir: 'Bâtir', village: 'Village', ville: 'Ville', savoirs: 'Savoirs', carte: 'Carte', univers: 'Univers', moi: 'Moi' };
+  const ONGLETS = { sac: 'Sac', journal: 'Journal', batir: 'Bâtir', village: 'Village', ville: 'Ville', savoirs: 'Savoirs', carte: 'Carte', univers: 'Univers', moi: 'Moi' };
   const cout = c => '<span class="cout">' + Object.entries(c).map(([r, n]) => `<span class="${J.avoir(r) < n ? 'manque' : ''}">${ic(r, 16)}${n}</span>`).join('') + '</span>', assez = c => Object.entries(c).every(([r, n]) => J.avoir(r) >= n);
   const ligne = (img, titre, desc, droite) => `<li>${img}<div><b>${titre}</b><small>${desc}</small></div>${droite || ''}</li>`, bout = (a, txt, off) => `<button type="button" data-a='${JSON.stringify(a)}' ${off ? 'class="gris"' : ''}>${txt}</button>`;
   const vignette = (t, a) => { const c = V.dessinBat(t, a).c, k = Math.min(1, 52 / Math.max(c.width, c.height)); return `<img class="vig" src="${c.toDataURL()}" width="${Math.round(c.width * k)}" height="${Math.round(c.height * k)}" alt="">`; };
@@ -104,8 +105,15 @@
   const PAN = {
     sac() {
       const m = J.moi, e = m.eq, x = k => m.exc[k] ? ' exceptionnelle' : '';
-      return `<ul class="equip"><li>${ic('epee', 32)}${V.EPEES[e.epee]}${x('epee')}</li><li>${ic('hache', 32)}Hache de ${MAT[e.hache]}${x('hache')}</li><li>${ic('pioche', 32)}Pioche de ${MAT[e.pioche]}${x('pioche')}</li>${e.bouclier ? `<li>${ic('bouclier', 32)}Bouclier</li>` : ''}${e.armure ? `<li>${ic('armure', 32)}Armure ${e.armure > 1 ? 'de diamant' : 'de fer'}</li>` : ''}${e.arc ? `<li>${ic('arc', 32)}Arc, ${m.obj.fleche} flèches</li>` : ''}${m.drap.relique ? `<li>${ic('relique', 32)}Relique de l’Aube</li>` : ''}<li>${ic('potion', 32)}${m.obj.potion} potion${m.obj.potion > 1 ? 's' : ''}</li><li>${ic('repas', 32)}${m.obj.repas} repas</li></ul>
+      return `<ul class="equip"><li>${ic('epee', 32)}${V.EPEES[e.epee]}${x('epee')}</li><li>${ic('hache', 32)}Hache de ${MAT[e.hache]}${x('hache')}</li><li>${ic('pioche', 32)}Pioche de ${MAT[e.pioche]}${x('pioche')}</li>${e.bouclier ? `<li>${ic('bouclier', 32)}Bouclier</li>` : ''}${e.armure ? `<li>${ic('armure', 32)}Armure ${e.armure > 1 ? 'de diamant' : 'de fer'}</li>` : ''}${e.arc ? `<li>${ic('arc', 32)}Arc, ${m.obj.fleche} flèches</li>` : ''}${m.drap.relique ? `<li>${ic('relique', 32)}Relique de l’Aube</li>` : ''}${J.atlas.dons.map(d => `<li>${ic('relique', 32)}<span>${V.DONS[d][0]}<small>${V.DONS[d][1]}</small></span></li>`).join('')}<li>${ic('potion', 32)}${m.obj.potion} potion${m.obj.potion > 1 ? 's' : ''}</li><li>${ic('repas', 32)}${m.obj.repas} repas</li></ul>
         ${[['Partout', k => !V.RECETTES[k].forge && !V.RECETTES[k].etabli && !V.RECETTES[k].four, ''], ['À l’établi ou à la forge', k => V.RECETTES[k].etabli || V.RECETTES[k].forge, 'Pose un établi avec le bouton Blocs, ou va à la forge de Valombre.'], ['Au fourneau ou à la forge', k => V.RECETTES[k].four, 'Le fourneau se pose avec le bouton Blocs.']].map(([t, f, n]) => `<h3>${t}</h3>${n ? `<p class="note">${n}</p>` : ''}<ul>${Object.keys(V.RECETTES).filter(f).map(recette).join('')}</ul>`).join('')}`;
+    },
+    journal() {
+      const h = J.atlas.hist, R = Object.entries(V.RECITS), cours = R.filter(([k]) => V.etape(h, k)), finis = R.filter(([k]) => h[k] < 0), lieu = r => V.hameau(r.m).nom, n = V.eclats(h);
+      const l = (k, t, d) => ligne('', t, d, J.suivi === k || !J.suivi && !k ? '<em>Suivie</em>' : bout({ suivre: k }, 'Suivre'));
+      return `<div class="age"><b>Éclats de l’Aube : ${n} sur ${V.NB_ECLATS}</b>${jauge(n / V.NB_ECLATS * 100)}<small>Dix villages voisins ont chacun une histoire à vivre et une stèle à percer. Stèles percées : ${J.atlas.secr.length} sur ${Object.keys(V.SECRETS).length}.</small></div>
+        <h3>En cours</h3><ul>${l(null, 'Ton royaume', V.QUETES[J.moi.quete])}${cours.map(([k, r]) => { const e = V.etape(h, k); return l(k, r.nom, lieu(r) + '. ' + e.but + (e.t === 'tuer' ? ` (${J.atlas.cpt[k] || 0} sur ${e.n})` : e.t === 'trouver' && e.l.length > 1 ? ` (${e.l.filter(q => J.atlas.trouv.includes(q)).length} sur ${e.l.length})` : '')); }).join('')}</ul>
+        ${finis.length ? `<h3>Terminées</h3><ul class="defis">${finis.map(([, r]) => `<li class="ok">${r.nom}, ${lieu(r)}</li>`).join('')}</ul>` : ''}`;
     },
     batir() {
       const v = J.vil; if (!v) return `<p class="note">Fonde ton village sur un terrain dégagé, à une trentaine de pas au moins de la cité et des autres villages.</p><ul>${ligne(vignette('foyer', 1), 'Foyer', V.BATIMENTS.foyer.desc + cout(V.BATIMENTS.foyer.cout), bout({ pose: 'foyer' }, 'Placer', !assez(V.BATIMENTS.foyer.cout)))}</ul>`;
@@ -164,10 +172,11 @@
   $('contenu').onclick = e => {
     if (e.target.id === 'atlas') { const q = e.target.getBoundingClientRect(), x = Math.floor((e.clientX - q.left) / q.width * NA) - RA, y = Math.floor((e.clientY - q.top) / q.height * NA) - RA; choix = V.carteDe(x, y); if (choix < 0) choix = null; const z = $('contenu').scrollTop; dessinerPanneau(true); $('contenu').scrollTop = z; return; }
     const b = e.target.closest('button[data-a]'); if (!b) return; const a = JSON.parse(b.dataset.a);
-    if (a.voyage !== undefined) { if (!presBorne()) return ui.info('Approche-toi d’une borne pour voyager.'); ui.fermer(); env({ k: 'voyager', c: a.voyage }); }
+    if (a.suivre !== undefined) { V.suivre(a.suivre); ui.maj(); }
+    else if (a.voyage !== undefined) { if (!presBorne()) return ui.info('Approche-toi d’une borne pour voyager.'); ui.fermer(); env({ k: 'voyager', c: a.voyage }); }
     else if (a.pose) { J.pose = a.pose; J.horsBloc = null; ui.fermer(); ui.maj(); } else if (a.sur) { ui.quest = a; ui.avant = onglet; ui.ouvrir('sur'); } else if (a.retour) ui.ouvrir(ui.avant);
     else if (a.effets) { V.effets = !V.effets; V.ecrire('valombre-effets', V.effets ? 'tous' : 'reduits'); dessinerPanneau(); }
-    else if (a.son) { V.basculerSon(); dessinerPanneau(); } else if (a.accueil) quitterVersAccueil(); else if (a.effacer) { quitterVersAccueil(); V.effacerPartie(); try { for (const k of Object.keys(localStorage)) if (k.startsWith('valombre-brume')) localStorage.removeItem(k); } catch {} accueil(); }
+    else if (a.son) { V.basculerSon(); dessinerPanneau(); } else if (a.accueil) quitterVersAccueil(); else if (a.effacer) { quitterVersAccueil(); V.effacerPartie(); V.suivre(null); try { for (const k of Object.keys(localStorage)) if (k.startsWith('valombre-brume')) localStorage.removeItem(k); } catch {} accueil(); }
     else { env(a); if (onglet === 'sur') ui.fermer(); if (a.k === 'rejoindre') ui.fermer(); }
   };
   $('fermer').onclick = ui.fermer; $('panneau').onclick = e => { if (e.target === $('panneau')) ui.fermer(); };

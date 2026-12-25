@@ -3,7 +3,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const WWW = [path.join(__dirname, '../www'), path.join(__dirname, 'www')].find(d => fs.existsSync(d));
-for (const f of ['data', 'world', 'sim']) require(path.join(WWW, 'js/shared', f + '.js'));
+for (const f of ['data', 'world', 'recits', 'sim']) require(path.join(WWW, 'js/shared', f + '.js'));
 
 const PORT = +process.env.PORT || 8080, DOSSIER = process.env.DONNEES || path.join(__dirname, 'donnees');
 const FICHIER = path.join(DOSSIER, 'monde.json'), MAX_JOUEURS = +process.env.MAX_JOUEURS || 200, MAX_PAR_IP = +process.env.MAX_PAR_IP || 8;
@@ -15,7 +15,7 @@ function sauver() { const tmp = FICHIER + '.tmp'; fs.writeFileSync(tmp, JSON.str
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png' };
 const serveur = http.createServer((req, res) => {
   let u; try { u = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
-  if (u === '/etat') { res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ joueurs: monde.joueurs.size, villages: monde.villages.size - 1 })); return; }
+  if (u === '/etat') { res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ joueurs: monde.joueurs.size, villages: [...monde.villages.values()].filter(v => !v.cite).length })); return; }
   const f = path.join(WWW, u === '/' ? 'index.html' : path.normalize(u));
   if (!f.startsWith(WWW + path.sep)) { res.writeHead(403).end(); return; }
   fs.readFile(f, (e, d) => e ? res.writeHead(404).end('Introuvable') : res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-cache' }).end(d));

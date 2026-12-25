@@ -1,7 +1,7 @@
 {
-  "code": 4,
-  "nom": "0.4",
-  "nouveautes": "Un univers de 441 cartes à explorer, reliées par des portes : neige, déserts, îles, terres de feu. Bornes de voyage, trésors, et la version du jeu sur l'accueil.",
-  "sha256": "45cdd41f677905691f521b63e3f4972976bea62b2af5b93bb539d81813383131",
-  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=4"
+  "code": 5,
+  "nom": "0.5",
+  "nouveautes": "Dix villages voisins, avec leurs habitants, dix histoires à vivre et dix stèles à percer. Le Journal du menu suit tes histoires.",
+  "sha256": "a5340922df16911ed0ee1613bc9487ff0c512226ba78a71e97f1a9d52950c9b8",
+  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=5"
 }

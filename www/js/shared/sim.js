@@ -8,7 +8,7 @@
   const possede = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
   const propre = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
   const zero = o => Object.fromEntries(Object.keys(o).map(k => [k, 0]));
-  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres'];
+  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr'];
 
   class Monde {
     constructor(sauvegarde, seed = 42) {
@@ -25,13 +25,21 @@
       for (const [k, b] of s.blocs || []) this.esp.blocs.set(k, b);
       for (const [k, c] of s.sols || []) this.esp.sol(k, c);
       for (const v of this.villages.values()) { v.stock = { ...zero(V.RES), ...v.stock }; v.humeur ??= 60; v.impot ??= 1; if (!v.cite) this.bilan(v); }   // anciennes sauvegardes
-      this.points = this.pointsCrypte();
+      this.creerHameaux(); this.points = this.pointsCrypte();
     }
     creerCite() {
       const { x, y } = V.CITE;
       this.villages.set(1, { id: 1, nom: 'Valombre', cite: true, m: 0, x: x - 1, y: y - 4, age: 2, stock: zero(V.RES), pop: 0, postes: {}, savoirs: [], membres: [], ouvert: false });
       for (const [t, a, b] of [['foyer', -1, -4], ['forge', -8, -1], ['marche', 8, -3], ['maison', -7, -6], ['maison', 6, -8], ['maison', -9, 4], ['maison', 6, 6], ['maison', -5, 8], ['tour', 3, 12], ['tour', -12, 0], ['tour', 13, -5]])
         this.esp.poser({ id: this.nid++, t, x: x + a, y: y + b, v: 1 });
+    }
+    // Les villages des cartes voisines, sans déranger ce que les joueurs ont déjà bâti
+    creerHameaux() {
+      for (const h of V.HAMEAUX) {
+        if ([...this.villages.values()].some(v => v.hameau && v.m === h.m)) continue;
+        const v = { id: this.nid++, nom: h.nom, cite: true, hameau: true, m: h.m, x: h.x, y: h.y, age: h.age, stock: zero(V.RES), pop: 0, postes: {}, savoirs: [], membres: [], ouvert: false }; this.villages.set(v.id, v);
+        for (const [t, a, b] of h.bats) { const q = { id: this.nid, t, m: h.m, x: h.x + 1 + a, y: h.y + 1 + b, v: v.id, n: t === 'maison' && h.age > 1 ? 2 : 1 }; let pris = false; this.esp.casesBat(q, c => { if (this.esp.occ.has(c) || this.esp.blocs.has(c)) pris = true; }); if (!pris) { this.nid++; this.esp.poser(q); } }
+      }
     }
     serialiser() {
       for (const p of this.joueurs.values()) this.fiches.set(p.cle, this.fiche(p));
@@ -49,10 +57,10 @@
         while (pris.has(n.toLowerCase())) n = nom.slice(0, 13) + ' ' + i++;
         f = { nom: n, look: Math.abs(msg.look | 0) % V.COULEURS.length, m: 0, x: (V.CITE.x + .5) * T, y: (V.CITE.y + 3.5) * T, vus: [0], bornes: [0], tres: [], pv: 8, pvMax: 8, res: zero(V.RES), obj: { potion: 1, repas: 2, fleche: 0 }, eq: { epee: 1, hache: 1, pioche: 1, bouclier: 0, arc: 0 }, exc: {}, met: zero(V.METIERS), drap: {}, village: 0, quete: 0 };
       } else f = JSON.parse(JSON.stringify(f));
-      f.vus = f.vus || [0]; f.bornes = f.bornes || [0]; f.tres = f.tres || []; if (!V.carteValable(f.m)) f.m = 0;
+      f.vus = f.vus || [0]; f.bornes = f.bornes || [0]; f.tres = f.tres || []; f.hist = f.hist || {}; f.cpt = f.cpt || {}; f.trouv = f.trouv || []; f.dons = f.dons || []; f.secr = f.secr || []; if (!V.carteValable(f.m)) f.m = 0;
       f.res = { ...zero(V.RES), ...f.res }; f.eq = { armure: 0, ...f.eq }; f.met = { ...zero(V.METIERS), ...f.met };
       if (f.village && !this.villages.has(f.village)) f.village = 0;
-      const p = { ...f, cle, id: this.nid++, envoyer, dir: 1, marche: 0, bud: 60, inv: 0, cdA: 0, cdU: 0, connus: new Set(), sale: true, saleV: true, peche: null, mord: 0, cdC: 0, dort: 0, surP: false };
+      const p = { ...f, cle, id: this.nid++, envoyer, dir: 1, marche: 0, bud: 60, inv: 0, cdA: 0, cdU: 0, connus: new Set(), sale: true, saleV: true, peche: null, mord: 0, cdC: 0, dort: 0, surP: false, repos: this.t, ordre: [], stele: 0 };
       if (!this.esp.libre(p.m, p.x, p.y, p.drap)) this.versFoyer(p);
       p.carte = p.m; this.joueurs.set(p.id, p); this.fiches.set(cle, this.fiche(p));
       envoyer({ k: 'init', id: p.id, seed: this.seed, t: this.t, carte: this.paquet(p.m), atlas: this.atlas(p), villages: [...this.villages.values()].map(v => this.vPublic(v)), pos: [p.m, p.x, p.y] });
@@ -66,12 +74,12 @@
     // Ce que les joueurs ont changé sur une carte : le client refait le reste à partir de la graine
     paquet(m) { const e = this.esp; return { m, coupes: [...e.coupes.de(m).keys()], blocs: [...e.blocs.de(m)], sols: [...e.sols.de(m)], bats: [...e.bats.values()].filter(b => b.m === m).map(b => this.bPublic(b)) }; }
     bPublic(b) { return { id: b.id, t: b.t, m: b.m, x: b.x, y: b.y, v: b.v, n: b.n }; }
-    atlas(p) { return { vus: p.vus, bornes: p.bornes, tres: p.tres }; }
+    atlas(p) { return { vus: p.vus, bornes: p.bornes, tres: p.tres, hist: p.hist, cpt: p.cpt, trouv: p.trouv, dons: p.dons, secr: p.secr }; }
     pour(m, msg) { for (const p of this.joueurs.values()) if (p.carte === m) p.envoyer(msg); }
     tous(msg) { for (const p of this.joueurs.values()) p.envoyer(msg); }
     annonce(txt, sauf) { for (const p of this.joueurs.values()) if (p !== sauf) p.envoyer({ k: 'chat', sys: 1, txt }); }
     dire(p, txt) { p.envoyer({ k: 'info', txt }); }
-    vPublic(v) { return { id: v.id, nom: v.nom, m: v.m, x: v.x, y: v.y, age: v.age, pop: v.pop, postes: v.postes, cite: v.cite, ouvert: v.ouvert, cap: v.cite ? 0 : this.logis(v) }; }
+    vPublic(v) { return { id: v.id, nom: v.nom, m: v.m, x: v.x, y: v.y, age: v.age, pop: v.pop, postes: v.postes, cite: v.cite, hameau: v.hameau, ouvert: v.ouvert, cap: v.cite ? 0 : this.logis(v) }; }
     vMaj(v) { this.tous({ k: 'vil', v: this.vPublic(v) }); this.vSale(v); }
     vSale(v) { for (const p of this.joueurs.values()) if (p.village === v.id) p.saleV = true; }
     nomDe(cle) { const f = this.fiches.get(cle); return f ? f.nom : '?'; }
@@ -102,7 +110,7 @@
     mettreBloc(cle, b) { if (b) this.esp.blocs.set(cle, b); else this.esp.blocs.delete(cle); this.pour(Math.floor(cle / 1e6), { k: 'bloc', c: cle, b }); }
     mettreSol(cle, v) { this.esp.sol(cle, v); this.pour(Math.floor(cle / 1e6), { k: 'sol', c: cle, v }); }
     eclaire(m, x, y) { for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) if (this.esp.bloc(m, x + i, y + j) === 5) return true; return false; }
-    aDroit(p, x, y) { const s = V.surf(p.m) ? p.m : V.jumelle(p.m); for (const v of this.villages.values()) if (v.m === s && v.id !== p.village && Math.hypot(v.x + 1 - x, v.y + 1 - y) < (v.cite ? 19 : 14)) return false; return true; }
+    aDroit(p, x, y) { const s = V.surf(p.m) ? p.m : V.jumelle(p.m), a = this.vil(p); if (a && a.m === s && Math.hypot(a.x + 1 - x, a.y + 1 - y) < 14) return true; for (const v of this.villages.values()) if (v.m === s && v.id !== p.village && Math.hypot(v.x + 1 - x, v.y + 1 - y) < (v.cite ? 19 : 14)) return false; return true; }
     exploser(o) {
       const s = this.esp, tx = Math.floor(o.x / T), ty = Math.floor(o.y / T); this.mobs.delete(o.id); this.fxA(o.m, o.x, o.y, ['boum']);
       for (const p of this.joueurs.values()) if (p.m === o.m) { const d = dist(p, o); if (d < 48) this.blesser(p, d < 26 ? 5 : 3, p.x - o.x, p.y - o.y); }
@@ -157,6 +165,7 @@
       this.mobs.delete(mob.id); this.fxA(mob.m, mob.x, mob.y, ['d', mob.k]);
       if (mob.point) mob.point.libre = this.t + 90;
       const s = V.MONSTRES[mob.k];
+      if (p) this.chasse(p, mob);
       if (p) { if (s.or) this.gagner(p, 'or', s.or + V.niveau(mob.m), mob.x, mob.y - 8); if (s.charbon) { this.gagner(p, 'charbon', s.charbon, mob.x, mob.y - 14); this.defi(p, 'vesse'); } if (s.viande) this.gagner(p, 'vivres', s.viande, mob.x, mob.y - 8); }
       if (mob.k === 'golem') {
         this.boss = this.t + 120;
@@ -170,6 +179,7 @@
       if (p.inv > this.t || p.pv <= 0) return;
       p.inv = this.t + .9; const L = Math.hypot(dx, dy) || 1;
       if (p.eq.bouclier && alea() < (p.exc.bouclier ? .45 : .33)) { this.fxA(p.m, p.x, p.y, ['b', p.id]); return; }
+      if (p.dons.includes('amulette') && alea() < 1 / 6) { this.fxA(p.m, p.x, p.y, ['b', p.id]); return; }
       d = Math.max(1, d - (p.eq.armure || 0)); p.pv -= d; p.dort = 0; p.sale = true; p.peche = null; p.mord = 0; p.bud = Math.min(110, p.bud + 45);
       this.fxA(p.m, p.x, p.y, ['h', p.id, d, dx / L, dy / L]);
       if (p.pv <= 0) {
@@ -233,7 +243,7 @@
       o.st_t -= dt;
       const aller = (a, v) => { o.a = a; if (Math.abs(Math.cos(a)) > .3) o.dir = Math.cos(a) < 0 ? -1 : 1; const x = Math.cos(a) * v * dt, y = Math.sin(a) * v * dt; if (!s.vole && esp.c(o.m, Math.floor((o.x + x * 4) / T), Math.floor((o.y + y * 4) / T)) === C.LAVE) return false; return esp.bouger(o, x, y, null, s.r - 1, false, s.vole); };
       const vers = c ? Math.atan2(c.y - o.y, c.x - o.x) : 0;
-      const abri = c && c.m === 0 && Math.hypot(c.x / T - V.CITE.x, c.y / T - V.CITE.y) < 14;
+      const ham = c && c.m && V.hameau(c.m), abri = c && (c.m === 0 && Math.hypot(c.x / T - V.CITE.x, c.y / T - V.CITE.y) < 14 || ham && Math.hypot(c.x / T - ham.x - 1.5, c.y / T - ham.y - 1.5) < 13);
       if (o.k === 'golem') {
         const g = V.SALLES.gardien;
         if (!c || c.y > (g.y + 9) * T) { o.pv = Math.min(s.pv, o.pv + dt * 2); o.st = 'erre'; const a = Math.atan2((g.y + 2.5) * T - o.y, (g.cx + .5) * T - o.x); if (Math.hypot((g.y + 2.5) * T - o.y, (g.cx + .5) * T - o.x) > 4) aller(a, s.v); return; }
@@ -333,14 +343,14 @@
       this.menage();
     }
     // On ne garde que les cartes des joueurs présents et celles des villages
-    menage() { const g = new Set([...this.joueurs.values()].map(p => p.m)); for (const v of this.villages.values()) g.add(v.m); for (const m of [...g]) if (V.sous(m)) g.add(V.jumelle(m)); this.esp.purger(g); }
+    menage() { const g = new Set([...this.joueurs.values()].map(p => p.m)); for (const v of this.villages.values()) if (!v.cite) g.add(v.m); for (const m of [...g]) if (V.sous(m)) g.add(V.jumelle(m)); this.esp.purger(g); }
     couper(cle, delai) { this.esp.coupes.add(cle); this.repousses.set(cle, this.t + delai); this.pvObj.delete(cle); this.pour(Math.floor(cle / 1e6), { k: 'coupe', c: cle }); }
 
     // ---- Un pas de simulation --------------------------------------------
     tic(dt) {
       this.t += dt;
       for (const p of this.joueurs.values()) {
-        p.bud = Math.min(60, p.bud + V.VITESSE * 1.25 * dt);
+        p.bud = Math.min(60, p.bud + V.VITESSE * (p.dons.includes('bottes') ? 1.4 : 1.25) * dt); if (p.stele) this.veille(p);
         if (p.m !== 1 && this.esp.c(p.m, Math.floor(p.x / T), Math.floor(p.y / T)) === C.LAVE) this.blesser(p, 3, 0, 0);
         if (p.peche) { if (!p.mord && this.t > p.peche) { p.mord = this.t + 1.2; p.envoyer({ k: 'peche', e: 2 }); } else if (p.mord && this.t > p.mord) { p.peche = null; p.mord = 0; p.envoyer({ k: 'peche', e: 0, txt: 'Le poisson s’est échappé.' }); } }
       }
@@ -390,7 +400,7 @@
       if (!fini(m.x) || !fini(m.y) || (m.m | 0) !== p.m) return;
       const d = Math.hypot(m.x - p.x, m.y - p.y);
       if (d > p.bud + 2 || !this.esp.libre(p.m, m.x, m.y, p.drap) && this.esp.libre(p.m, p.x, p.y, p.drap)) return this.replacer(p);
-      p.bud -= d; p.x = m.x; p.y = m.y; if (d > 2) p.dort = 0; p.dir = [0, 1, 2, 3].includes(m.d) ? m.d : 1; p.marche = m.w ? 1 : 0;
+      p.bud -= d; p.x = m.x; p.y = m.y; if (d > .5) p.repos = this.t; if (d > 2) p.dort = 0; p.dir = [0, 1, 2, 3].includes(m.d) ? m.d : 1; p.marche = m.w ? 1 : 0;
       if (d > 3 && p.peche) { p.peche = null; p.mord = 0; p.envoyer({ k: 'peche', e: 0 }); }
       const tx = Math.floor(p.x / T), ty = Math.floor(p.y / T), o = this.esp.o(p.m, tx, ty);
       if (o === O.CRYPTE) { p.m = 1; p.x = (V.SALLES.entree.cx + .5) * T; p.y = (V.SALLES.entree.y + 7.5) * T; p.drap.crypte = 1; p.sale = true; this.replacer(p); this.quetes(p); }
@@ -401,7 +411,7 @@
       if (sur && !p.surP) { const vers = V.jumelle(p.m), l = this.arrivee(p, vers, tx, ty) || [(tx + .5) * T, (ty + .5) * T]; p.m = vers; [p.x, p.y] = l; p.surP = this.esp.passage(vers, Math.floor(l[0] / T), Math.floor(l[1] / T)); this.replacer(p); if (V.sous(vers)) this.defi(p, 'sous'); } else p.surP = sur;
     },
     atk(p, m) {
-      if (!fini(m.a) || p.cdA > this.t) return;
+      if (!fini(m.a) || p.cdA > this.t) return; this.fouiller(p, m.a);
       p.cdA = this.t + .3; this.fxA(p.m, p.x, p.y, ['s', p.id, Math.round(m.a * 100) / 100]);
       const d = p.eq.epee + (p.exc.epee ? 1 : 0) + (alea() < p.met.epee / 100 ? 1 : 0); let touche = false;
       for (const o of [...this.mobs.values()]) if (o.m === p.m) {
@@ -428,6 +438,7 @@
         return;
       }
       if (o === O.BORNE) return p.envoyer({ k: 'panneau', p: 'univers' });
+      if (o === O.LUEUR || o === O.MONUMENT) return this.toucher(p, V.lieu(p.m, x, y));
       if (o === O.TRESOR) return this.tresor(p, x, y);
       const c = this.esp.c(p.m, x, y);
       if (!o && this.esp.creusable(p.m, x, y)) {
@@ -437,13 +448,13 @@
       }
       if (!o && (c === C.EAU || c === C.MER)) {
         if (!p.peche) { p.peche = this.t + 1.2 + alea() * 2.6; p.mord = 0; p.envoyer({ k: 'peche', e: 1, x: px, y: py }); }
-        else { const pris = p.mord > this.t; p.peche = null; p.mord = 0; p.envoyer({ k: 'peche', e: 0, txt: pris ? '' : 'Trop tôt !' }); if (pris) { this.gagner(p, 'vivres', 2 + (alea() < p.met.pecheur / 60 ? 2 : 0), px, py); this.pratiquer(p, 'pecheur'); } }
+        else { const pris = p.mord > this.t; p.peche = null; p.mord = 0; p.envoyer({ k: 'peche', e: 0, txt: pris ? '' : 'Trop tôt !' }); if (pris) { this.gagner(p, 'vivres', (2 + (alea() < p.met.pecheur / 60 ? 2 : 0)) * (p.dons.includes('hamecon') ? 2 : 1), px, py); this.pratiquer(p, 'pecheur'); } }
         return;
       }
       const r = V.RECOLTE[o]; if (!r) return;
       const [res, met, pv, niv] = r; if (niv && p.eq.pioche < niv) return this.dire(p, 'Trop dur. Il te faut une pioche de fer.'); const outil = met === 'bucheron' ? 'hache' : met === 'mineur' ? 'pioche' : null, force = outil ? p.eq[outil] + (p.exc[outil] ? 1 : 0) : 1;
       const reste = (this.pvObj.get(cle) ?? pv) - force; this.pvObj.set(cle, reste); this.fxA(p.m, px, py, ['c', x, y]);
-      let n = 0; if (alea() < .45 + p.met[met] / 180) n++; if (reste <= 0) n += 2 + (alea() < p.met[met] / 100 ? 1 : 0) + (this.savoir(p, 'outils') ? 1 : 0);
+      let n = 0; if (alea() < .45 + p.met[met] / 180) n++; if (reste <= 0) n += 2 + (alea() < p.met[met] / 100 ? 1 : 0) + (this.savoir(p, 'outils') ? 1 : 0) + (res === 'bois' && p.dons.includes('gant') ? 1 : 0);
       if (res === 'diamant') { n = reste <= 0 ? 1 : 0; if (n) this.defi(p, 'diamant'); }
       if (n) this.gagner(p, res, n, px, py - 8); this.pratiquer(p, met);
       if (reste <= 0) this.couper(cle, V.sous(p.m) ? 2400 : outil ? 240 : 150);
@@ -555,16 +566,20 @@
       if (!v.membres.length) { for (const b of [...this.esp.bats.values()]) if (b.v === v.id) { this.esp.oter(b); this.pour(b.m, { k: 'bat-', id: b.id }); } this.villages.delete(v.id); this.tous({ k: 'vil-', id: v.id }); } else this.vMaj(v);
     },
     chat(p, m) { const txt = propre(m.txt, 120); if (!txt || p.cdC > this.t) return; p.cdC = this.t + .7; for (const q of this.joueurs.values()) q.envoyer({ k: 'chat', id: p.id, nom: p.nom, txt }); },
+    repondre(p, m) { this.choisir(p, m); },
     voyager(p, m) {
       const c = m.c | 0; if (!V.surf(p.m) || !V.carteValable(c) || !p.bornes.includes(c) || c === p.m) return; const [x, y] = V.borne(p.m);
       if (Math.hypot((x + .5) * T - p.x, (y + .5) * T - p.y) > 4.5 * T) return this.dire(p, 'Approche-toi d’une borne pour voyager.');
       const [a, b] = V.borne(c); this.poserEn(p, c, a, b + 1);
     },
     parler(p, m) {
-      const n = V.PNJ.find(q => q.id === m.id); if (!n || p.m || Math.hypot(n.x * T - p.x, n.y * T - p.y) > 3 * T) return; let txt;
+      const n = V.PNJ.find(q => q.id === m.id); if (!n || p.m !== n.m || Math.hypot(n.x * T - p.x, n.y * T - p.y) > 3 * T) return; let txt;
+      if (n.m) return this.recit(p, n);
       if (n.id === 'maelle') {
+        if (V.eclats(p.hist) >= V.NB_ECLATS && !p.drap.aube) { p.drap.aube = 1; p.pvMax += 4; p.pv = p.pvMax; p.sale = true; return p.envoyer({ k: 'dlg', nom: n.nom, txt: 'Les dix éclats de l’Aube… Je croyais que c’était un conte. Regarde, ils se réchauffent dans ta main. Tu gagnes deux cœurs. Et si les vieux récits disent vrai, d’autres portes que celles des cartes vont bientôt s’ouvrir.' }); }
         if (!p.drap.maelle) { p.drap.maelle = 1; p.sale = true; txt = 'Bienvenue à Valombre ! Le royaume est vaste et presque vide. Coupe du bois, casse des rochers, pose tes propres murs avec le bouton Blocs. Un puits de mine s’ouvre à l’ouest de la cité. Puis va fonder ton village où tu veux, loin de nos murs. D’autres voyageurs font pareil : aidez-vous.'; }
         else txt = ['', 'Les arbres et les rochers sont juste derrière la place. Mets-toi en face et garde le bouton rouge appuyé.', 'Éloigne-toi d’au moins trente pas, trouve un terrain dégagé, puis ouvre Menu, Bâtir et choisis le Foyer.', 'Il faut un toit pour chaque villageois. Bâtis une maison.', 'Bâtis un camp, une ferme ou une carrière, puis confie-les à tes villageois dans Menu, Village.', 'Réunis du bois, de la pierre et des vivres. Ton village est prêt à grandir.', 'Il y a une forge ici, à l’ouest de la place. Le minerai se trouve dans la roche, au nord.', 'Suis le chemin du nord jusqu’à la falaise. La crypte s’y trouve. Emporte des repas.', 'On dit que le Gardien ne craint l’épée qu’après avoir heurté un mur.', 'La Relique ! Avec elle, ton village peut entrer dans l’âge des Châteaux.', 'Il ne te manque plus qu’un château.', 'Quel chemin parcouru ! Merci, ' + p.nom + '.'][p.quete] || 'Bonne route.';
+        const r = p.quete > 1 && Object.entries(V.RECITS).filter(([k]) => p.hist[k] === undefined).sort((a, b) => V.niveau(a[1].m) - V.niveau(b[1].m)); if (r && r.length) { const q = r[ent(Math.min(4, r.length))][1], [a, b] = V.region(q.m); txt += ' Au fait, on demande de l’aide à ' + V.hameau(q.m).nom + ', ' + ({ 1: 'à l’est', '-1': 'à l’ouest', 2: 'loin à l’est', '-2': 'loin à l’ouest' }[a] || '') + (a && b ? ' et ' : '') + ({ 1: 'au sud', '-1': 'au nord' }[b] || '') + ', au-delà des portes.'; }
         this.quetes(p);
       } else if (n.id === 'osric') { if (!p.drap.osric) { p.drap.osric = 1; p.pvMax += 2; p.pv = p.pvMax; p.sale = true; txt = 'Personne ne vient jamais jusqu’ici ! Bois cette infusion, elle rend le cœur solide. (Tu gagnes un cœur.)'; } else txt = 'Les herbes poussent dans les marais. Trois herbes font une bonne potion.'; }
       else { p.envoyer({ k: 'panneau', p: 'troc' }); return; }
@@ -578,6 +593,72 @@
     if (!this.payer(p, d.cout)) return false;
     const b = { id: this.nid++, t, m: p.m, x, y, v: village().id, par: p.cle }; this.esp.poser(b); this.pour(b.m, { k: 'bat+', b: this.bPublic(b) }); return true;
   }
+  // ---- Histoires et secrets, décrits dans recits.js ----
+  Object.assign(Monde.prototype, {
+    recit(p, n) {
+      const dire = (txt, plus) => p.envoyer({ k: 'dlg', nom: n.nom, txt, ...plus });
+      for (const id in V.RECITS) {
+        const e = V.etape(p.hist, id); if (!e || e.pnj !== n.id) continue;
+        if (e.t === 'parler') return this.avancerRecit(p, id, n.nom);
+        if (e.t === 'choix') return dire(e.q, { choix: e.r, rep: id });
+        if (e.t === 'donner') { if (!this.peut(p, e.cout)) return dire(e.attente); this.payer(p, e.cout); return this.avancerRecit(p, id, n.nom); }
+      }
+      for (const id in V.RECITS) if (V.RECITS[id].de === n.id && p.hist[id] === undefined) { p.hist[id] = 0; this.maj(p, id); return dire(V.RECITS[id].intro); }
+      const fini = Object.keys(V.RECITS).some(id => p.hist[id] < 0 && V.RECITS[id].m === n.m), en = Object.keys(V.RECITS).find(id => V.RECITS[id].de === n.id && V.etape(p.hist, id));
+      dire(fini ? n.fin : en ? V.etape(p.hist, en).but + '. Je compte sur toi.' : n.bla);
+    },
+    maj(p, suivi) { p.sale = true; p.envoyer({ k: 'atlas', ...this.atlas(p), suivi }); },
+    // L'étape en cours est réussie : on dit la suite, et la dernière donne un éclat
+    avancerRecit(p, id, nom) {
+      const r = V.RECITS[id], e = V.etape(p.hist, id); delete p.cpt[id]; let txt = e.dit; const n = p.hist[id] + 1;
+      if (n < r.etapes.length) p.hist[id] = n;
+      else {
+        p.hist[id] = -1; for (const [k, q] of Object.entries(r.gain)) if (V.RES[k]) p.res[k] += q; else p.obj[k] += q; const c = V.eclats(p.hist);
+        txt += ' (Tu reçois un éclat de l’Aube, ' + c + ' sur ' + V.NB_ECLATS + (c === V.NB_ECLATS ? '. Va voir Maëlle, à la cité !)' : ', et ' + Object.entries(r.gain).map(([k, q]) => q + ' ' + (V.RES[k] || V.OBJETS[k]).toLowerCase()).join(', ') + '.)'); p.envoyer({ k: 'fini', r: id }); this.quetes(p);
+      }
+      this.maj(p, n < r.etapes.length ? id : null); p.envoyer({ k: 'dlg', nom: nom || r.nom, txt });
+    },
+    choisir(p, m) {
+      const id = possede(V.RECITS, m.r) ? m.r : null, e = id && V.etape(p.hist, id); if (!e || e.t !== 'choix') return; const n = V.PNJ.find(q => q.id === e.pnj);
+      if (p.m !== n.m || Math.hypot(n.x * T - p.x, n.y * T - p.y) > 4 * T) return; if ((m.n | 0) === e.bon) this.avancerRecit(p, id, n.nom); else p.envoyer({ k: 'dlg', nom: n.nom, txt: e.non });
+    },
+    chasse(p, mob) {
+      const m = V.surf(mob.m) ? mob.m : V.jumelle(mob.m);
+      for (const id in V.RECITS) { const e = V.etape(p.hist, id); if (!e || e.t !== 'tuer' || V.RECITS[id].m !== m || !e.k.includes(mob.k)) continue; p.cpt[id] = (p.cpt[id] || 0) + 1; if (p.cpt[id] >= e.n) this.avancerRecit(p, id); else { this.maj(p, id); this.dire(p, V.RECITS[id].nom + ' : ' + p.cpt[id] + ' sur ' + e.n); } }
+    },
+    toucher(p, l) {
+      if (!l) return; if (l.vue === 'stele') return this.lireStele(p, l); if (l.vue === 'menhir') return this.toucherPierre(p, l);
+      for (const id in V.RECITS) {
+        const e = V.etape(p.hist, id); if (!e || e.t !== 'trouver' || !e.l.includes(l.id) || p.trouv.includes(l.id)) continue;
+        p.trouv.push(l.id); this.fxA(p.m, p.x, p.y, ['soin', p.id]); const n = e.l.filter(q => p.trouv.includes(q)).length; if (n >= e.l.length) this.avancerRecit(p, id); else { this.maj(p, id); this.dire(p, V.RECITS[id].nom + ' : ' + n + ' sur ' + e.l.length); } return;
+      }
+      if (l.vue === 'brasier') this.dire(p, p.trouv.includes(l.id) ? 'Le feu brûle clair.' : 'Un vieux brasier froid.');
+    },
+    lireStele(p, l) {
+      const s = V.SECRETS[p.m], stele = txt => p.envoyer({ k: 'dlg', nom: 'Stèle ancienne', txt }); if (p.secr.includes(p.m)) return stele('La pierre est tiède. Elle t’a déjà tout donné.');
+      const h = this.t % V.JOUR; if (s.t === 'nuit' && this.estNuit() || s.t === 'jour' && h < 70) return this.secret(p);
+      if (p.lue === p.m && s.t === 'offrande' && Object.entries(s.cout).every(([k, n]) => (V.RES[k] ? p.res[k] : p.obj[k]) >= n)) { for (const [k, n] of Object.entries(s.cout)) if (V.RES[k]) p.res[k] -= n; else p.obj[k] -= n; return this.secret(p); }
+      p.lue = p.m; p.ordre = []; if (s.t === 'attente') { p.stele = p.m; p.repos = this.t; } stele(s.txt + (s.t === 'offrande' ? ' (Touche encore la stèle pour offrir.)' : ''));
+    },
+    veille(p) {
+      const s = V.SECRETS[p.m], l = p.stele === p.m && V.lieux(p.m).find(q => q.vue === 'stele'); if (!l || p.secr.includes(p.m) || Math.hypot((l.x + .5) * T - p.x, (l.y + .5) * T - p.y) > 4 * T) { p.stele = 0; return; }
+      if (this.t - p.repos > s.s) this.secret(p);
+    },
+    toucherPierre(p, l) {
+      const s = V.SECRETS[p.m]; if (p.secr.includes(p.m) || p.ordre.at(-1) === l.n) return; p.ordre.push(l.n); this.fxA(p.m, (l.x + .5) * T, (l.y + .5) * T, ['c', l.x, l.y]);
+      if (s.bon[p.ordre.length - 1] !== l.n) { p.ordre = []; return this.dire(p, 'Les pierres se taisent. Il faut recommencer.'); }
+      if (p.ordre.length === s.bon.length) this.secret(p); else this.dire(p, 'La pierre résonne.');
+    },
+    fouiller(p, a) {
+      const s = V.surf(p.m) && V.SECRETS[p.m]; if (!s || s.t !== 'enfoui' || p.secr.includes(p.m)) return; const l = V.lieux(p.m).find(q => q.vue === 'stele'), x = (l.x + s.dx + .5) * T, y = (l.y + s.dy + .5) * T;
+      if (Math.hypot(p.x - x, p.y - y) < 20 || Math.hypot(p.x + Math.cos(a) * 14 - x, p.y + Math.sin(a) * 14 - y) < 14) this.secret(p);
+    },
+    secret(p) {
+      const s = V.SECRETS[p.m]; if (p.secr.includes(p.m)) return; p.secr.push(p.m); p.stele = 0; p.ordre = []; const [nom, desc] = V.DONS[s.don];
+      if (s.don === 'coeur') { p.pvMax += 2; p.pv = p.pvMax; } else if (s.don === 'or') { p.res.or += 100; p.res.diamant += 2; } else p.dons.push(s.don);
+      this.fxA(p.m, p.x, p.y, ['soin', p.id]); this.maj(p); p.envoyer({ k: 'fini' }); p.envoyer({ k: 'dlg', nom: 'Secret découvert', txt: nom + ' ! ' + desc }); this.defi(p, 'secret');
+    },
+  });
   // Trésors des ruines : un par joueur, plus riches au loin
   Monde.prototype.tresor = function (p, x, y) {
     const i = V.tresors(p.m).findIndex(q => q[0] === x && q[1] === y), id = p.m * 2 + i, n = V.niveau(p.m); if (i < 0 || p.tres.includes(id)) return;

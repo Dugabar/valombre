@@ -1,6 +1,6 @@
 // Vérifie les règles du monde sans réseau : node test.js
 const assert = require('assert'), path = require('path');
-for (const f of ['data', 'world', 'sim']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
+for (const f of ['data', 'world', 'recits', 'sim']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
 const { T, O, C, N } = V, m = new V.Monde(null, 42);
 const entrer = (cle, nom) => { const r = []; const p = m.joindre(cle, { nom, look: 1 }, x => r.push(x)); p.recu = r; return p; };
 const tics = n => { for (let i = 0; i < n; i++) m.tic(1 / 15); }, aller = (p, c, x, y) => { p.m = c; p.x = x; p.y = y; p.peche = null; };
@@ -92,4 +92,28 @@ g1.cdU = 0; m.message(g1, { k: 'bloc', b: 9, x: s2[0] + 1, y: s2[1] + 5 }); asse
 // on visite 60 cartes : seules les utiles restent en mémoire, et rien n'est perdu
 for (let i = 0; i < 60; i++) { const q = V.portes(g1.m); g1.inv = 1e9; paix(); passer(g1, q[(i * i + (i >> 2)) % q.length]); if (i % 5 === 0) tics(20); } m.economie(); assert(e.cartes.size <= 5, 'cartes en mémoire ' + e.cartes.size); assert.equal(e.bloc(loin1 + 1, s2[0] + 1, s2[1] + 5), 9);
 const m4 = new V.Monde(JSON.parse(JSON.stringify(m.serialiser()))), g4 = m4.joindre('cle-g', {}, () => {}); assert.equal(g4.m, g1.m); assert.equal(m4.vil(g4).m, loin1); assert.equal(g4.vus.length, g1.vus.length); assert.equal(m4.esp.bat(loin1, ...s2).t, 'foyer'); console.log('  cartes découvertes', g1.vus.length, 'en mémoire', e.cartes.size);
+// récits : chaque histoire se termine, chaque secret s'ouvre, une seule fois
+{ paix(); const p = entrer('cle-r', 'Rose'), parle = id => { const n = V.PNJ.find(q => q.id === id); aller(p, n.m, n.x * T, (n.y + 1.2) * T); m.message(p, { k: 'parler', id }); return vus(p, 'dlg').at(-1).txt; };
+  for (const [id, r] of Object.entries(V.RECITS)) {
+    assert(V.PNJ.some(q => q.id === r.de && q.m === r.m), id); assert.equal(parle(r.de), r.intro); assert.equal(p.hist[id], 0);
+    r.etapes.forEach((e, i) => {
+      p.inv = 1e9; assert.equal(p.hist[id], i, id + ' étape ' + i);
+      if (e.t === 'parler') parle(e.pnj);
+      else if (e.t === 'donner') { for (const k in e.cout) p.res[k] = 0; assert.equal(parle(e.pnj), e.attente); Object.assign(p.res, e.cout); parle(e.pnj); }
+      else if (e.t === 'choix') { parle(e.pnj); const f = (e.bon + 1) % 3; m.message(p, { k: 'repondre', r: id, n: f }); assert.equal(p.hist[id], i, 'mauvaise réponse'); m.message(p, { k: 'repondre', r: id, n: e.bon }); }
+      else if (e.t === 'tuer') for (let q = 0; q < e.n; q++) { aller(p, r.m, 100 * T, 100 * T); m.frapper(m.naitre(e.k[q % e.k.length], r.m, 100 * T, 100 * T), 999, 1, 0, p); }
+      else for (const l of e.l) { const [M, x, y] = V.POINTS[l]; aller(p, M, (x + .5) * T, (y + 1.5) * T); p.cdU = 0; m.message(p, { k: 'use', x, y }); }
+    });
+    assert.equal(p.hist[id], -1, id + ' finie');
+  }
+  assert.equal(V.eclats(p.hist), 10); const c0 = p.pvMax; parle('maelle'); assert.equal(p.pvMax, c0 + 4); parle('maelle'); assert.equal(p.pvMax, c0 + 4);
+  for (const [M, q] of Object.entries(V.SECRETS)) {
+    const l = V.lieux(+M).find(o => o.vue === 'stele'), touche = (x, y) => { aller(p, +M, (x + .5) * T, (y + 1.5) * T); p.cdU = 0; m.message(p, { k: 'use', x, y }); }; m.t = V.JOUR * 90 + 150; paix(); touche(l.x, l.y); assert(!p.secr.includes(+M), M + ' pas trop facile');
+    if (q.t === 'nuit') { m.t = V.JOUR * 90 + V.NUIT + 20; touche(l.x, l.y); } else if (q.t === 'jour') { m.t = V.JOUR * 91 + 20; touche(l.x, l.y); }
+    else if (q.t === 'offrande') { Object.assign(p.res, { vivres: 50 }); p.obj.potion = 5; touche(l.x, l.y); } else if (q.t === 'attente') { p.inv = 1e9; tics(15 * (q.s + 1)); }
+    else if (q.t === 'enfoui') { aller(p, +M, (l.x + q.dx + .5) * T, (l.y + q.dy - .4) * T); p.cdA = 0; m.message(p, { k: 'atk', a: Math.PI / 2 }); }
+    else for (const n of q.bon) { const o = V.lieux(+M).find(z => z.n === n); touche(o.x, o.y); }
+    assert(p.secr.includes(+M), 'secret ' + M + ' ' + q.t);
+  }
+  assert.equal(p.dons.length, 5); const n = m.villages.size, m5 = new V.Monde(JSON.parse(JSON.stringify(m.serialiser()))); assert.equal(m5.villages.size, n, 'hameaux non doublés'); const p5 = m5.joindre('cle-r', {}, () => {}); assert.equal(V.eclats(p5.hist), 10); assert.equal(p5.dons.length, 5); m.quitter(p); }
 console.log('Toutes les règles passent.');
