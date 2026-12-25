@@ -40,7 +40,7 @@
   ui.maj = () => {
     const m = J.moi; if (!m) return; let c = ''; for (let i = 0; i < m.pvMax; i += 2) c += ic(m.pv >= i + 2 ? 'coeur' : m.pv > i ? 'coeurDemi' : 'coeurVide', 24); $('coeurs').innerHTML = c;
     $('ressources').innerHTML = Object.keys(V.RES).filter((r, i) => i < 3 || r === 'or' || J.avoir(r) > 0).map(r => `<span title="${V.RES[r]}">${ic(r, 18)}${J.avoir(r)}</span>`).join('');
-    const sv = J.suivi && V.etape(J.atlas.hist, J.suivi); $('quete').textContent = sv ? sv.but + (sv.t === 'tuer' ? ' (' + (J.atlas.cpt[J.suivi] || 0) + '/' + sv.n + ')' : '') : V.QUETES[m.quete] || ''; const pose = J.pose;
+    const sv = J.suivi && V.etape(J.atlas.hist, J.suivi), dj = J.moiPos.m > 1000 ? J.moiPos.m : V.DONJONS[J.suivi] ? J.suivi : 0; $('quete').textContent = dj ? butDonjon(dj) : sv ? sv.but + (sv.t === 'tuer' ? ' (' + (J.atlas.cpt[J.suivi] || 0) + '/' + sv.n + ')' : '') : V.QUETES[m.quete] || ''; const pose = J.pose;
     $('icB').src = V.url[pose ? 'menu' : J.objet]; $('nB').textContent = pose ? '' : J.objet === 'arc' ? (m.eq.arc ? m.obj.fleche : '') : m.obj[J.objet]; $('bB').classList.toggle('vide', !pose && (J.objet === 'arc' ? !m.eq.arc : !m.obj[J.objet])); $('bC').hidden = !!pose;
     const bl = J.horsBloc; $('barre').hidden = bl === null; $('bBloc').setAttribute('aria-pressed', bl !== null); if (bl !== null) { $('icB').src = V.url.menu; $('nB').textContent = ''; $('bC').hidden = true; $('bB').classList.remove('vide'); const cle = bl + ':' + ORDRE.map(b => b ? Object.entries(V.BLOCS[b].cout).every(([r, n]) => J.avoir(r) >= n) : 1).join(); if (cle !== barreH) { barreH = cle; $('barre').innerHTML = '<div>' + ORDRE.map(b => `<button type="button" data-b="${b}" aria-pressed="${b === bl}" aria-label="${b ? V.BLOCS[b].nom : 'Casser'}" class="${b && !Object.entries(V.BLOCS[b].cout).every(([r, n]) => J.avoir(r) >= n) ? 'pauvre' : ''}"><img src="${b ? urlBloc(b) : V.url.casser}" height="34" alt=""></button>`).join('') + '</div><p>' + (bl ? V.BLOCS[bl].nom + cout(V.BLOCS[bl].cout) : 'Casser et récupérer') + '</p>'; $('barre').querySelector('[aria-pressed=true]').scrollIntoView({ inline: 'center', block: 'nearest' }); } }
     $('pose').hidden = !pose; if (pose) $('pose').textContent = V.BATIMENTS[pose].nom + ' : place-toi, puis bouton rouge pour bâtir, jaune pour annuler';
@@ -52,7 +52,13 @@
   ui.nouvelleQuete = () => { $('quete').classList.remove('neuf'); void $('quete').offsetWidth; $('quete').classList.add('neuf'); };
   ui.age = a => { $('bandeau').innerHTML = `<b>${V.AGES[a].nom}</b><span>Ton village change de visage</span>`; $('bandeau').hidden = false; clearTimeout(ui.tb); ui.tb = setTimeout(() => { $('bandeau').hidden = true; }, 3600); };
   ui.arrivee = m => { const n = V.niveau(m); $('bandeau').innerHTML = `<b>${V.nomCarte(m)}</b><span>${V.BIOMES[V.biome(m)].nom}${n ? ', danger ' + n + ' sur ' + V.RAYON : ', chez toi'}</span>`; $('bandeau').hidden = false; clearTimeout(ui.tb); ui.tb = setTimeout(() => { $('bandeau').hidden = true; }, 2600); V.son('quete'); };
-  ui.gloire = nom => { $('bandeau').innerHTML = `<b>Éclat de l’Aube</b><span>${nom}</span>`; $('bandeau').hidden = false; clearTimeout(ui.tb); ui.tb = setTimeout(() => { $('bandeau').hidden = true; }, 3000); };
+  ui.annoncer = (titre, txt) => { $('bandeau').innerHTML = `<b>${titre}</b><span>${txt}</span>`; $('bandeau').hidden = false; clearTimeout(ui.tb); ui.tb = setTimeout(() => { $('bandeau').hidden = true; }, 3000); };
+  // Ce qu'il reste à faire pour un donjon
+  const butDonjon = m => {
+    const D = V.DONJONS[m], d = J.moi.drap, dedans = J.moiPos.m === +m; if (d['b' + m]) return dedans ? 'Donjon terminé. La sortie est au nord de la salle du Gardien' : 'Donjon terminé';
+    if (D.besoin && !d[D.besoin]) return 'Il te faut d’abord : ' + V.OUTILS[D.besoin][0]; if (!dedans) return 'Entre dans le donjon : ' + D.nom + ', ' + V.nomCarte(D.m);
+    return !d[D.objet] ? 'Trouve le trésor du donjon' : !d['g' + m] ? 'Avec ton nouvel objet, atteins la salle des leviers' : !d['k' + m] ? 'Prends la clé du Gardien' : 'Affronte le Gardien, au nord de la salle centrale';
+  };
   ui.fondu = () => { const f = $('fondu'); f.classList.remove('va'); void f.offsetWidth; f.classList.add('va'); };
   ui.chat = m => { const d = document.createElement('p'); if (m.sys) { d.className = 'sys'; d.textContent = m.txt; } else { const b = document.createElement('b'); b.textContent = m.nom + ' '; d.append(b, m.txt); } const j = $('journal'); while (j.children.length > 3) j.firstChild.remove(); j.append(d); setTimeout(() => d.remove(), 9000); };
   ui.occupe = () => !!(onglet || dlg || !$('saisie').hidden);
@@ -67,12 +73,12 @@
   // ---- Carte ----
   function carte(c, rayon) {
     const g = c.getContext('2d'), N = V.N, p = J.moiPos, W = c.width; g.imageSmoothingEnabled = false;
-    if (p.m !== 1 && (!V.carteImage || V.carteImage.m !== p.m)) {
+    if (!V.interieur(p.m) && (!V.carteImage || V.carteImage.m !== p.m)) {
       const i = V.carteImage = V.toile(N, N), q = i.getContext('2d'), k = J.esp.carte(p.m), sous = V.sous(p.m), O = V.O; i.m = p.m;
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const o = k.obj[y * N + x], cc = k.cases[y * N + x]; q.fillStyle = sous && cc !== 16 ? (cc === 14 || o && o !== O.TROU ? '#2b2732' : '#7a7088') : o === O.PORTAIL ? '#ffffff' : o === O.BORNE ? '#7ff0ff' : o === O.ARBRE || o === O.PALMIER ? '#3f8a4c' : o === O.SAPIN ? '#2f6f5a' : o === O.SAPINEIGE ? '#8fb3b8' : V.COL[cc]; q.fillRect(x, y, 1, 1); }
     }
     g.fillStyle = '#1d2a38'; g.fillRect(0, 0, W, W);
-    if (p.m === 1) { const k = J.esp.carte(1), e = W / 46; for (let y = 0; y < k.h; y++) for (let x = 0; x < k.w; x++) if (k.cases[y * k.w + x] !== 11) { g.fillStyle = k.cases[y * k.w + x] === 12 ? '#12151f' : '#8a90ac'; g.fillRect(x * e, y * e + 4, e + 1, e + 1); } g.fillStyle = '#ffd34d'; g.fillRect(p.x / T * e - 3, p.y / T * e + 1, 6, 6); return; }
+    if (V.interieur(p.m)) { const k = J.esp.carte(p.m), e = W / Math.max(k.w, k.h); for (let y = 0; y < k.h; y++) for (let x = 0; x < k.w; x++) if (k.cases[y * k.w + x] !== 11) { g.fillStyle = { 1: '#3a8fb0', 12: '#12151f', 16: '#e0561f' }[k.cases[y * k.w + x]] || '#8a90ac'; g.fillRect(x * e, y * e + 4, e + 1, e + 1); } const o = V.objectif(); for (const [x, y, c] of [...(o ? [[o[0], o[1], '#ff9d3c']] : []), [p.x, p.y, '#ffd34d']]) { g.fillStyle = c; g.fillRect(x / T * e - 3, y / T * e + 1, 6, 6); } return; }
     const l = rayon ? rayon * 2 : N, x0 = rayon ? p.x / T - rayon : 0, y0 = rayon ? p.y / T - rayon : 0, e = W / l; g.drawImage(V.carteImage, x0, y0, l, l, 0, 0, W, W);
     g.fillStyle = '#1d2a38'; for (let y = Math.max(0, Math.floor(y0 / 4)); y < Math.min(64, (y0 + l) / 4); y++) for (let x = Math.max(0, Math.floor(x0 / 4)); x < Math.min(64, (x0 + l) / 4); x++) if (!J.brume[y * 64 + x]) g.fillRect(Math.floor((x * 4 - x0) * e), Math.floor((y * 4 - y0) * e), Math.ceil(4 * e) + 1, Math.ceil(4 * e) + 1);
     const pt = (x, y, col, t) => { x = (x - x0) * e; y = (y - y0) * e; if (rayon) { x = Math.max(5, Math.min(W - 5, x)); y = Math.max(5, Math.min(W - 5, y)); } g.fillStyle = '#1c2430'; g.fillRect(x - t - 1, y - t - 1, t * 2 + 2, t * 2 + 2); g.fillStyle = col; g.fillRect(x - t, y - t, t * 2, t * 2); return [x, y]; };
@@ -105,14 +111,15 @@
   const PAN = {
     sac() {
       const m = J.moi, e = m.eq, x = k => m.exc[k] ? ' exceptionnelle' : '';
-      return `<ul class="equip"><li>${ic('epee', 32)}${V.EPEES[e.epee]}${x('epee')}</li><li>${ic('hache', 32)}Hache de ${MAT[e.hache]}${x('hache')}</li><li>${ic('pioche', 32)}Pioche de ${MAT[e.pioche]}${x('pioche')}</li>${e.bouclier ? `<li>${ic('bouclier', 32)}Bouclier</li>` : ''}${e.armure ? `<li>${ic('armure', 32)}Armure ${e.armure > 1 ? 'de diamant' : 'de fer'}</li>` : ''}${e.arc ? `<li>${ic('arc', 32)}Arc, ${m.obj.fleche} flèches</li>` : ''}${m.drap.relique ? `<li>${ic('relique', 32)}Relique de l’Aube</li>` : ''}${J.atlas.dons.map(d => `<li>${ic('relique', 32)}<span>${V.DONS[d][0]}<small>${V.DONS[d][1]}</small></span></li>`).join('')}<li>${ic('potion', 32)}${m.obj.potion} potion${m.obj.potion > 1 ? 's' : ''}</li><li>${ic('repas', 32)}${m.obj.repas} repas</li></ul>
+      return `<ul class="equip"><li>${ic('epee', 32)}${V.EPEES[e.epee]}${x('epee')}</li><li>${ic('hache', 32)}Hache de ${MAT[e.hache]}${x('hache')}</li><li>${ic('pioche', 32)}Pioche de ${MAT[e.pioche]}${x('pioche')}</li>${e.bouclier ? `<li>${ic('bouclier', 32)}Bouclier</li>` : ''}${e.armure ? `<li>${ic('armure', 32)}Armure ${e.armure > 1 ? 'de diamant' : 'de fer'}</li>` : ''}${e.arc ? `<li>${ic('arc', 32)}Arc, ${m.obj.fleche} flèches</li>` : ''}${m.drap.relique ? `<li>${ic('relique', 32)}Relique de l’Aube</li>` : ''}${Object.entries(V.OUTILS).filter(([k]) => m.drap[k]).map(([k, o]) => `<li>${ic(k, 32)}<span>${o[0]}<small>${o[1]}</small></span></li>`).join('')}${J.atlas.dons.map(d => `<li>${ic('relique', 32)}<span>${V.DONS[d][0]}<small>${V.DONS[d][1]}</small></span></li>`).join('')}<li>${ic('potion', 32)}${m.obj.potion} potion${m.obj.potion > 1 ? 's' : ''}</li><li>${ic('repas', 32)}${m.obj.repas} repas</li></ul>
         ${[['Partout', k => !V.RECETTES[k].forge && !V.RECETTES[k].etabli && !V.RECETTES[k].four, ''], ['À l’établi ou à la forge', k => V.RECETTES[k].etabli || V.RECETTES[k].forge, 'Pose un établi avec le bouton Blocs, ou va à la forge de Valombre.'], ['Au fourneau ou à la forge', k => V.RECETTES[k].four, 'Le fourneau se pose avec le bouton Blocs.']].map(([t, f, n]) => `<h3>${t}</h3>${n ? `<p class="note">${n}</p>` : ''}<ul>${Object.keys(V.RECETTES).filter(f).map(recette).join('')}</ul>`).join('')}`;
     },
     journal() {
       const h = J.atlas.hist, R = Object.entries(V.RECITS), cours = R.filter(([k]) => V.etape(h, k)), finis = R.filter(([k]) => h[k] < 0), lieu = r => V.hameau(r.m).nom, n = V.eclats(h);
-      const l = (k, t, d) => ligne('', t, d, J.suivi === k || !J.suivi && !k ? '<em>Suivie</em>' : bout({ suivre: k }, 'Suivre'));
+      const l = (k, t, d) => ligne('', t, d, String(J.suivi) === String(k) || !J.suivi && !k ? '<em>Suivie</em>' : bout({ suivre: k }, 'Suivre'));
       return `<div class="age"><b>Éclats de l’Aube : ${n} sur ${V.NB_ECLATS}</b>${jauge(n / V.NB_ECLATS * 100)}<small>Dix villages voisins ont chacun une histoire à vivre et une stèle à percer. Stèles percées : ${J.atlas.secr.length} sur ${Object.keys(V.SECRETS).length}.</small></div>
         <h3>En cours</h3><ul>${l(null, 'Ton royaume', V.QUETES[J.moi.quete])}${cours.map(([k, r]) => { const e = V.etape(h, k); return l(k, r.nom, lieu(r) + '. ' + e.but + (e.t === 'tuer' ? ` (${J.atlas.cpt[k] || 0} sur ${e.n})` : e.t === 'trouver' && e.l.length > 1 ? ` (${e.l.filter(q => J.atlas.trouv.includes(q)).length} sur ${e.l.length})` : '')); }).join('')}</ul>
+        <h3>Donjons</h3><ul>${Object.entries(V.DONJONS).map(([k, D]) => J.moi.drap['b' + k] ? ligne('', D.nom, 'Gardien vaincu : ' + V.CHEFS[D.chef][0], '<em>Fini</em>') : l(k, D.nom, butDonjon(k))).join('')}</ul>
         ${finis.length ? `<h3>Terminées</h3><ul class="defis">${finis.map(([, r]) => `<li class="ok">${r.nom}, ${lieu(r)}</li>`).join('')}</ul>` : ''}`;
     },
     batir() {

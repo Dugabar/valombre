@@ -1,6 +1,6 @@
 // Vérifie les règles du monde sans réseau : node test.js
 const assert = require('assert'), path = require('path');
-for (const f of ['data', 'world', 'recits', 'sim']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
+for (const f of ['data', 'world', 'recits', 'donjons', 'sim']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
 const { T, O, C, N } = V, m = new V.Monde(null, 42);
 const entrer = (cle, nom) => { const r = []; const p = m.joindre(cle, { nom, look: 1 }, x => r.push(x)); p.recu = r; return p; };
 const tics = n => { for (let i = 0; i < n; i++) m.tic(1 / 15); }, aller = (p, c, x, y) => { p.m = c; p.x = x; p.y = y; p.peche = null; };
@@ -116,4 +116,28 @@ const m4 = new V.Monde(JSON.parse(JSON.stringify(m.serialiser()))), g4 = m4.join
     assert(p.secr.includes(+M), 'secret ' + M + ' ' + q.t);
   }
   assert.equal(p.dons.length, 5); const n = m.villages.size, m5 = new V.Monde(JSON.parse(JSON.stringify(m.serialiser()))); assert.equal(m5.villages.size, n, 'hameaux non doublés'); const p5 = m5.joindre('cle-r', {}, () => {}); assert.equal(V.eclats(p5.hist), 10); assert.equal(p5.dons.length, 5); m.quitter(p); }
+// donjons : on suit chaque parcours à pied, sans jamais passer un obstacle avant son heure
+{ paix(); const p = entrer('cle-dj', 'Donjon'), soin = () => { p.pv = p.pvMax; p.inv = 1e9; };
+  const atteint = (M, x0, y0, but) => { const w = m.esp.carte(M).w, vu = new Set(), f = [[x0, y0]]; while (f.length) { const [x, y] = f.pop(), k = y * w + x; if (vu.has(k)) continue; vu.add(k); if (Math.abs(x - but[0]) + Math.abs(y - but[1]) === 1) return true; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!m.esp.dur(M, x + a, y + b, p.drap) && ![O.SORTIE, O.ANTRE].includes(m.esp.o(M, x + a, y + b))) f.push([x + a, y + b]); } return false; };
+  const ici = but => atteint(p.m, Math.floor(p.x / T), Math.floor(p.y / T), but), util = (x, y) => { soin(); aller(p, p.m, (x + .5) * T, (y + 1.5) * T); p.cdU = 0; m.message(p, { k: 'use', x, y }); };
+  const vider = () => { tics(12); for (const o of [...m.mobs.values()]) if (o.m === p.m && !V.MONSTRES[o.k].chef) m.frapper(o, 999, 1, 0, p); };
+  for (const D of [1001, 1002, 1003]) {
+    const d = V.DONJONS[D], e = V.entree(D), S = V.salles(D), porte = [e.x, e.y], [bx, by] = V.borne(e.m), fissure = (M, l) => { const c = m.esp.carte(M); for (let i = 0; i < c.obj.length; i++) if (c.obj[i] === O.FISSURE && m.esp.o(M, i % c.w, i / c.w | 0) && l(i % c.w, i / c.w | 0)) { p.cdU = 0; p.m = M; p.x = (i % c.w + .5) * T; p.y = ((i / c.w | 0) + .5) * T; m.message(p, { k: 'use', x: i % c.w, y: i / c.w | 0 }); } };
+    if (d.besoin) { const garde = p.drap[d.besoin]; p.drap[d.besoin] = 0; assert(!atteint(e.m, bx, by + 1, porte), d.nom + ' fermé sans ' + d.besoin); p.drap[d.besoin] = garde; }
+    if (d.besoin === 'marteau') fissure(e.m, (x, y) => Math.hypot(x - e.x, y - e.y) < 6); assert(atteint(e.m, bx, by + 1, porte), 'entrée de ' + d.nom);
+    aller(p, e.m, (e.x + .5) * T, (e.y + 1.4) * T); p.bud = 60; m.message(p, { k: 'mv', x: p.x, y: (e.y + .7) * T, m: e.m, d: 3 }); assert.equal(p.m, D); soin();
+    const co = n => [S[n].cx, S[n].cy]; assert(ici(co('objet')) && !ici(co('leviers')) && !ici(co('cle')) && !ici([S.gardien.cx, S.gardien.y]), d.nom + ' avant l’objet');
+    tics(12); util(...co('objet')); assert(!p.drap[d.objet], 'scellé'); vider(); util(...co('objet')); assert(p.drap[d.objet], d.objet);
+    fissure(D, x => D === 1001 && x < 16); aller(p, D, (S.centre.cx + .5) * T, (S.centre.cy + .5) * T); const lv = V.leviers(D); for (const l of lv) assert(ici(l), 'levier'); assert(!ici(co('cle')));
+    if (d.leviers.t === 'ordre') { util(...lv[1]); assert.equal(p.lev, 0); for (const n of d.leviers.bon) util(...lv[n]); }
+    else if (d.leviers.t === 'course') { util(...lv[0]); tics(15 * 13); assert.equal(p.lev, 0, 'trop lent'); for (const l of lv) util(...l); } else { assert.equal(p.lev, 6); util(...lv[1]); util(...lv[2]); }
+    assert(p.drap['g' + D], 'grille ' + D); aller(p, D, (S.centre.cx + .5) * T, (S.centre.cy + .5) * T); assert(ici(co('cle'))); vider(); util(...co('cle')); assert(p.drap['k' + D]);
+    fissure(D, () => true); aller(p, D, (S.centre.cx + .5) * T, (S.centre.cy + .5) * T); assert(ici(co('bonus'))); util(...co('bonus')); assert(p.drap['cbonus' + D]);
+    aller(p, D, (S.gardien.cx + .5) * T, (S.gardien.y + 7.5) * T); const c0 = p.pvMax, etats = new Set(); let k = 0, degats = 0; p.eq.epee = 2;
+    while (!p.drap['b' + D] && k++ < 6000) { const g = [...m.mobs.values()].find(o => o.k === d.chef); if (p.pv < p.pvMax) degats += p.pvMax - p.pv; p.pv = p.pvMax; if (g) { etats.add(g.st); if (g.st === 'sonne' || k % 3) { const a = Math.atan2(S.gardien.cy * T - g.y, S.gardien.cx * T - g.x); if (g.st === 'sonne') { p.x = g.x + Math.cos(a) * 18; p.y = g.y + Math.sin(a) * 18; m.message(p, { k: 'atk', a: a + Math.PI }); } else { p.x = (S.gardien.cx + .5) * T; p.y = (S.gardien.y + 7.5) * T; } } } if (k === 1) p.inv = 0; tics(1); }
+    assert(p.drap['b' + D], 'gardien ' + d.chef); assert.equal(p.pvMax, c0 + 2); assert(degats > 0, 'le gardien blesse'); console.log('  ' + V.CHEFS[d.chef][0], 'vaincu en', (k / 15).toFixed(0), 's, dégâts reçus', degats, [...etats].join(' ')); assert(ici([S.gardien.cx, S.gardien.y - 1]));
+    aller(p, D, (S.gardien.cx + .5) * T, (S.gardien.y + .4) * T); p.bud = 60; m.message(p, { k: 'mv', x: p.x, y: (S.gardien.y - .4) * T, m: D, d: 3 }); assert.equal(p.m, e.m, 'sortie');
+  }
+  for (const [id, [M, x, y, t]] of Object.entries(V.SITES)) if (id[0] !== 'd') { const [bx, by] = V.borne(M), g = p.drap[t]; p.drap[t] = 0; assert(!atteint(M, bx, by + 1, [x, y]), id + ' fermée'); p.drap[t] = g; if (t === 'marteau') { p.m = M; p.x = (x + .5) * T; p.y = (y + 5.5) * T; p.cdU = 0; m.message(p, { k: 'use', x, y: y + 4 }); } assert(atteint(M, bx, by + 1, [x, y]), id + ' ouverte'); aller(p, M, (x + .5) * T, (y + 1.4) * T); p.cdU = 0; m.message(p, { k: 'use', x, y }); assert(p.drap['c' + id], id); }
+  aller(p, 1002, (V.salles(1002).centre.cx + .5) * T, (V.salles(1002).centre.cy + .5) * T); const m6 = new V.Monde(JSON.parse(JSON.stringify(m.serialiser()))), q6 = m6.joindre('cle-dj', {}, () => {}); assert.equal(q6.m, 1002); assert(q6.drap.manteau); m.quitter(p); }
 console.log('Toutes les règles passent.');

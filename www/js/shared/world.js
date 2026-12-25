@@ -5,10 +5,10 @@
   // Cases
   const C = V.C = { MER: 0, EAU: 1, SABLE: 2, PRE: 3, FORET: 4, CHEMIN: 5, FALAISE: 6, ROCHE: 7, MARAIS: 8, PONT: 9, DALLE: 10, MUR: 11, FOSSE: 12, PLACE: 13, ROC: 14, GROTTE: 15, LAVE: 16, ROUTE: 17, NEIGE: 18, CENDRE: 19 };
   // Objets naturels
-  const O = V.O = { RIEN: 0, ARBRE: 1, SAPIN: 2, ROCHER: 3, FILON: 4, BUISSON: 5, HERBE: 6, POT: 7, TORCHE: 8, COFFRE_ARC: 9, COFFRE_CLE: 10, OEIL: 11, GRILLE: 12, PORTE: 13, SORTIE: 14, CRYPTE: 15, CHARBON: 16, OR: 17, DIAMANT: 18, TROU: 19, PORTAIL: 20, BORNE: 21, CACTUS: 22, SAPINEIGE: 23, PALMIER: 24, TRESOR: 25, ARBREMORT: 26, PILIER: 27, LUEUR: 28, MONUMENT: 29 };
+  const O = V.O = { RIEN: 0, ARBRE: 1, SAPIN: 2, ROCHER: 3, FILON: 4, BUISSON: 5, HERBE: 6, POT: 7, TORCHE: 8, COFFRE_ARC: 9, COFFRE_CLE: 10, OEIL: 11, GRILLE: 12, PORTE: 13, SORTIE: 14, CRYPTE: 15, CHARBON: 16, OR: 17, DIAMANT: 18, TROU: 19, PORTAIL: 20, BORNE: 21, CACTUS: 22, SAPINEIGE: 23, PALMIER: 24, TRESOR: 25, ARBREMORT: 26, PILIER: 27, LUEUR: 28, MONUMENT: 29, ANTRE: 30, COFFRE: 31, FISSURE: 32, LEVIER: 33, TABLETTE: 34 };
   const casesDures = new Set([C.MER, C.EAU, C.FALAISE, C.MUR, C.FOSSE, C.ROC]);
   const casesVol = new Set([C.FALAISE, C.MUR, C.ROC]);
-  const objDurs = new Set([O.ARBRE, O.SAPIN, O.ROCHER, O.FILON, O.BUISSON, O.POT, O.TORCHE, O.COFFRE_ARC, O.COFFRE_CLE, O.OEIL, O.CHARBON, O.OR, O.DIAMANT, O.BORNE, O.CACTUS, O.SAPINEIGE, O.PALMIER, O.TRESOR, O.ARBREMORT, O.PILIER, O.MONUMENT]);
+  const objDurs = new Set([O.ARBRE, O.SAPIN, O.ROCHER, O.FILON, O.BUISSON, O.POT, O.TORCHE, O.COFFRE_ARC, O.COFFRE_CLE, O.OEIL, O.CHARBON, O.OR, O.DIAMANT, O.BORNE, O.CACTUS, O.SAPINEIGE, O.PALMIER, O.TRESOR, O.ARBREMORT, O.PILIER, O.MONUMENT, O.COFFRE, O.FISSURE, O.LEVIER, O.TABLETTE]);
   V.BOISES = new Set([O.ARBRE, O.SAPIN, O.SAPINEIGE, O.PALMIER, O.ARBREMORT]);
   V.MINERAIS = new Set([O.FILON, O.CHARBON, O.OR, O.DIAMANT]);
   V.RECOLTE = { 1: ['bois', 'bucheron', 4], 2: ['bois', 'bucheron', 5], 3: ['pierre', 'mineur', 4], 4: ['minerai', 'mineur', 6], 5: ['vivres', 'cueilleur', 1], 6: ['herbe', 'cueilleur', 1], 16: ['charbon', 'mineur', 4], 17: ['or', 'mineur', 7, 2], 18: ['diamant', 'mineur', 10, 2], 22: ['vivres', 'cueilleur', 2], 23: ['bois', 'bucheron', 5], 24: ['bois', 'bucheron', 4], 26: ['bois', 'bucheron', 3] };
@@ -32,15 +32,17 @@
   // ---- Univers ----------------------------------------------------------
   // Une grille de cartes, chacune avec son sous-sol. La carte d'origine est au centre et garde ses numéros :
   // 0 la surface, 1 la crypte, 2 le sous-sol. Ailleurs, la surface est impaire et son sous-sol la suit.
+  // Les donjons ont des numéros à partir de 1001.
   const R = V.RAYON = 10, U = R * 2 + 1;
   V.NB_CARTES = U * U;
-  V.surf = m => m === 0 || m > 2 && m % 2 === 1;
-  V.sous = m => m > 0 && m % 2 === 0;
-  V.jumelle = m => m === 0 ? 2 : m === 2 ? 0 : m % 2 ? m + 1 : m - 1;
-  V.larg = m => m === 1 ? 46 : N;
+  V.interieur = m => m === 1 || m > 1000;
+  V.surf = m => m === 0 || m > 2 && m < 1000 && m % 2 === 1;
+  V.sous = m => m > 0 && m < 1000 && m % 2 === 0;
+  V.jumelle = m => m > 1000 ? V.DONJONS[m].m : m === 0 ? 2 : m === 2 ? 0 : m % 2 ? m + 1 : m - 1;
+  V.larg = m => V.interieur(m) ? 46 : N;
   V.carteDe = (rx, ry) => Math.abs(rx) > R || Math.abs(ry) > R ? -1 : rx || ry ? ((ry + R) * U + rx + R) * 2 + 3 : 0;
-  V.region = m => { if (m < 3) return [0, 0]; const n = (m - 3) >> 1; return [n % U - R, Math.floor(n / U) - R]; };
-  V.carteValable = m => Number.isInteger(m) && m >= 0 && m <= U * U * 2 + 2;
+  V.region = m => { if (m > 1000) m = V.DONJONS[m].m; if (m < 3) return [0, 0]; const n = (m - 3) >> 1; return [n % U - R, Math.floor(n / U) - R]; };
+  V.carteValable = m => Number.isInteger(m) && (m >= 0 && m <= U * U * 2 + 2 || !!V.DONJONS[m]);
   V.niveau = m => { const [x, y] = V.region(m); return Math.max(Math.abs(x), Math.abs(y)); };
   V.BIOMES = {
     royaume: { nom: 'Royaume', col: '#f0b429' }, plaine: { nom: 'Plaines', col: '#8dc763' }, foret: { nom: 'Forêt', col: '#3f8a4c' }, neige: { nom: 'Neige', col: '#e6eef6' },
@@ -56,6 +58,7 @@
   const NOMS = { plaine: ['Plaines', 'Prés', 'Landes'], foret: ['Forêt', 'Bois', 'Futaie'], neige: ['Neiges', 'Toundra', 'Glaces'], desert: ['Désert', 'Dunes', 'Sables'], marais: ['Marais', 'Tourbières', 'Brumes'], monts: ['Monts', 'Crêtes', 'Hauteurs'], iles: ['Îles', 'Archipel', 'Récifs'], volcan: ['Braises', 'Cendres', 'Terres de feu'] };
   const DEB = ['Mor', 'Val', 'Bel', 'Tor', 'Cor', 'Ner', 'Gal', 'Fan', 'Ros', 'Lun', 'Sar', 'Bran', 'Dor', 'Kel', 'Mir', 'Pel'], MIL = ['', 'a', 'e', 'i', 'o', 'an', 'en', 'our'], FIN = ['vent', 'mont', 'gard', 'lac', 'brume', 'val', 'dour', 'mir', 'rac', 'nac', 'ville', 'fer', 'sel', 'lune', 'roc', 'bois'];
   V.nomCarte = m => {
+    if (V.interieur(m)) return m === 1 ? 'Crypte de l’Aube' : V.DONJONS[m].nom;
     const [x, y] = V.region(m); if (!x && !y) return 'Royaume de Valombre'; const a = (l, n) => l[Math.floor(hash(x, y, n) * l.length)];
     return a(NOMS[V.biome(m)], 710) + ' de ' + a(DEB, 711) + a(MIL, 712) + a(FIN, 713);
   };
@@ -128,7 +131,7 @@
     disque(hx, hy, 3.6, (x, y) => { cases[y * N + x] = C.PLACE; obj[y * N + x] = 0; }); obj[hy * N + hx] = O.BORNE;
     for (const l of V.lieux(m)) disque(l.x, l.y, l.vue === 'stele' ? 4.6 : 1.6, (x, y, d) => { const k = y * N + x; if (cases[k] <= C.EAU || cases[k] === C.FALAISE || cases[k] === C.LAVE) cases[k] = base; if (l.vue === 'stele' && d < 2.2) cases[k] = C.PLACE; if (obj[k] !== O.MONUMENT && obj[k] !== O.LUEUR) obj[k] = 0; });
     for (const l of V.lieux(m)) obj[l.y * N + l.x] = l.vue === 'lueur' ? O.LUEUR : O.MONUMENT;
-    percerPortes(s, m); return s;
+    V.creuserSites(s, m, base, disque); percerPortes(s, m); return s;
   }
   function royaume(seed) {
     const s = surface(seed); s.entrees = entrees(s, seed, 0); creuserEntrees(s);
@@ -139,7 +142,7 @@
   // Terrain naturel, gardé en mémoire pour quelques cartes seulement
   const naturels = new Map(), chantiers = new Map();
   function* fabrique(seed, m) {
-    if (m === 1) return crypte(); if (m === 0) return royaume(seed); if (V.surf(m)) return yield* lointaine(seed, m);
+    if (m === 1) return crypte(); if (m > 1000) return V.planDonjon(m); if (m === 0) return royaume(seed); if (V.surf(m)) return yield* lointaine(seed, m);
     const h = V.jumelle(m), k = seed + ':' + h; let s = naturels.get(k); if (!s) { s = yield* fabrique(seed, h); ranger(k, s); } yield; return yield* souterrain(s, seed, m);
   }
   const ranger = (k, s) => { naturels.delete(k); naturels.set(k, s); if (naturels.size > 5) naturels.delete(naturels.keys().next().value); chantiers.delete(k); };
@@ -279,19 +282,19 @@
       this.md = m; this.kd = k; return k;
     }
     purger(garder) { for (const m of [...this.cartes.keys()]) if (!garder.has(m)) { this.cartes.delete(m); this.orig.t.delete(m); } this.md = -1; this.kd = null; }
-    c(m, x, y) { const k = this.carte(m); return x < 0 || y < 0 || x >= k.w || y >= k.h ? (m === 1 ? C.MUR : V.sous(m) ? C.ROC : m && V.biome(m) !== 'iles' ? C.FALAISE : C.MER) : k.cases[y * k.w + x]; }
+    c(m, x, y) { const k = this.carte(m); return x < 0 || y < 0 || x >= k.w || y >= k.h ? (V.interieur(m) ? C.MUR : V.sous(m) ? C.ROC : m && V.biome(m) !== 'iles' ? C.FALAISE : C.MER) : k.cases[y * k.w + x]; }
     cle(m, x, y) { return m * 1e6 + y * V.larg(m) + x; }
     o(m, x, y) { const k = this.carte(m); if (x < 0 || y < 0 || x >= k.w || y >= k.h) return 0; const j = y * k.w + x, o = k.obj[j]; return o && this.coupes.has(m * 1e6 + j) ? 0 : o; }
-    bloc(m, x, y) { return m === 1 ? 0 : this.blocs.get(m * 1e6 + y * N + x) || 0; }
+    bloc(m, x, y) { return V.interieur(m) ? 0 : this.blocs.get(m * 1e6 + y * N + x) || 0; }
     sol(cle, v) { const m = Math.floor(cle / 1e6), i = cle - m * 1e6, k = this.carte(m).cases; if (!this.orig.has(cle)) this.orig.set(cle, k[i]); k[i] = v; if (v === this.orig.get(cle)) this.sols.delete(cle); else this.sols.set(cle, v); }
-    passage(m, x, y) { return m !== 1 && (this.o(m, x, y) === O.TROU || this.bloc(m, x, y) === 9); }
+    passage(m, x, y) { return !V.interieur(m) && (this.o(m, x, y) === O.TROU || this.bloc(m, x, y) === 9); }
     // Les abords des portes et des bornes restent libres pour tout le monde
-    reserve(m, x, y) { if (!V.surf(m)) return false; for (const q of V.portes(m)) if (Math.hypot(x - q.x, y - q.y) < 8) return true; for (const l of V.lieux(m)) if (Math.hypot(x - l.x, y - l.y) < 3) return true; const [a, b] = V.borne(m); return m !== 0 && Math.hypot(x - a, y - b) < 6; }
+    reserve(m, x, y) { if (!V.surf(m)) return false; if (V.pleinSite(m, x, y)) return true; for (const q of V.portes(m)) if (Math.hypot(x - q.x, y - q.y) < 8) return true; for (const l of V.lieux(m)) if (Math.hypot(x - l.x, y - l.y) < 3) return true; const [a, b] = V.borne(m); return m !== 0 && Math.hypot(x - a, y - b) < 6; }
     creusable(m, x, y) { const c = this.c(m, x, y); return x > 3 && y > 3 && x < N - 4 && y < N - 4 && (V.sous(m) && c === C.ROC || V.surf(m) && c === C.FALAISE && !(m === 0 && x > 119 && x < 137 && y > 59 && y < 71) && !this.reserve(m, x, y)); }
     // Peut-on poser le bloc b ici ? 0 : casser ce qui a été posé. Renvoie null si oui, sinon la raison.
     refusBloc(b, m, x, y) {
       const cle = m * 1e6 + y * N + x, c = this.c(m, x, y), o = this.o(m, x, y);
-      if (m === 1) return 'Rien ne tient dans la crypte.'; if (x < 4 || y < 4 || x > N - 5 || y > N - 5) return 'C’est le bout du monde.';
+      if (V.interieur(m)) return 'Rien ne tient sur ces vieilles dalles.'; if (x < 4 || y < 4 || x > N - 5 || y > N - 5) return 'C’est le bout du monde.';
       if (!b) return this.blocs.has(cle) || this.sols.get(cle) === C.PONT || this.sols.get(cle) === C.ROUTE ? null : 'Rien à casser ici.';
       if (m === 0 && Math.hypot(x - V.CITE.x, y - V.CITE.y) < 19) return 'On ne bâtit pas dans la cité.';
       if (this.reserve(m, x, y)) return 'Ce passage doit rester libre.';
@@ -307,12 +310,13 @@
     oter(b) { this.bats.delete(b.id); this.casesBat(b, c => this.occ.delete(c)); }
     bat(m, x, y) { return !V.surf(m) || x < 0 || y < 0 || x >= N || y >= N ? null : this.bats.get(this.occ.get(m * 1e6 + y * N + x)) || null; }
     dur(m, x, y, drap, vol) {
-      const c = this.c(m, x, y); if ((vol ? casesVol : casesDures).has(c)) return true;
+      const c = this.c(m, x, y); if ((vol ? casesVol : casesDures).has(c) && !(c === C.EAU && drap && drap.palmes)) return true;
+      if (c === C.LAVE && !vol && !(drap && drap.manteau) && (V.interieur(m) || V.pleinSite(m, x, y))) return true;   // là, courir ne suffit pas
       if (!vol && (this.occ.has(m * 1e6 + y * N + x) || this.dursPnj.has(m * 1e6 + y * N + x))) return true;
-      if (m !== 1) { const b = V.BLOCS[this.blocs.get(m * 1e6 + y * N + x)]; if (b && (b.porte && !drap || b.dur && !(vol && b.bas))) return true; }
+      if (!V.interieur(m)) { const b = V.BLOCS[this.blocs.get(m * 1e6 + y * N + x)]; if (b && (b.porte && !drap || b.dur && !(vol && b.bas))) return true; }
       const o = this.o(m, x, y); if (!o) return false;
-      if (o === O.GRILLE) return !(drap && drap.oeil);
-      if (o === O.PORTE) return !(drap && drap.cle);
+      if (o === O.GRILLE) return !(drap && drap[m === 1 ? 'oeil' : 'g' + m]);
+      if (o === O.PORTE) return !(drap && drap[m === 1 ? 'cle' : 'k' + m]);
       return vol ? o !== O.HERBE && o !== O.POT && objDurs.has(o) : objDurs.has(o);
     }
     libre(m, px, py, drap, r = 5, vol) {

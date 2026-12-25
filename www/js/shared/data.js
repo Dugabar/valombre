@@ -1,7 +1,7 @@
 // Données du jeu, communes au serveur et au client. Tout l'équilibrage est ici.
 (function (V) {
-  V.VERSION = 3;        // protocole entre le jeu et le serveur
-  V.NOM_VERSION = '0.5';
+  V.VERSION = 4;        // protocole entre le jeu et le serveur
+  V.NOM_VERSION = '0.6';
   V.T = 16;            // taille d'une case en pixels
   V.VITESSE = 82;      // vitesse du joueur, pixels par seconde
   V.JOUR = 480;        // durée d'un cycle jour + nuit, en secondes
@@ -98,7 +98,7 @@
   V.IMPOTS = ['Aucun', 'Légers', 'Normaux', 'Lourds'];
   V.DEFIS = {
     mur: 'Poser un premier mur', sous: 'Descendre sous terre', torche: 'Éclairer les ténèbres', lit: 'Dormir dans son lit', vesse: 'Vaincre une vesse avant qu’elle n’explose', armure: 'Porter une armure', diamant: 'Trouver un diamant',
-    porte: 'Franchir une porte vers une autre carte', borne: 'Éveiller une borne de voyage', tresor: 'Ouvrir un trésor oublié', dix: 'Découvrir dix cartes', secret: 'Percer le secret d’une stèle',
+    porte: 'Franchir une porte vers une autre carte', borne: 'Éveiller une borne de voyage', tresor: 'Ouvrir un trésor oublié', dix: 'Découvrir dix cartes', secret: 'Percer le secret d’une stèle', chef: 'Vaincre un gardien de donjon', trois: 'Vaincre les trois gardiens', cache: 'Ouvrir une cache scellée',
   };
 
   // donne [ressource, quantité] contre reçoit [ressource, quantité]
@@ -119,7 +119,10 @@
     cerf: { pv: 3, v: 66, vue: 70, deg: 0, r: 7, or: 0, viande: 5, fuit: true },
     vesse: { pv: 4, v: 34, vue: 110, deg: 0, r: 7, or: 2, charbon: 2 },
     araignee: { pv: 4, v: 54, vue: 90, deg: 1, r: 7, or: 2 },
-    golem: { pv: 30, v: 26, vue: 130, deg: 3, r: 14, or: 40 },
+    golem: { pv: 30, v: 26, vue: 130, deg: 3, r: 14, or: 40, chef: true },
+    ronceroi: { pv: 28, v: 95, vue: 160, deg: 2, r: 13, or: 60, chef: true },
+    murene: { pv: 32, v: 84, vue: 160, deg: 2, r: 12, or: 80, chef: true, nage: true },
+    titan: { pv: 32, v: 30, vue: 160, deg: 3, r: 14, or: 100, chef: true },
   };
 
   V.QUETES = [
