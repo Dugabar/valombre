@@ -1,6 +1,6 @@
 // Vérifie les règles du monde sans réseau : node test.js
 const assert = require('assert'), path = require('path');
-for (const f of ['data', 'world', 'recits', 'donjons', 'sim']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
+for (const f of ['data', 'world', 'recits', 'donjons', 'sim', 'societe']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
 const { T, O, C, N } = V, m = new V.Monde(null, 42);
 const entrer = (cle, nom) => { const r = []; const p = m.joindre(cle, { nom, look: 1 }, x => r.push(x)); p.recu = r; return p; };
 const tics = n => { for (let i = 0; i < n; i++) m.tic(1 / 15); }, aller = (p, c, x, y) => { p.m = c; p.x = x; p.y = y; p.peche = null; };
@@ -151,5 +151,46 @@ const m4 = new V.Monde(JSON.parse(JSON.stringify(m.serialiser()))), g4 = m4.join
   const orP = p.res.or, orQ = q.res.or; m.frapper(o, 1, 1, 0, q); m.frapper(o, 999, 1, 0, p); assert(p.res.or > orP && q.res.or > orQ, 'butin pour chacun');
   for (const [b, f] of Object.entries(V.FAUNE)) for (const k of [...f.jour, ...f.nuit]) assert(V.MONSTRES[k], b + ' ' + k);
   for (const k of Object.keys(V.MONSTRES)) if (!V.MONSTRES[k].chef) { mettre(); q.pv = q.pvMax; m.mobs.clear(); o = m.naitre(k, M, X - 40, Y); o.agresse = p.id; const vus = new Set(); let mal = 0; for (let i = 0; i < 15 * 14; i++) { p.pv = p.pvMax; q.x = X + 900; if (!m.mobs.has(o.id)) break; m.tic(1 / 15); if (p.m !== M) break; mal += p.pvMax - p.pv; vus.add(o.st); assert(Number.isFinite(o.x + o.y), k); } if (!['cerf', 'pillard'].includes(k)) assert(mal > 0 || !m.mobs.has(o.id), k + ' inoffensif ' + [...vus]); }
-  assert.equal(p.honneur, 0); m.quitter(p); m.quitter(q); }
+  assert(p.honneur > 0); m.quitter(p); m.quitter(q); }
 console.log('Toutes les règles passent.');
+
+// ---- Vivre ensemble : factions, honneur, guildes, équipes ----
+{
+  const m = new V.Monde(null, 42), J = (c, n) => { const r = [], p = m.joindre(c, { nom: n, look: 1 }, x => r.push(x)); p.recu = r; p.inv = 1e9; return p; }, dit = p => (p.recu.filter(x => x.k === 'info').at(-1) || {}).txt, tic = n => { for (let i = 0; i < n; i++) m.tic(1 / 15); };
+  const [a, b, c, d, e, f] = ['Ana', 'Bob', 'Cid', 'Dov', 'Eva', 'Fay'].map((n, i) => J('secret-' + i, n)), va = (p, id) => { const n = V.PNJ.find(q => q.id === id); p.m = n.m; p.x = n.x * T; p.y = (n.y + 1) * T; };
+  assert.deepEqual([0, 39, 40, 120, 2499, 2500].map(V.titreHonneur), ['Errant', 'Errant', 'Habitant', 'Écuyer', 'Duc', 'Prince']);
+  // factions : le choix se fait devant l'émissaire, et tient sept jours
+  m.message(a, { k: 'repondre', r: 'fac_ambre', n: 0 }); assert.equal(a.faction, '', 'trop loin'); va(a, 'em_ambre'); m.message(a, { k: 'parler', id: 'em_ambre' }); assert.equal(a.recu.at(-1).rep, 'fac_ambre'); m.message(a, { k: 'repondre', r: 'fac_ambre', n: 0 }); assert.equal(a.faction, 'ambre'); assert.equal(a.honneur, 10);
+  va(a, 'em_givrefer'); m.message(a, { k: 'repondre', r: 'fac_givrefer', n: 0 }); assert.equal(a.faction, 'ambre', 'serment récent'); a.facT -= 8 * 864e5; m.message(a, { k: 'repondre', r: 'fac_givrefer', n: 0 }); assert.equal(a.faction, 'givrefer'); assert.equal(a.honneur, 10, 'honneur donné une seule fois'); a.faction = 'ambre';
+  m.message(a, { k: 'repondre', r: 'fac___proto__', n: 0 }); assert.equal(a.faction, 'ambre');
+  // village, demandes, grades
+  const S = m.esp; let site; for (let y = 100; y < 225 && !site; y++) for (let x = 60; x < 215 && !site; x++) if (Math.hypot(x - 127, y - 146) > 33) { let ok = !S.refus(0, 'foyer', x, y) && !S.refus(0, 'maison', x + 4, y) && !S.refus(0, 'maison', x, y + 4) && S.libre(0, (x + 1.5) * T, (y + 3.6) * T); if (ok) site = [x, y]; }
+  const [x, y] = site, la = p => { p.m = 0; p.x = (x + 1.5) * T; p.y = (y + 3.6) * T; }; [a, b, c, d, e, f].forEach(la); a.res.bois = a.res.pierre = 200; m.message(a, { k: 'fonder', x, y, nom: 'Test' }); const v = m.vil(a); assert(v, dit(a)); assert.equal(m.gradeDe(v, a.cle), 4);
+  m.message(b, { k: 'rejoindre', id: v.id }); assert.equal(b.village, 0); assert.equal(v.dem.length, 1); m.message(c, { k: 'admettre', nom: 'Bob', oui: 1 }); assert.equal(b.village, 0, 'un étranger n’admet personne'); m.message(a, { k: 'admettre', nom: 'Bob', oui: 1 }); assert.equal(b.village, v.id); assert.equal(m.gradeDe(v, b.cle), 0);
+  Object.assign(v.stock, { bois: 140, diamant: 50, vivres: 100 }); b.res.bois = 0; b.res.vivres = 0;
+  for (const q of [{ k: 'retirer', r: 'bois' }, { k: 'impot', n: 3 }, { k: 'ouvrir' }, { k: 'accueillir' }, { k: 'grade', nom: 'Ana', d: -1 }, { k: 'exclure', nom: 'Ana' }, { k: 'ceder', nom: 'Bob' }, { k: 'guilde', nom: 'Pirates', c: 0, s: 0 }, { k: 'faire', r: 'repas' }, { k: 'batir', t: 'maison', x: x + 4, y }]) m.message(b, q);
+  assert.equal(v.stock.bois, 140); assert.equal(v.stock.vivres, 100, 'une Recrue ne puise pas au coffre'); assert.equal(v.impot, 1); assert(!v.ouvert && !v.guilde); assert.equal(m.gradeDe(v, a.cle), 4); b.inv = a.inv = 1e9;
+  m.message(a, { k: 'grade', nom: 'Bob', d: 1 }); assert.equal(m.gradeDe(v, b.cle), 1); for (let i = 0; i < 9; i++) { m.message(b, { k: 'retirer', r: 'bois' }); m.message(b, { k: 'retirer', r: 'diamant' }); } assert.equal(b.res.bois, 40, 'part du jour'); assert.equal(b.res.diamant, 4); assert.equal(m.avoir(b, 'bois'), 40); assert(m.avoir(b, 'bois', true) > 100);
+  const l = v.jrn.find(q => q.nom === 'Bob' && q.a === 'pris'); assert.deepEqual(l.r, { bois: 40, diamant: 4 }); m.message(b, { k: 'batir', t: 'maison', x: x + 4, y }); assert.equal(m.compter(v, 'maison'), 1, dit(b)); assert.equal(b.honneur >= 4, true);
+  // guilde : Écuyer, faction, nom libre
+  m.message(a, { k: 'guilde', nom: 'Les Lucioles', c: 1, s: 2 }); assert(!v.guilde, 'pas encore Écuyer'); a.honneur = 130; m.message(a, { k: 'guilde', nom: 'Les Lucioles', c: 1, s: 2 }); assert(!v.guilde, 'Bob n’a pas de faction'); b.faction = 'ambre'; m.message(a, { k: 'guilde', nom: 'Les Lucioles', c: 1, s: 2 }); assert.equal(v.guilde.nom, 'Les Lucioles'); assert.equal(v.guilde.fac, 'ambre');
+  // invitations : Vétéran au moins, même faction
+  m.message(b, { k: 'inviterVil', id: c.id }); assert.equal(c.invits.length, 0); m.message(a, { k: 'grade', nom: 'Bob', d: 1 }); m.message(b, { k: 'inviterVil', id: c.id }); assert.equal(c.invits.length, 1); m.message(c, { k: 'reponse', t: 'vil', de: b.id, oui: 1 }); assert.equal(c.village, v.id); assert.equal(c.faction, 'ambre');
+  tic(40); d.faction = 'givrefer'; m.message(b, { k: 'inviterVil', id: d.id }); assert.equal(d.invits.length, 0, 'autre faction'); m.message(d, { k: 'reponse', t: 'vil', de: b.id, oui: 1 }); assert.equal(d.village, 0);
+  m.message(a, { k: 'grade', nom: 'Bob', d: 1 }); m.message(a, { k: 'grade', nom: 'Bob', d: 1 }); assert.equal(m.gradeDe(v, b.cle), 3, 'un seul Capitaine'); m.message(b, { k: 'grade', nom: 'Cid', d: 1 }); assert.equal(m.gradeDe(v, c.cle), 1);
+  // Capitaine absent quatorze jours, puis exclusion d'un absent
+  m.quitter(a); m.veillerCapitaines(); assert.equal(m.gradeDe(v, a.cle), 4); m.fiches.get(a.cle).vu -= 15 * 864e5; m.veillerCapitaines(); assert.equal(m.gradeDe(v, b.cle), 4); assert.equal(m.gradeDe(v, a.cle), 3); m.message(b, { k: 'exclure', nom: 'Ana' }); assert.equal(v.membres.length, 2);
+  const m2 = new V.Monde(JSON.parse(JSON.stringify(m.serialiser()))), a2 = m2.joindre('secret-0', {}, () => {}), v2 = m2.villages.get(v.id); assert.equal(a2.village, 0); assert.equal(a2.honneur, 130, 'honneur gardé, jamais compté deux fois'); assert.equal(v2.guilde.nom, 'Les Lucioles'); assert.equal(m2.gradeDe(v2, b.cle), 4);
+  // équipes
+  for (const p of [b, c, d, e, f]) la(p); for (const q of [c, d, e, f]) { tic(35); m.message(b, { k: 'inviter', id: q.id }); m.message(q, { k: 'reponse', t: 'eq', de: b.id, oui: 1 }); } const eq = m.equipeDe(b); assert.equal(eq.m.length, 5); const g = J('secret-9', 'Gil'); tic(35); m.message(b, { k: 'inviter', id: g.id }); assert.equal(g.invits.length, 0, 'cinq au plus'); tic(10);
+  assert.equal(c.recu.filter(x => x.k === 'eq').at(-1).l.length, 4); m.message(c, { k: 'chat', txt: 'entre nous', c: 'eq' }); assert(b.recu.some(x => x.txt === 'entre nous')); assert(!g.recu.some(x => x.txt === 'entre nous')); tic(12); m.message(c, { k: 'chat', txt: 'guilde', c: 'vil' }); assert(!d.recu.some(x => x.txt === 'guilde')); assert(b.recu.some(x => x.txt === 'guilde'));
+  // à terre, puis relevé par un équipier
+  m.mobs.clear(); d.inv = 0; d.pv = 1; d.eq.bouclier = 0; m.blesser(d, 5, 1, 0); assert(d.terre && d.pv === 0); const ou = [d.x, d.y]; m.message(d, { k: 'mv', x: d.x + 3, y: d.y, m: 0, d: 0 }); assert.deepEqual([d.x, d.y], ou, 'ne bouge plus'); for (let i = 0; i < 4; i++) { m.mobs.clear(); m.message(c, { k: 'relever', id: d.id }); tic(8); } assert(!d.terre && d.pv > 0, 'relevé');
+  d.inv = 0; d.pv = 1; m.blesser(d, 5, 1, 0); assert(d.terre); for (let i = 0; i < 26; i++) { m.mobs.clear(); tic(15); } assert(!d.terre && d.pv > 0, 'revient au Foyer'); g.inv = 0; g.pv = 1; m.blesser(g, 5, 1, 0); assert(!g.terre && g.pv === g.pvMax, 'seul, on tombe tout de suite');
+  // rejoindre depuis une borne, revenir après une coupure, partir
+  const [bx, by] = V.borne(0), M1 = V.carteDe(3, 2); d.m = M1; m.message(e, { k: 'rejoindreEq', id: d.id }); assert.equal(e.m, 0, 'loin de la borne'); e.x = (bx + .5) * T; e.y = (by + 1.5) * T; m.message(e, { k: 'rejoindreEq', id: d.id }); assert.equal(e.m, M1); m.quitter(f); const f2 = J('secret-5', 'Fay'); assert.equal(f2.equipe, eq.id, 'retrouve son équipe'); m.quitter(f2); for (let i = 0; i < 310; i++) { m.mobs.clear(); m.t += 1; m.ticSociete(1); } assert.equal(eq.m.length, 4);
+  m.message(b, { k: 'quitterEq' }); assert.notEqual(eq.chef, b.cle); for (const q of [c, d]) m.message(q, { k: 'quitterEq' }); assert.equal(m.equipes.size, 0); assert(!e.equipe);
+  for (const p of [b, c, d, e, g]) assert(!JSON.stringify(p.recu).includes('secret-'), 'aucune clé secrète');
+  for (const k of ['inviter', 'reponse', 'grade', 'exclure', 'retirer', 'guilde', 'admettre', 'relever', 'rejoindreEq', 'chat', 'ceder', 'inviterVil', 'repondre']) for (const w of [{}, { id: '__proto__', nom: 'constructor', r: 'toString' }, { nom: {}, id: {}, r: [], c: 1e9, s: -1 }]) m.message(b, { k, ...w });
+  console.log('Factions, honneur, guildes et équipes : tout passe.');
+}

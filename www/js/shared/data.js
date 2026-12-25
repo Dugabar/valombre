@@ -1,7 +1,7 @@
 // Données du jeu, communes au serveur et au client. Tout l'équilibrage est ici.
 (function (V) {
-  V.VERSION = 4;        // protocole entre le jeu et le serveur
-  V.NOM_VERSION = '0.7';
+  V.VERSION = 5;        // protocole entre le jeu et le serveur
+  V.NOM_VERSION = '0.8';
   V.T = 16;            // taille d'une case en pixels
   V.VITESSE = 82;      // vitesse du joueur, pixels par seconde
   V.JOUR = 480;        // durée d'un cycle jour + nuit, en secondes

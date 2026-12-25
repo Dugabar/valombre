@@ -240,6 +240,13 @@
     coeurDemi: P => { I.coeurVide(P); P('#e2384a', 2, 3, 4, 5); P('#e2384a', 3, 4, 4, 5); P('#e2384a', 4, 9, 3, 1); P('#e2384a', 5, 10, 2, 1); P('#e2384a', 6, 11, 1, 1); P('#ff9aa0', 3, 4, 2, 2); },
     coeurVide: P => { const c = '#4b3b46'; P(c, 2, 3, 4, 5); P(c, 8, 3, 4, 5); P(c, 3, 4, 8, 5); P(c, 4, 9, 6, 1); P(c, 5, 10, 4, 1); P(c, 6, 11, 2, 1); },
   };
+  // Bannières : tissu à la couleur choisie, galon de la faction, signe au centre
+  const SIGNES = ['.#.#.|#####|.###.|#####|.#.#.', '.###.|#####|#####|..#..|..#..', '#.#.#|#.#.#|#####|#####|.....', '#.#.#|#####|.###.|.###.|.###.', '..#..|.###.|#####|.###.|.#.#.', '..#..|.###.|#####|#####|.###.'], bans = new Map();
+  V.banniere = (c, s, f) => {
+    const k = c + ':' + s + ':' + f; let q = bans.get(k); if (q) return q; bans.set(k, q = V.toile(17, 28)); const x = q.getContext('2d'), P = (col, a, b, l, h) => { x.fillStyle = col; x.fillRect(a, b, l, h); }, fac = V.FACTIONS[f] ? V.FACTIONS[f].col : '#e8dcc0', col = c < 0 ? fac : V.BANNIERES.couleurs[c];
+    P('#1c2430', 0, 0, 4, 28); P('#8a5a35', 1, 1, 2, 26); P('#1c2430', 3, 1, 14, 18); P(col, 4, 2, 12, 16); P(fac, 4, 2, 12, 2); P(fac, 4, 16, 12, 2); P('#fff3', 4, 4, 2, 12); P('#1c2430', 3, 18, 14, 1); x.clearRect(8, 16, 4, 3); P('#1c2430', 8, 15, 4, 1);
+    if (s >= 0) SIGNES[s].split('|').forEach((l, j) => [...l].forEach((z, i) => { if (z === '#') P('#fff', 7 + i, 7 + j, 1, 1); })); return q;
+  };
   V.icones = {}; V.url = {};
   for (const k in I) { V.icones[k] = dessin(14, 14, I[k]); V.url[k] = V.icones[k].toDataURL(); }
 

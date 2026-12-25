@@ -35,6 +35,9 @@ h1{font-size:clamp(58px,19vw,120px);line-height:.95;color:#fff;text-shadow:0 .05
 #coeurs{display:flex;flex-wrap:wrap}#coeurs.mal{animation:sec .1s 3}@keyframes sec{50%{transform:translateX(5px)}}
 #ressources{display:flex;flex-wrap:wrap;gap:3px 9px;font:800 16px Alegreya,sans-serif}#ressources span{display:flex;align-items:center;gap:2px;text-shadow:0 0 3px #1c2430,0 1px 2px #1c2430,0 0 5px #1c2430}
 #quete{max-width:340px;padding:4px 9px;background:#1c2430c8;border-radius:3px;font-size:15px;line-height:1.25}#quete.neuf{animation:neuf 1.6s}@keyframes neuf{0%,60%{background:var(--tuile)}}
+#equipe{display:grid;gap:3px}#equipe p{margin:0;display:flex;align-items:center;gap:7px;font-size:14px;text-shadow:0 0 3px #1c2430,0 1px 2px #1c2430,0 0 5px #1c2430}#equipe b{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#a5f0a0}#equipe .bas b,#equipe .bas span{color:#ff9a8a}.vie{display:block;width:64px;height:9px;background:#1c2430;padding:2px}.vie u{display:block;height:100%;background:#e2384a}li .vie{width:100%;margin-top:4px}
+#hud:has(#equipe p) #journal{top:240px}#hud:has(#barre:not([hidden])) #equipe{display:none}.c-eq{color:#a5f0a0}.c-vil{color:#ffe08a}.c-fac{color:#d9c2ff}
+#invit,#terre{position:absolute;left:12px;right:12px;top:34%;margin:auto;max-width:380px;padding:12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:9px;background:var(--ardoise);box-shadow:0 0 0 3px var(--nuit);text-align:center}#invit p,#terre p,#terre b,#terre button{grid-column:1/3;margin:0}#terre{background:#5a2a2ee8}#terre b{font-size:22px}.ban{image-rendering:pixelated}.pastille{width:44px;padding:0}.pastille[aria-pressed=true]{outline:3px solid #fff}.reserve button{min-height:44px;padding:4px 10px;display:flex;align-items:center;gap:4px}
 #mini{position:absolute;right:10px;top:10px;width:92px;height:92px;box-shadow:0 0 0 3px var(--nuit);image-rendering:pixelated}
 #cote{position:absolute;right:10px;top:112px;display:flex;flex-wrap:wrap;gap:6px;width:92px;justify-content:space-between}#cote button{width:43px;padding:0;background:var(--ardoise)}
 #hud:has(#barre:not([hidden])) #journal{display:none}
@@ -51,7 +54,7 @@ h1{font-size:clamp(58px,19vw,120px);line-height:.95;color:#fff;text-shadow:0 .05
 #fondu{position:fixed;inset:0;background:var(--nuit);opacity:0;pointer-events:none}#fondu.va{animation:fondu .6s}@keyframes fondu{0%,25%{opacity:1}}
 
 #dialogue{position:fixed;left:10px;right:10px;bottom:16px;margin:auto;max-width:560px;min-height:142px;padding:14px 16px;background:var(--ardoise);box-shadow:0 0 0 3px var(--nuit),0 0 0 6px #fff,0 0 0 9px var(--nuit);font-size:18px;cursor:pointer}#dlgNom{color:var(--or);font-size:20px}#dlgTxt{margin:4px 0 0}#dlgSuite{position:absolute;right:14px;bottom:6px;color:var(--or)}
-#dlgChoix{display:grid;gap:8px;margin-top:12px}#dlgChoix[hidden]{display:none}#dlgChoix button{min-height:46px}#saisie{position:fixed;left:10px;right:10px;top:30%;margin:auto;max-width:480px;display:grid;grid-template-columns:1fr auto;gap:8px}
+#dlgChoix{display:grid;gap:8px;margin-top:12px}#dlgChoix[hidden]{display:none}#dlgChoix button{min-height:46px}#saisie{position:fixed;left:10px;right:10px;top:30%;margin:auto;max-width:480px;display:grid;grid-template-columns:auto 1fr auto;gap:8px}#msg{grid-column:2}
 #panneau{position:fixed;inset:0;background:#1c243099;display:flex;align-items:flex-end;justify-content:center}
 #feuille{width:min(560px,100%);height:min(82%,760px);display:grid;grid-template-rows:auto auto 1fr;background:var(--ardoise);box-shadow:0 0 0 3px var(--nuit)}
 #feuille header{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 4px 16px;background:var(--tuile)}h2{font-size:26px}#fermer{background:none;box-shadow:none;font-size:26px;width:48px}
@@ -60,7 +63,7 @@ h1{font-size:clamp(58px,19vw,120px);line-height:.95;color:#fff;text-shadow:0 .05
 #contenu li{display:flex;align-items:center;gap:11px;padding:8px 10px;background:#1c243066}#contenu li>div{flex:1}small{display:block;font-size:15px;line-height:1.25;color:#cfdeec}em{font-style:normal;color:#a6dc8a;font-size:15px;max-width:92px;text-align:right}
 .vig{width:auto;object-fit:contain}.cout{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:3px;font:800 15px Alegreya,sans-serif;color:#fff}.cout span{display:flex;align-items:center;gap:3px}.manque{color:#ffa79a}
 .equip{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}.note{margin:0 0 8px;color:#cfdeec;font-size:16px}.tete{display:flex;gap:14px;align-items:center;margin-bottom:12px}.tete b{font-size:20px}
-.age{padding:12px;background:#7a4a1c;display:grid;gap:6px;box-shadow:inset 0 0 0 2px var(--or)}.age b{font-size:19px}.pm{display:flex;align-items:center;gap:9px}.pm button{width:44px;padding:0;font-size:22px}
+.age{padding:12px;background:#7a4a1c;display:grid;gap:6px;box-shadow:inset 0 0 0 2px var(--or)}.age b{font-size:19px}.pm{display:flex;align-items:center;gap:9px}.deux{display:flex;gap:7px}.deux button{padding:6px 10px}.pm button{width:44px;padding:0;font-size:22px}
 .rang{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}.reserve{display:flex;flex-wrap:wrap;gap:5px 14px;margin:0;font:800 17px Alegreya,sans-serif}
 #contenu .met li{display:grid;grid-template-columns:1fr auto 42px;gap:0 8px}.met i{grid-column:1/3;height:8px;background:linear-gradient(#7dbb57 0 0) 0/var(--p) 100% no-repeat #1c2430}.met span{grid-area:1/3/3/4;text-align:right;font:800 16px Alegreya,sans-serif}
 #grande,#atlas{touch-action:pan-y;width:100%;aspect-ratio:1;margin-bottom:8px}#fNom{display:grid;gap:10px}
@@ -84,10 +87,12 @@ h1{font-size:clamp(58px,19vw,120px);line-height:.95;color:#fff;text-shadow:0 .05
 </main>
 <div id="hud" hidden>
   <div id="zone"></div><div id="manche" hidden><i></i></div>
-  <div id="haut"><div id="coeurs"></div><div id="ressources"></div><div id="quete"></div></div>
+  <div id="haut"><div id="coeurs"></div><div id="ressources"></div><div id="quete"></div><div id="equipe"></div></div>
   <canvas id="mini" width="160" height="160"></canvas>
   <div id="cote"><button type="button" id="bChat" aria-label="Parler"></button><button type="button" id="bMenu" aria-label="Menu"></button><button type="button" id="bBloc" aria-label="Blocs" aria-pressed="false"></button></div>
   <div id="journal"></div><div id="pose" hidden></div><div id="barre" hidden></div><div id="infos" role="status"></div>
+  <div id="invit" hidden><p id="invitTxt"></p><button type="button" id="invitOui">Accepter</button><button type="button" id="invitNon" class="gris">Refuser</button></div>
+  <div id="terre" hidden><b>Tu es à terre</b><p id="terreT"></p><button type="button" id="abandon" class="gris">Revenir en lieu sûr</button></div>
   <button type="button" class="rond" id="bC" aria-label="Changer d’objet">⟳</button>
   <button type="button" class="rond" id="bB" aria-label="Utiliser l’objet"><img id="icB" width="38" height="38" alt=""><span id="nB"></span></button>
   <button type="button" class="rond" id="bW" aria-label="Changer d’arme" hidden><img id="icW" width="30" height="30" alt=""></button>
@@ -97,7 +102,7 @@ h1{font-size:clamp(58px,19vw,120px);line-height:.95;color:#fff;text-shadow:0 .05
 </div>
 <div id="fondu"></div>
 <div id="panneau" hidden><section id="feuille"><header><h2 id="titreP"></h2><button type="button" id="fermer" aria-label="Fermer">×</button></header><nav id="onglets"></nav><div id="contenu"></div></section></div>
-<form id="saisie" hidden><input id="msg" maxlength="120" placeholder="Dire quelque chose" aria-label="Message" autocomplete="off"><button>Dire</button></form>
+<form id="saisie" hidden><button type="button" id="canal" class="gris" hidden></button><input id="msg" maxlength="120" placeholder="Dire quelque chose" aria-label="Message" autocomplete="off"><button>Dire</button></form>
 <div id="dialogue" hidden><p id="dlgNom"></p><p id="dlgTxt"></p><div id="dlgChoix" hidden></div><span id="dlgSuite">▼</span></div>
 <script src="js/config.js"></script>
 <script src="js/shared/data.js"></script>
@@ -105,6 +110,7 @@ h1{font-size:clamp(58px,19vw,120px);line-height:.95;color:#fff;text-shadow:0 .05
 <script src="js/shared/recits.js"></script>
 <script src="js/shared/donjons.js"></script>
 <script src="js/shared/sim.js"></script>
+<script src="js/shared/societe.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/net.js"></script>

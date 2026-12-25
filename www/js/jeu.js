@@ -4,6 +4,7 @@
   const cv = $('jeu'), g = cv.getContext('2d'), sur = $('dessus'), h = sur.getContext('2d');
   let L = 0, H = 0, zoom = 4, dpr = 1;
   const J = V.J = { net: null, esp: null, t: 60, id: 0, moi: null, vil: null, villages: new Map(), moiPos: { m: 0, x: 0, y: 0 }, dir: 1, angle: Math.PI / 2, marche: 0, ents: new Map(), qui: new Map(), pose: null, objet: 'arc', peche: null, titre: true, bulles: new Map(), brume: new Uint8Array(64 * 64), brumeM: -1, atlas: { vus: [0], bornes: [0], tres: [], hist: {}, cpt: {}, trouv: [], dons: [], secr: [] }, suivi: null, bloc: 0, horsBloc: null };
+  Object.assign(J, { eq: [], chefEq: 0, invits: [], enLigne: [], canal: '', muets: new Set((V.lire('valombre-muets') || '').split('\n').filter(Boolean)) });
   V.effets = V.lire('valombre-effets') !== 'reduits';
   J.arme = V.lire('valombre-arme') || 'epee';
   V.armes = () => Object.keys(V.ARMES).filter(a => J.moi && J.moi.eq[a]);
@@ -46,18 +47,22 @@
     switch (m.k) {
       case 'init': {
         J.brumeM = -1; changerCarte(m.seed, m.carte); J.atlas = m.atlas; J.suivi = V.lire('valombre-suivi') || null; J.bloc = 0;
-        J.id = m.id; J.t = m.t; J.villages = new Map(m.villages.map(v => [v.id, v])); [J.moiPos.m, J.moiPos.x, J.moiPos.y] = m.pos; J.ents.clear(); J.qui.clear(); J.titre = false; J.peche = null; J.pose = null;
+        J.id = m.id; J.t = m.t; J.villages = new Map(m.villages.map(v => [v.id, v])); [J.moiPos.m, J.moiPos.x, J.moiPos.y] = m.pos; J.ents.clear(); J.qui.clear(); J.titre = false; J.peche = null; J.pose = null; J.eq = []; J.invits = []; J.canal = '';
         V.ui.entrer(); break;
       }
       case 'carte': { const av = V.region(J.moiPos.m), m0 = J.moiPos.m; changerCarte(J.esp.seed, m); J.moiPos.m = m.m; J.pose = null; J.marche = 0; V.ui.fondu(); const ap = V.region(m.m); if (V.surf(m.m) && V.surf(m0) && (av[0] !== ap[0] || av[1] !== ap[1])) V.ui.arrivee(m.m); if (m.m > 1000 && m0 !== m.m) V.ui.annoncer(V.DONJONS[m.m].nom, 'Donjon'); V.ui.maj(); break; }
       case 'atlas': J.atlas = m; if (m.suivi !== undefined) V.suivre(m.suivi); V.ui.maj(); break;
-      case 'fini': V.son('age'); poussiere(J.moiPos.x, J.moiPos.y - 10, '#ffe08a', 24); if (m.r) V.ui.annoncer('Éclat de l’Aube', V.RECITS[m.r].nom); if (m.n) V.ui.annoncer(m.n, 'Gardien vaincu'); break;
+      case 'fini': V.son('age'); poussiere(J.moiPos.x, J.moiPos.y - 10, '#ffe08a', 24); if (m.r) V.ui.annoncer('Éclat de l’Aube', V.RECITS[m.r].nom); if (m.n) V.ui.annoncer(m.n, m.d || 'Gardien vaincu'); break;
       case 's': {
-        J.t = m.t; if (m.qui) for (const [id, nom, look, epee] of m.qui) J.qui.set(id, { nom, look, epee }); const vus = new Set();
+        J.t = m.t; if (m.qui) for (const [id, nom, look, epee, titre, fac, grp] of m.qui) J.qui.set(id, { nom, look, epee, titre, fac, grp }); const vus = new Set();
         for (const [id, k, x, y, d, st, pv] of m.e) { vus.add(id); let e = J.ents.get(id); if (!e) J.ents.set(id, e = { id, x, y, vu: horloge }); if (Math.abs(x - e.x) + Math.abs(y - e.y) > 80) { e.x = x; e.y = y; } Object.assign(e, { k, cx: x, cy: y, d, st, pv }); }
         for (const id of J.ents.keys()) if (!vus.has(id)) J.ents.delete(id); if (m.fx) m.fx.forEach(effet); break;
       }
       case 'moi': { const a = J.moi; J.moi = m; if (a && m.pv < a.pv) V.ui.secouer(); V.ui.maj(); break; }
+      case 'eq': { const a = J.eq.length; J.eq = m.l.map(([id, nom, look, pv, pvMax, m, x, y, terre, chef]) => ({ id, nom, look, pv, pvMax, m, x, y, terre, chef })); J.chefEq = m.chef || 0; if (!J.eq.length && J.canal === 'eq') J.canal = ''; V.ui.equipe(a !== J.eq.length); break; }
+      case 'invite': if (!J.muets.has(m.nom)) { V.son('quete'); J.invits.push({ ...m, fin: horloge + 58 }); V.ui.invitations(); } break;
+      case 'liste': J.enLigne = m.l.map(([id, nom, look, , titre, fac, grp, eq, vil]) => ({ id, nom, look, titre, fac, grp, eq, vil })); V.ui.maj(); break;
+      case 'titre': V.son('age'); V.ui.annoncer(V.TITRES[m.t][0], 'Nouveau titre'); poussiere(J.moiPos.x, J.moiPos.y - 10, '#ffe08a', 24); break;
       case 'monvil': J.vil = m.v; V.ui.maj(); break;
       case 'vil': J.villages.set(m.v.id, m.v); V.ui.maj(); break;
       case 'vil-': J.villages.delete(m.id); V.ui.maj(); break;
@@ -80,7 +85,7 @@
       case 'quete': V.son('quete'); V.ui.nouvelleQuete(); break;
       case 'age': V.son('age'); V.ui.age(m.a); break;
       case 'peche': J.peche = m.e ? { ...J.peche, e: m.e, x: m.x ?? J.peche?.x, y: m.y ?? J.peche?.y } : null; if (m.e === 1) V.son('plouf'); if (m.e === 2) V.son('mord'); if (m.txt) V.ui.info(m.txt); break;
-      case 'chat': if (m.id) J.bulles.set(m.id, { txt: m.txt, t: horloge }); V.ui.chat(m); break;
+      case 'chat': if (m.nom && J.muets.has(m.nom)) break; if (m.id) J.bulles.set(m.id, { txt: m.txt, t: horloge }); V.ui.chat(m); break;
     }
   };
   const posCle = c => { const m = Math.floor(c / 1e6), i = c - m * 1e6, w = V.larg(m); return [(i % w + .5) * T, (Math.floor(i / w) + .5) * T]; };
@@ -131,6 +136,7 @@
     const p = J.moiPos, e = J.esp; const arme = armeMain(), portee = V.ARMES[arme].portee; let c = null, d = portee;
     for (const o of J.ents.values()) if (hostile(o) && o.st !== 5 && !(V.MONSTRES[o.k].cache && !o.st)) { const q = Math.hypot(o.x - p.x, o.y - p.y) - V.MONSTRES[o.k].r; if (q < d) { d = q; c = o; } }
     if (c && (!V.MONSTRES[c.k].fuit || d < 22)) return { t: arme === 'arc' && !J.moi.obj.fleche && d > 34 ? 'rien' : arme === 'arc' && !J.moi.obj.fleche ? 'epee' : arme, ic: arme, a: Math.atan2(c.y - p.y, c.x - p.x) };
+    for (const o of J.eq) if (o.terre && o.m === p.m && Math.hypot(o.x - p.x, o.y - p.y) < 34) return { t: 'relever', ic: 'coeur', id: o.id };
     if (J.peche) return { t: 'use', ic: 'canne', x: Math.floor(J.peche.x / T), y: Math.floor(J.peche.y / T) };
     for (const n of V.PNJ) if (n.m === p.m && Math.hypot(n.x * T - p.x, n.y * T - p.y) < 28) return { t: 'pnj', ic: 'parler', id: n.id };
     const fx = Math.cos(J.angle), fy = Math.sin(J.angle), tx = Math.floor(p.x / T), ty = Math.floor((p.y - 1) / T); let best = 1e9;
@@ -169,6 +175,7 @@
     else if (c.t === 'baton') { cdA = .66; swings.set(J.id, { a: J.angle, t: 0, arme: 'baton' }); V.son('boule'); J.net.envoyer({ k: 'sort', a: J.angle }); }
     else if (c.t === 'lanterne') { cdA = .74; swings.set(J.id, { a: J.angle, t: 0, arme: 'lanterne' }); J.net.envoyer({ k: 'lueur' }); }
     else if (c.t === 'use') { if (c.ic !== 'canne') swings.set(J.id, { a: J.angle, t: 0, ic: c.ic }); else aTenu = false; J.net.envoyer({ k: 'use', x: c.x, y: c.y }); }
+    else if (c.t === 'relever') { cdA = .48; J.net.envoyer({ k: 'relever', id: c.id }); }
     else if (c.t === 'pnj') { aTenu = false; J.net.envoyer({ k: 'parler', id: c.id }); }
     else if (c.t === 'lit') { aTenu = false; J.net.envoyer({ k: 'dormir', x: c.x, y: c.y }); }
     else if (c.t === 'atelier') { aTenu = false; V.ui.ouvrir('sac'); }
@@ -176,7 +183,7 @@
   }
   let combo = 0, tCombo = 0, cdE = 0, riposte = 0;
   V.esquiver = function () {
-    if (!J.moi || J.titre || cdE > 0 || V.ui.occupe() || J.peche && J.peche.e === 2) return; cdE = .75; const a = J.angle; let x = 0, y = 0; if (manche.id !== null && Math.hypot(manche.x, manche.y) > .22) { x = manche.x; y = manche.y; } const s = x || y ? Math.atan2(y, x) : a;
+    if (!J.moi || J.titre || J.moi.terre || cdE > 0 || V.ui.occupe() || J.peche && J.peche.e === 2) return; cdE = .75; const a = J.angle; let x = 0, y = 0; if (manche.id !== null && Math.hypot(manche.x, manche.y) > .22) { x = manche.x; y = manche.y; } const s = x || y ? Math.atan2(y, x) : a;
     kx = Math.cos(s) * 235; ky = Math.sin(s) * 235; kt = .2; swings.delete(J.id); roule.set(J.id, { t: 0, a: s }); V.son('roule'); poussiere(J.moiPos.x, J.moiPos.y + 2, '#e8dcc0', 6); J.net.envoyer({ k: 'esquive', a: s });
   };
   V.dir4 = a => { const c = Math.cos(a), s = Math.sin(a); return Math.abs(c) >= Math.abs(s) ? (c > 0 ? 0 : 2) : (s > 0 ? 1 : 3); };
@@ -192,7 +199,7 @@
 
   function avancer(dt) {
     const p = J.moiPos, drap = J.moi ? J.moi.drap : null; let x = 0, y = 0;
-    if (!V.ui.occupe()) { x = (touches.has('d') ? 1 : 0) - (touches.has('g') ? 1 : 0); y = (touches.has('b') ? 1 : 0) - (touches.has('h') ? 1 : 0); if (manche.id !== null && Math.hypot(manche.x, manche.y) > .22) { x = manche.x; y = manche.y; } }
+    const terre = J.moi && J.moi.terre; if (!V.ui.occupe() && !terre) { x = (touches.has('d') ? 1 : 0) - (touches.has('g') ? 1 : 0); y = (touches.has('b') ? 1 : 0) - (touches.has('h') ? 1 : 0); if (manche.id !== null && Math.hypot(manche.x, manche.y) > .22) { x = manche.x; y = manche.y; } }
     const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; }
     // Près d'un axe, on suit l'axe : plus facile de passer les couloirs au doigt
     if (n && Math.abs(x) < Math.abs(y) * .3) x = 0; else if (n && Math.abs(y) < Math.abs(x) * .3) y = 0;
@@ -201,7 +208,7 @@
     const vif = gele > 0 ? .55 : J.atlas.dons.includes('bottes') ? 1.1 : 1;
     if (J.marche) { J.angle = Math.atan2(y, x); J.dir = V.dir4(J.angle); J.esp.bouger(p, x * V.VITESSE * lent * vif * dt, y * V.VITESSE * lent * vif * dt, drap, 5, true); }
     if (kt > 0) { kt -= dt; J.esp.bouger(p, kx * dt, ky * dt, drap); }
-    cdA -= dt; if (V.ui.occupe()) aVoulu = false; if ((aTenu || aVoulu) && cdA <= 0 && J.moi && !V.ui.occupe()) { aVoulu = false; agir(); }
+    cdA -= dt; if (V.ui.occupe()) aVoulu = false; if (terre) aVoulu = false; if ((aTenu || aVoulu) && cdA <= 0 && J.moi && !terre && !V.ui.occupe()) { aVoulu = false; agir(); }
     if ((envoi += dt) > 1 / 15) { envoi = 0; const m = { k: 'mv', x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, m: p.m, d: J.dir, w: J.marche }, s = JSON.stringify(m); if (s !== dernierEnvoi) { dernierEnvoi = s; J.net.envoyer(m); } }
     if (!V.interieur(p.m)) { const br = J.brume, z = V.sous(p.m) ? 6 : 14; const bx = Math.floor(p.x / T / 4), by = Math.floor(p.y / T / 4); for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i * i + j * j < z && bx + i >= 0 && by + j >= 0 && bx + i < 64 && by + j < 64) br[(by + j) * 64 + bx + i] = 1; }
   }
@@ -220,7 +227,8 @@
   const vent = (x, y, f = 1) => V.effets ? Math.round(Math.sin(horloge * 1.5 * f + x * .7 + y * .35) + Math.sin(horloge * .43 + x * .2) * .8) * .5 : 0;
   const OBJ = { [O.SAPIN]: ['sapin', 9], [O.ROCHER]: ['rocher', 7], [O.FILON]: ['filon', 7], [O.BUISSON]: ['buisson', 7], [O.HERBE]: ['herbe', 3], [O.POT]: ['pot', 5], [O.CACTUS]: ['cactus', 5], [O.SAPINEIGE]: ['sapineige', 9], [O.PALMIER]: ['palmier', 8], [O.ARBREMORT]: ['arbremort', 7] };
   function personnage(feuille, x, y, dir, marche, id, epee, vis = 1) {
-    x = Math.round(x); y = Math.round(y); if (!nage(J.moiPos.m, x, y)) { if (forceOmbre > .1 && V.effets) projeter(feuille[dir][0], x, y + 3); ombre(x, y + 2, 5); } const pas = marche ? [1, 0, 2, 0][Math.floor(horloge * 9 + id) & 3] : 0; let s = feuille[dir][pas]; const w = swings.get(id), choc = chocs.has(id), ro = roule.get(id);
+    x = Math.round(x); y = Math.round(y); if (marche === 2) { ombre(x, y + 2, 8); g.save(); g.translate(x, y - 3); g.rotate(-Math.PI / 2); g.drawImage(feuille[1][0], -9, -11); g.restore(); return; }   // à terre
+    if (!nage(J.moiPos.m, x, y)) { if (forceOmbre > .1 && V.effets) projeter(feuille[dir][0], x, y + 3); ombre(x, y + 2, 5); } const pas = marche ? [1, 0, 2, 0][Math.floor(horloge * 9 + id) & 3] : 0; let s = feuille[dir][pas]; const w = swings.get(id), choc = chocs.has(id), ro = roule.get(id);
     if (ro && V.effets) for (let i = 1; i < 4; i++) { g.globalAlpha = .3 / i; g.drawImage(s, x - 9 - Math.cos(ro.a) * i * 7, y - 18 - Math.sin(ro.a) * i * 7); } g.globalAlpha = 1; if (ro) { s = feuille[dir][1 + (Math.floor(ro.t * 18) & 1)]; y += 2; }
     const arme = () => { if (!w) return; const gros = w.arme === 'gros', am = gros ? 1.9 : 1.15; if (w.arme === 'arc' || w.arme === 'baton' || w.arme === 'lanterne') { g.save(); g.translate(x + Math.cos(w.a) * 9, y - 7 + Math.sin(w.a) * 8); if (w.arme === 'arc') g.rotate(w.a); g.drawImage(V.icones[w.arme], -8, w.arme === 'arc' ? -8 : -12); g.restore(); return; } const a = w.a - am + Math.min(1, w.t / (gros ? .22 : .17)) * am * 2; g.save(); g.translate(x, y - 7); g.rotate(a); if (w.ic) { g.drawImage(V.icones[w.ic], 5, -8); } else { g.fillStyle = '#1c2430'; g.fillRect(6, -2, 17, 4); g.fillStyle = epee >= 4 ? '#6fe8f5' : epee === 3 ? '#9fc6ff' : epee === 2 ? '#eef3f6' : '#b99a7a'; g.fillRect(9, -1, 13, 2); g.fillStyle = '#f0b429'; g.fillRect(8, -3, 2, 6); } g.restore(); if (!w.ic) { g.strokeStyle = gros ? 'rgba(255,214,130,.8)' : 'rgba(255,255,255,.5)'; g.lineWidth = gros ? 5 : 2; g.beginPath(); g.arc(x, y - 7, gros ? 24 : 19, w.a - am, a); g.stroke(); } };
     g.globalAlpha = vis; if (dir === 3) arme(); if (nage(J.moiPos.m, x, y)) { g.drawImage(choc ? V.enBlanc(s) : s, 0, 0, s.width, 15, x - 9, y - 12 + Math.round(Math.sin(horloge * 3)), s.width, 15); g.fillStyle = 'rgba(217,242,242,.8)'; const l = 7 + Math.round(Math.sin(horloge * 4)); g.fillRect(x - l, y + 2, l * 2, 1); g.fillRect(x - 4, y + 4, 8, 1); } else g.drawImage(choc ? V.enBlanc(s) : s, x - 9, y - 18); if (dir !== 3) arme(); g.globalAlpha = 1;
@@ -320,9 +328,11 @@
         if (b.t === 'ferme' || b.t === 'parc') { g.fillStyle = 'rgba(20,30,50,.16)'; g.fillRect(bx, by + d.h * T, d.l * T, 2); } else omb.push([c, bx + d.l * T / 2, by + d.h * T, d.l * 8 + 1]);
         if (!['carriere', 'ferme', 'parc', 'fontaine'].includes(b.t)) lum.push([bx + d.l * T / 2, by + d.h * T - 6, d.l * T * (b.t === 'forge' ? 1.7 : 1.3), 'feu']);
         if (V.effets && (b.t === 'maison' || b.t === 'forge' || b.t === 'taverne') && Math.random() < dt * 1.6) part.push({ x: bx + d.l * T - 7, y: by - k + 1, vx: 4 + Math.random() * 4, vy: -11, g: -2, t: 1.7, c: 'rgba(235,235,240,.38)', l: 3 });
+        if (b.t === 'foyer' && v && v.guilde) liste.push({ y: by + d.h * T, f: () => g.drawImage(V.banniere(v.guilde.c, v.guilde.s, v.guilde.fac), bx + d.l * T - 2, by + d.h * T - 26 + vent(bx, by) * .5) });
         if (b.t === 'fontaine' && Math.random() < dt * 8) part.push({ x: bx + 8, y: by - 2, vx: (Math.random() - .5) * 22, vy: -14, t: .5, c: '#c8f0fa', l: 1 });
       }
       for (const n of V.PNJ) if (n.m === m) liste.push({ y: n.y * T, f: () => { personnage(n.look < 10 ? S.joueurs[n.look] : S.pnj[n.look - 10], n.x * T, n.y * T, Math.hypot(n.x * T - p.x, n.y * T - p.y) < 40 ? V.dir4(Math.atan2(p.y - n.y * T, p.x - n.x * T)) : 1, 0, -900, 1); } });
+      if (!m) for (const n of V.PNJ) if (n.faction) liste.push({ y: n.y * T - 3, f: () => g.drawImage(V.banniere(-1, -1, n.faction), n.x * T + 8, n.y * T - 25) });
       villageois(liste, camX, camY, camX + L, camY + H);
     }
     const f = Math.min(1, dt * 13);
@@ -337,7 +347,7 @@
     if (J.moi && J.arme === 'lanterne' && J.moi.eq.lanterne && !J.titre) lum.push([p.x, p.y - 8, 130, 'feu']);
     if (riposte > 0 && Math.random() < .5) part.push({ x: p.x + Math.random() * 14 - 7, y: p.y, vx: 0, vy: -30, g: 0, t: .4, c: '#9ff0c8', l: 1 });
     for (const z of zones) { const u = Math.min(1, z.t / z.d); g.fillStyle = 'rgba(226,56,74,.2)'; g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * .75, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(226,56,74,.34)'; g.beginPath(); g.ellipse(z.x, z.y, z.r * u, z.r * .75 * u, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(255,190,170,.8)'; g.lineWidth = 1; g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * .75, 0, 0, TAU); g.stroke(); }
-    if (J.moi && !J.titre) liste.push({ y: p.y, f: () => personnage(S.joueurs[J.moi.look], p.x, p.y, J.dir, J.marche, J.id, J.moi.eq.epee, inv > 0 && Math.floor(horloge * 10) & 1 ? .45 : 1) });
+    if (J.moi && !J.titre) liste.push({ y: p.y, f: () => personnage(S.joueurs[J.moi.look], p.x, p.y, J.dir, J.moi.terre ? 2 : J.marche, J.id, J.moi.eq.epee, inv > 0 && Math.floor(horloge * 10) & 1 ? .45 : 1) });
     liste.sort((a, b) => a.y - b.y); for (const o of liste) o.f();
     if (J.horsBloc !== null && !J.titre) { const [x, y] = caseBloc(), q = J.horsBloc, ok = !esp.refusBloc(q, m, x, y); if (ok && q) { const s = S.blocs[q]; g.globalAlpha = .6; g.drawImage(s, x * T + 8 - (s.width >> 1), y * T + 16 - s.height); g.globalAlpha = 1; } g.strokeStyle = ok ? '#ffffff' : '#ff6a5a'; g.lineWidth = 1; g.strokeRect(x * T + .5, y * T + .5, 15, 15); }
     if (J.pose) { const [x, y] = placer(), d = V.BATIMENTS[J.pose], ok = !esp.refus(m, J.pose, x, y), { c, H: k } = V.dessinBat(J.pose, Math.max(d.age, J.vil ? J.vil.age : 1)); g.fillStyle = ok ? 'rgba(120,230,140,.5)' : 'rgba(230,70,70,.5)'; g.fillRect(x * T, y * T, d.l * T, d.h * T); g.globalAlpha = .75; g.drawImage(c, x * T - 1, y * T - k - 1); g.globalAlpha = 1; }
@@ -379,8 +389,11 @@
   function dessus(dt) {
     h.clearRect(0, 0, sur.width, sur.height); if (J.titre) return; const X = x => (x - camX) * zoom, Y = y => (y - camY) * zoom, p = J.moiPos;
     if (V.surf(p.m)) { for (const n of V.PNJ) if (n.m === p.m) { if (Math.hypot(n.x * T - p.x, n.y * T - p.y) < 90) texte(n.nom, X(n.x * T), Y(n.y * T - 21), 14, '#ffe08a'); const q = V.signe(J.atlas.hist, n.id); if (q) texte(q, X(n.x * T), Y(n.y * T - 33 + Math.sin(horloge * 4) * 2), 26, q === '!' ? '#ffd34d' : '#8fe3ff'); } for (const q of V.portes(p.m)) if (Math.hypot(q.x * T - p.x, q.y * T - p.y) < 170) { const [a, b] = V.devant(q, 2, 0); texte(V.nomCarte(q.vers), Math.max(100 * dpr, Math.min(sur.width - 100 * dpr, X((a + .5) * T))), Y(b * T - 34), 15, J.atlas.vus.includes(q.vers) ? '#bfe3ff' : '#ffe08a', sur.width * .9); }
-      for (const v of J.villages.values()) if (v.m === p.m) { const x = X((v.x + 1.5) * T), y = Y(v.y * T - 28); if (x > -100 && x < sur.width + 100 && y > 0 && y < sur.height) texte(v.nom, x, y, 15, '#fff'); } }
-    for (const e of J.ents.values()) if (e.k === 'j') { const q = J.qui.get(e.id); if (q) texte(q.nom, X(e.x), Y(e.y - 21), 14, '#bfe3ff'); }
+      for (const v of J.villages.values()) if (v.m === p.m) { const x = X((v.x + 1.5) * T), y = Y(v.y * T - 28); if (x > -100 && x < sur.width + 100 && y > 0 && y < sur.height) { texte(v.nom, x, y, 15, '#fff'); if (v.guilde) texte(v.guilde.nom, x, y + 15 * dpr, 12, V.FACTIONS[v.guilde.fac].col); } } }
+    for (const e of J.ents.values()) if (e.k === 'j') {
+      const q = J.qui.get(e.id); if (!q) continue; const ami = J.eq.some(o => o.id === e.id); texte((q.titre > 1 ? V.TITRES[q.titre][0] + ' ' : '') + q.nom, X(e.x), Y(e.y - 21), 14, ami ? '#a5f0a0' : '#bfe3ff');
+      if (q.grp && Math.hypot(e.x - p.x, e.y - p.y) < 70) texte(q.grp, X(e.x), Y(e.y - 21) + 14 * dpr, 11, q.fac ? V.FACTIONS[q.fac].col : '#dfe8f0'); if (e.st === 2 && ami) texte('À terre', X(e.x), Y(e.y - 30), 16, '#ff9a8a');
+    }
     for (const [id, b] of J.bulles) { if (horloge - b.t > 5) { J.bulles.delete(id); continue; } const e = id === J.id ? p : J.ents.get(id); if (e) texte(b.txt, Math.max(90 * dpr, Math.min(sur.width - 90 * dpr, X(e.x))), Y(e.y - 30), 16, '#fff', sur.width * .9); }
     for (const f of flot) texte(f.txt, X(f.x), Y(f.y - f.t * 16), f.z || 15, f.c);
     if (J.vil && J.vil.m === p.m && J.vil.besoins) { const b = Object.entries(J.vil.besoins).filter(([, n]) => n < 40).map(([k]) => k); if (b.length) { let i = 0; for (const q of J.esp.bats.values()) if (q.v === J.vil.id && q.t === 'maison') { const f = (horloge * .25 + i++ * .37) % 1; if (f > .45) continue; const k = b[(i + Math.floor(horloge * .25 + i * .37)) % b.length], x = X((q.x + 1) * T), y = Y(q.y * T - 26 - (q.n || 1) * 8), z = 15 * dpr; h.fillStyle = 'rgba(255,255,255,.94)'; h.beginPath(); h.arc(x, y, z, 0, TAU); h.fill(); h.imageSmoothingEnabled = false; h.drawImage(V.icones[k], x - z * .72, y - z * .72, z * 1.44, z * 1.44); } } }
@@ -403,7 +416,11 @@
     if (V.DONJONS[J.suivi] && V.surf(m)) { const e = V.entree(J.suivi); return e.m === m ? [(e.x + .5) * T, (e.y + 1) * T] : versCarte(e.m); }
     if (m) return null; if (q === 0) return [V.PNJ[0].x * T, V.PNJ[0].y * T]; if (q === 6 && J.avoir('lingot') >= 5) return [121 * T, 151 * T]; if (q === 7 || q === 8) return [128.5 * T, 68 * T]; return null;
   };
-  J.avoir = r => Math.floor(J.moi.res[r] || 0) + (J.vil ? Math.floor(J.vil.stock[r] || 0) : 0);
+  // Ce que je peux dépenser : ma part du jour dans la réserve, ou toute la réserve pour bâtir le village
+  J.avoir = r => { const v = J.vil, d = v && v.dispo ? v.dispo[r] : 0; return Math.floor(J.moi.res[r] || 0) + (v ? Math.min(Math.floor(v.stock[r] || 0), d < 0 ? Infinity : d) : 0); };
+  J.avoirC = r => Math.floor(J.moi.res[r] || 0) + (J.vil ? Math.floor(J.vil.stock[r] || 0) : 0);
+  // Toucher un joueur pour ouvrir sa fiche
+  V.toucherJoueur = (cx, cy) => { const x = cx * dpr / zoom + camX, y = cy * dpr / zoom + camY; let c = null, d = 20; for (const e of J.ents.values()) if (e.k === 'j') { const q = Math.hypot(e.x - x, e.y - 8 - y); if (q < d) { d = q; c = e; } } if (c && J.qui.has(c.id)) V.ui.joueur(c.id); };
 
   // ---- Boucle ----
   let avant = 0, saut = false, icA = '';
