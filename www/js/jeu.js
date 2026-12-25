@@ -6,7 +6,7 @@
   // Tout dessin passe par sa version adoucie ; les images déjà fines sont marquées « brut »
   const peindre = g.drawImage.bind(g), brut = c => { c.brut = true; return c; }, net = v => Math.round(v * K) / K;
   g.drawImage = (s, ...a) => { if (s.brut) return peindre(s, ...a); const f = V.lisse(s); if (a.length === 8) return peindre(f, a[0] * 4, a[1] * 4, a[2] * 4, a[3] * 4, a[4], a[5], a[6], a[7]); peindre(f, a[0], a[1], a.length === 4 ? a[2] : s.width, a.length === 4 ? a[3] : s.height); };
-  const J = V.J = { net: null, esp: null, t: 60, id: 0, moi: null, vil: null, villages: new Map(), moiPos: { m: 0, x: 0, y: 0 }, dir: 1, angle: Math.PI / 2, marche: 0, ents: new Map(), qui: new Map(), pose: null, objet: 'arc', peche: null, titre: true, bulles: new Map(), brume: new Uint8Array(64 * 64), brumeM: -1, atlas: { vus: [0], bornes: [0], tres: [], hist: {}, cpt: {}, trouv: [], dons: [], secr: [] }, suivi: null, bloc: 0, horsBloc: null };
+  const J = V.J = { rares: { rar: [], porte: {}, tal: {} }, net: null, esp: null, t: 60, id: 0, moi: null, vil: null, villages: new Map(), moiPos: { m: 0, x: 0, y: 0 }, dir: 1, angle: Math.PI / 2, marche: 0, ents: new Map(), qui: new Map(), pose: null, objet: 'arc', peche: null, titre: true, bulles: new Map(), brume: new Uint8Array(64 * 64), brumeM: -1, atlas: { vus: [0], bornes: [0], tres: [], hist: {}, cpt: {}, trouv: [], dons: [], secr: [] }, suivi: null, bloc: 0, horsBloc: null };
   Object.assign(J, { eq: [], chefEq: 0, invits: [], enLigne: [], canal: '', muets: new Set((V.lire('valombre-muets') || '').split('\n').filter(Boolean)) });
   V.effets = V.lire('valombre-effets') !== 'reduits';
   // Confort de jeu, réglé dans Menu, Moi
@@ -92,6 +92,8 @@
       case 'mort': V.son('mort'); V.ui.fondu(); V.ui.info(m.txt, true); break;
       case 'dlg': V.ui.dialogue(m.nom, m.txt, m.choix, m.rep); break;
       case 'panneau': V.ui.ouvrir(m.p); break;
+      case 'rares': J.rares = m; J.pvr = V.pouvoirs(m); V.ui.maj(); break;
+      case 'butin': { const [q, col] = V.QUALITES[m.o.q]; V.son(m.o.q > 2 ? 'age' : 'quete'); V.vibrer(30); poussiere(J.moiPos.x, J.moiPos.y - 12, col, m.o.q * 8); J.neufs = true; if (m.o.q > 2) V.ui.annoncer(V.nomObjet(m.o), q + (m.mis ? ', déjà sur toi' : ', dans ton sac')); else V.ui.info('Objet trouvé : ' + V.nomObjet(m.o) + ' (' + q.toLowerCase() + ')', true); V.ui.maj(); break; }
       case 'cours': J.cours = m.c; V.ui.maj(); break;
       case 'quete': V.son('quete'); V.ui.nouvelleQuete(); break;
       case 'age': V.son('age'); V.ui.age(m.a); break;
@@ -219,7 +221,7 @@
     if (n && Math.abs(x) < Math.abs(y) * .3) x = 0; else if (n && Math.abs(y) < Math.abs(x) * .3) y = 0;
     J.marche = n > .1 ? 1 : 0; const lent = nage(p.m, p.x, p.y) ? .78 : swings.has(J.id) ? .6 : V.interieur(p.m) || J.esp.c(p.m, Math.floor(p.x / T), Math.floor(p.y / T)) !== C.ROUTE ? 1 : 1.18;
     cdE -= dt; riposte -= dt; gele -= dt; $('bD').classList.toggle('vide', cdE > 0);
-    const vif = gele > 0 ? .55 : J.atlas.dons.includes('bottes') ? 1.1 : 1;
+    const vif = gele > 0 ? .55 : (J.atlas.dons.includes('bottes') ? 1.1 : 1) * (1 + (J.pvr?.vitesse || 0) / 100);
     if (J.marche) { J.angle = Math.atan2(y, x); J.dir = V.dir4(J.angle); J.esp.bouger(p, x * V.VITESSE * lent * vif * dt, y * V.VITESSE * lent * vif * dt, drap, 5, true); }
     if (kt > 0) { kt -= dt; J.esp.bouger(p, kx * dt, ky * dt, drap); }
     cdA -= dt; if (V.ui.occupe()) aVoulu = false; if (terre) aVoulu = false; if ((aTenu || aVoulu) && cdA <= 0 && J.moi && !terre && !V.ui.occupe()) { aVoulu = false; agir(); }

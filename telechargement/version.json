@@ -1,7 +1,7 @@
 {
-  "code": 11,
-  "nom": "0.9.2",
-  "nouveautes": "Réglages de confort (gros boutons, main gauche, vibrations, musique à part), une musique par paysage, prix du marché vivants, fabrication par cinq.",
-  "sha256": "5a3acfa92d9ec83b8cb320f9b37c15664b9e68b9d10a06c2d3f3f90acfa9690c",
-  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=11"
+  "code": 12,
+  "nom": "0.10",
+  "nouveautes": "Objets rares à trouver au loin (anneaux, capes, talismans, pièces légendaires) et talents à choisir pour chaque arme.",
+  "sha256": "f05bfcf1041d07eb3bbfc44883e3f5f329e258d827b3ab651111683ac351c7c6",
+  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=12"
 }
