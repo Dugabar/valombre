@@ -1,6 +1,6 @@
 // Vérifie les règles du monde sans réseau : node test.js
 const assert = require('assert'), path = require('path');
-for (const f of ['data', 'world', 'recits', 'donjons', 'contes', 'contes-lieux', 'sim', 'societe', 'vivant', 'objets', 'guerre', 'montures', 'betes', 'mer', 'logis', 'livre', 'saisons', 'tour', 'reflet']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
+for (const f of ['data', 'world', 'recits', 'donjons', 'contes', 'contes-lieux', 'sim', 'societe', 'vivant', 'objets', 'guerre', 'montures', 'betes', 'mer', 'logis', 'livre', 'saisons', 'tour', 'reflet', 'conquete', 'voies', 'entraide']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
 const { T, O, C, N } = V, m = new V.Monde(null, 42);
 const entrer = (cle, nom) => { const r = []; const p = m.joindre(cle, { nom, look: 1 }, x => r.push(x)); p.recu = r; return p; };
 const tics = n => { for (let i = 0; i < n; i++) m.tic(1 / 15); }, aller = (p, c, x, y) => { p.m = c; p.x = x; p.y = y; p.peche = null; };
@@ -347,4 +347,59 @@ console.log('Toutes les règles passent.');
   }
   assert(p.drap.d_reflets); assert(!r.some(x => /undefined|NaN/.test(x.txt || ''))); assert(!p.vus.some(q => q > 1000)); const f = new V.Monde(JSON.parse(JSON.stringify(m.serialiser()))); assert(f.joindre('secret-h', {}, () => {}).ref.length === 8);
   console.log('Animaux, colosses, bateaux, maison, livre, saisons, tour et reflets : tout passe.');
+}
+
+// ---- Grande guerre ----
+{
+  const m = new V.Monde(), r = [], p = m.joindre('g'.repeat(40), { nom: 'Guerrière', look: 1 }, x => r.push(x)), dt = s => { for (let i = 0; i < s * 10; i++) m.tic(.1); }, g = m.g(), va = k => { const f = V.fort(k), l = m.arrivee(p, k, f.x, f.y + 1); assert(l, 'on atteint le brasier ' + k); p.m = k; [p.x, p.y] = l; p.pv = p.pvMax; p.inv = m.t + 1e6; m.eveiller(k); };
+  const IDS = Object.keys(V.TERRITOIRES).map(Number); assert.equal(IDS.length, 12); for (const c of ['givrefer', 'vertebrume', 'ambre']) { assert.equal(IDS.filter(k => g.t[k].de === c).length, 2); assert(IDS.some(k => V.VOISINS[k].has('qg:' + c))); } assert.equal(IDS.filter(k => g.t[k].de === 'ombre').length, 6);
+  for (const k of IDS) { va(k); assert(V.territoireDe(k) === k && V.VOISINS[k].size); assert(!V.hameau(k)); }
+  p.faction = 'ambre'; g.iaT = g.marT = g.seigT = g.corbT = 1e9; for (const x of IDS) g.t[x].treve = 0;
+  // Le front : on n'attaque pas ce que l'on ne touche pas
+  va(107); for (const r2 in V.RES) p.res[r2] = 500; m.message(p, { k: 'offrir' }); assert.equal(g.t[107].br.ambre, undefined); va(567); m.message(p, { k: 'offrir' }); assert.equal(g.t[567].br.ambre, 10);
+  const voisine = V.carteDe(-1, 2); assert.equal(V.territoireDe(voisine), 567); p.m = voisine; m.braise(p, 4); assert.equal(g.t[567].br.ambre, 12);
+  // Raid, puis richesse, machines et assaut
+  const finir = () => { for (const o of m.g().t[p.m].as.l) { o.pv = 0; m.mobs.delete(o.id); } dt(1); };
+  va(567); m.message(p, { k: 'raid' }); assert.equal(g.t[567].as.sens, 'raid'); finir(); assert.equal(g.t[567].as, null); assert.equal(g.t[567].de, 'ombre'); assert.equal(p.biens.miel, 2); assert.equal(g.t[567].br.ambre, 47); m.message(p, { k: 'raid' }); assert.equal(g.t[567].as, null, 'réserves vides');
+  Object.assign(p.biens, { boisdur: 3, fer: 3, teinture: 3, sel: 1, perle: 1 }); m.message(p, { k: 'machine', t: 'belier' }); assert(!p.siege.belier); m.batProche = () => ({ v: 0 }); for (const t of ['belier', 'catapulte', 'etendard', '__proto__']) m.message(p, { k: 'machine', t }); delete m.batProche; assert.deepEqual(p.siege, { belier: 1, catapulte: 1, etendard: 1 });
+  g.t[567].br.ambre = 100; m.message(p, { k: 'assaut' }); const a = g.t[567].as; assert.equal(a.l.length, 3); m.message(p, { k: 'engin', t: 'belier' }); assert.equal(a.l.filter(o => o.pv > 0).length, 1); m.message(p, { k: 'engin', t: 'belier' }); m.message(p, { k: 'engin', t: 'etendard' }); m.message(p, { k: 'engin', t: 'catapulte' }); assert.equal([...m.gardes.keys()].filter(k => k.includes(':e')).length, 2); m.serialiser();
+  dt(40); if (g.t[567].as) { finir(); finir(); finir(); } assert.equal(g.t[567].de, 'ambre'); assert.equal([...m.gardes.keys()].filter(k => k.includes(':e')).length, 0);
+  // Le bourg, et ce qu'il en reste après une défaite
+  for (const b of ['moulin', 'caserne', 'infirmerie', 'x']) m.message(p, { k: 'bourg', b }); assert.deepEqual(g.t[567].bourg, ['moulin', 'caserne', 'infirmerie']); for (let i = 0; i < 9; i++) m.message(p, { k: 'garde' }); assert.equal(g.t[567].gardes, 6); g.t[567].stock = 3; m.message(p, { k: 'richesse' }); assert.equal(p.biens.miel, 5); dt(1); assert.equal([...m.gardes.keys()].length, 6);
+  m.perdre(567, g.t[567], 'ombre'); assert.deepEqual(g.t[567].bourg, ['moulin', 'caserne']); m.changer(567, g.t[567], 'ambre');
+  // Traité
+  const or = p.res.or; m.message(p, { k: 'traite', f: 'givrefer' }); assert(m.enPaix('ambre', 'givrefer') && p.res.or === or - 80); m.message(p, { k: 'traite', f: 'ambre' }); m.message(p, { k: 'traite', f: 'constructor' }); assert.equal(Object.keys(g.paix).length, 1);
+  // Les seigneurs
+  p.drap.ronce = p.drap.fossoyeur = 0; for (const k of ['ronce', 'fossoyeur', 'reine']) {
+    g.seig[k] = { m: 567, n: 2, t: m.t }; const [x, y] = V.nidEn(567), l = m.arrivee(p, 567, x, y) || [x * T, y * T]; p.m = 567; [p.x, p.y] = l; dt(8); const c = g.seig[k]; assert(c && c.chef && m.mobs.has(c.chef.id), k + ' apparaît'); m.serialiser(); dt(25); assert(m.mobs.has(c.chef.id)); c.chef.x = p.x + 20; c.chef.y = p.y; c.chef.pv = 1; c.chef.st = 'sonne'; m.frapper(c.chef, 50, 1, 0, p); dt(1); assert(!g.seig[k] && p.drap[k] === 1, k + ' vaincu');
+  }
+  assert(p.livre.b.reine);
+  // Un seigneur ralentit bien le territoire
+  g.t[567].feu = 90; g.seig.reine = { m: 567, n: 3, t: m.t }; p.m = 0; p.x = 128 * T; p.y = 160 * T; dt(60); assert(g.t[567].feu < 84); g.t[567].stock = 0; g.seig = { ronce: { m: 567, n: 1, t: m.t } }; dt(200); assert.equal(g.t[567].stock, 0); g.seig = {}; g.t[567].feu = 36; dt(150); assert(g.t[567].feu >= 34.5, 'sans seigneur, la flamme se maintient');
+  // Les factions du jeu bougent, sans jamais tout prendre d'un coup à la joueuse
+  g.iaT = 0; g.marT = 1e9; let ch = 0; const avant = JSON.stringify(IDS.map(k => g.t[k].de)); for (let i = 0; i < 400; i++) { m.t += 60; m.ticGuerre(); m.accG10 = 10; m.ticGuerre(); } assert.notEqual(JSON.stringify(IDS.map(k => g.t[k].de)), avant); assert.equal(g.t[567].de, 'ambre', 'pas d’attaque surprise');
+  // Victoire
+  g.iaT = 1e18; for (const k of IDS.slice(0, 8)) g.t[k].de = 'ambre'; for (const k of IDS.slice(8)) g.t[k].de = 'ombre'; const d = p.res.diamant; m.message(p, { k: 'victoire' }); assert.equal(g.n, 1); assert.equal(p.res.diamant, d + 5); assert.equal(IDS.filter(k => g.t[k].de === 'ambre').length, 2); m.message(p, { k: 'victoire' }); assert.equal(g.n, 1);
+  const s = JSON.parse(JSON.stringify(m.serialiser())), w = new V.Monde(s); w.tic(.1); assert.equal(w.g().n, 1); assert(w.enPaix('ambre', 'givrefer') === m.enPaix('ambre', 'givrefer'));
+  // Une guerre de la 0.12 garde ses trois territoires et gagne les neuf autres
+  s.guerre = { t: { 317: { de: 'ambre', br: {}, feu: 50, treve: 0, stock: 2, gardes: 1, plan: [] } }, corb: null, corbT: 0, vol: 0 }; const o = new V.Monde(s); o.tic(.1); assert.equal(o.g().t[317].de, 'ambre'); assert.equal(o.g().t[107].de, 'givrefer'); assert.deepEqual(o.g().t[317].bourg, []);
+  console.log('Grande guerre : tout passe.');
+}
+
+// ---- Combat entre joueurs pendant un assaut, échanges, modération, voies ----
+{
+  const m = new V.Monde(), R = [[], [], []], J = ['a', 'b', 'c'].map((c, i) => m.joindre(c.repeat(40), { nom: 'J' + c, look: i }, x => R[i].push(x))), [a, b, c] = J, dt = s => { for (let i = 0; i < s * 10; i++) m.tic(.1); }, f = V.fort(567), l = m.arrivee(a, 567, f.x, f.y + 1);
+  for (const p of J) { p.m = 567; p.x = l[0]; p.y = l[1]; p.inv = 0; } b.x += 12; a.faction = 'ambre'; b.faction = 'givrefer'; m.g().t[567].de = 'givrefer'; m.g().iaT = 1e9;
+  const coup = () => { b.inv = 0; b.pv = b.pvMax; a.cdA = 0; m.message(a, { k: 'atk', a: 0 }); return b.pvMax - b.pv; }; assert.equal(coup(), 0, 'pas de combat en temps de paix'); m.g().t[567].br.ambre = 100; m.message(a, { k: 'assaut' }); let n = 0; for (let i = 0; i < 5; i++) n += coup(); assert(n > 0, 'combat pendant l’assaut'); c.faction = 'vertebrume'; assert(!m.adverse(a, c)); b.faction = 'ambre'; assert(!m.adverse(a, b)); m.rappeler(m.g().t[567].as); m.g().t[567].as = null;
+  // Échange
+  a.res.bois = 30; b.res.or = 50; a.biens.miel = 2; m.message(a, { k: 'proposer', id: b.id }); assert(R[1].some(x => x.k === 'veutEchange')); m.message(b, { k: 'proposer', id: a.id }); assert(a.ech && a.ech === b.ech); JSON.stringify(m.serialiser());
+  m.message(a, { k: 'offre', r: 'bois', n: 999 }); m.message(a, { k: 'offre', r: 'b_miel', n: 1 }); m.message(a, { k: 'offre', r: 'savoir', n: 5 }); m.message(b, { k: 'offre', r: 'or', n: 20 }); m.message(a, { k: 'accord' }); assert.equal(a.ech.ok[0], 0, 'pas d’accord juste après une retouche'); dt(2); m.message(a, { k: 'accord' }); m.message(b, { k: 'offre', r: 'or', n: 5 }); assert.deepEqual(a.ech.ok, [0, 0]); dt(2); a.res.bois = 10; m.message(a, { k: 'accord' }); m.message(b, { k: 'accord' }); assert(a.ech, 'on ne donne pas ce qu’on n’a plus'); m.message(a, { k: 'offre', r: 'bois', n: 10 }); dt(2); const orA = a.res.or; m.message(a, { k: 'accord' }); m.message(b, { k: 'accord' }); assert(!a.ech && !b.ech); assert.equal(a.res.bois, 0); assert.equal(b.res.bois, 10); assert.equal(a.res.or - orA >= 5, true); assert.equal(b.biens.miel, 1); assert.equal(a.biens.miel, 1);
+  m.message(a, { k: 'proposer', id: b.id }); a.cdE = 0; m.message(b, { k: 'proposer', id: a.id }); assert(a.ech); m.quitter(b); assert(!a.ech);
+  // Discussion
+  assert.equal(V.adoucir('Bonjour à tous, quelle belle épée'), 'Bonjour à tous, quelle belle épée'); assert(!/connard/i.test(V.adoucir('espèce de C0nnard !'))); assert.equal(V.adoucir('Je suis député à Pédernec'), 'Je suis député à Pédernec');
+  a.cdC = 0; for (let i = 0; i < 4; i++) { a.cdC = 0; m.message(a, { k: 'chat', txt: 'pub pub' }); } assert(a.muetJ > Date.now()); const d = m.joindre('d'.repeat(40), { nom: 'connard', look: 1 }, () => {}), e = m.joindre('e'.repeat(40), { nom: 'E', look: 1 }, () => {}); assert.equal(d.nom, 'Voyageur');
+  a.muetJ = 0; for (const p of [c, d, e]) { m.message(p, { k: 'signaler', id: a.id }); m.message(p, { k: 'signaler', id: a.id }); } assert.equal(m.signal.length, 3); assert(a.muetJ > Date.now()); m.message(c, { k: 'moderer', q: 'ban', cle: a.cle.slice(0, 12) }); assert(!m.banni(a.cle)); c.modo = 1; m.message(c, { k: 'moderer', q: 'liste' }); assert(R[2].some(x => x.k === 'signal' && x.l.length === 3)); m.message(c, { k: 'moderer', q: 'ban', cle: a.cle.slice(0, 12) }); m.quitter(a); assert(m.banni('a'.repeat(40))); const w = new V.Monde(JSON.parse(JSON.stringify(m.serialiser()))); assert(w.banni('a'.repeat(40))); w.joindre('z'.repeat(40), { nom: 'Z' }, () => {}); assert.equal(w.signal.length, 3); assert(!w.joueurs.values().next().value.modo);
+  // Voies et savoirs accélérés
+  const v = { id: 99, savoirs: ['roue', 'outils'], voies: {}, postes: { vivres: 2, savoir: 2 }, hab: [] }; const base = m.bras(v, 'vivres'); v.voies.terre = 'moulin'; assert.equal(m.bras(v, 'vivres'), base * 1.5); c.met.mineur = 40; assert(m.elans(c, v).includes('metallurgie')); assert.equal(V.prixSavoir('metallurgie', true), 9);
+  console.log('Combat entre joueurs, échanges, modération et voies : tout passe.');
 }

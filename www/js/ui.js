@@ -40,12 +40,12 @@
   ui.maj = () => {
     const m = J.moi; if (!m) return; let c = ''; for (let i = 0; i < m.pvMax; i += 2) c += ic(m.pv >= i + 2 ? 'coeur' : m.pv > i ? 'coeurDemi' : 'coeurVide', 24); $('coeurs').innerHTML = c;
     $('ressources').innerHTML = Object.keys(V.RES).filter((r, i) => i < 3 || r === 'or' || J.avoir(r) > 0).map(r => `<span title="${V.RES[r]}">${ic(r, 18)}${J.avoir(r)}</span>`).join('');
-    const sv = J.suivi && V.etape(J.atlas.hist, J.suivi), dj = V.DONJONS[J.moiPos.m] ? J.moiPos.m : V.DONJONS[J.suivi] ? J.suivi : 0; const ga = assautIci(); const bi = V.butIdee(); $('quete').textContent = ga ? ga : bi ? bi : /^r:/.test(J.suivi) && V.RECITS[J.suivi.slice(2)] && J.atlas.hist[J.suivi.slice(2)] === undefined ? 'Rends-toi à ' + V.hameau(V.RECITS[J.suivi.slice(2)].m).nom + ', ' + V.nomCarte(V.RECITS[J.suivi.slice(2)].m) : J.suivi === 'corbeau' && J.guerre.corb ? 'Trouve le nid du Corbeau, ' + V.nomCarte(J.guerre.corb.m) : /^g:/.test(J.suivi) ? 'Rejoins le brasier, ' + V.nomCarte(+J.suivi.slice(2)) : J.suivi === 'av' && m.av && m.av.cours && !(J.moiPos.m > 1000) ? V.butAventure(m.av.cours) : dj ? butDonjon(dj) : sv ? sv.but + (sv.t === 'tuer' ? ' (' + (J.atlas.cpt[J.suivi] || 0) + '/' + sv.n + ')' : '') : V.QUETES[m.quete] || ''; const pose = J.pose || J.meuble;
+    const sv = J.suivi && V.etape(J.atlas.hist, J.suivi), dj = V.DONJONS[J.moiPos.m] ? J.moiPos.m : V.DONJONS[J.suivi] ? J.suivi : 0; const ga = assautIci(); const bi = V.butIdee(); $('quete').textContent = ga ? ga : bi ? bi : /^r:/.test(J.suivi) && V.RECITS[J.suivi.slice(2)] && J.atlas.hist[J.suivi.slice(2)] === undefined ? 'Rends-toi à ' + V.hameau(V.RECITS[J.suivi.slice(2)].m).nom + ', ' + V.nomCarte(V.RECITS[J.suivi.slice(2)].m) : V.butSeigneur(String(J.suivi)) ? 'Trouve le repaire ' + V.SEIGNEURS[J.suivi.slice(2)].art + ', ' + V.nomCarte(V.butSeigneur(J.suivi).m) : J.suivi === 'corbeau' && J.guerre.corb ? 'Trouve le nid du Corbeau, ' + V.nomCarte(J.guerre.corb.m) : /^g:/.test(J.suivi) ? 'Rejoins le brasier, ' + V.nomCarte(+J.suivi.slice(2)) : J.suivi === 'av' && m.av && m.av.cours && !(J.moiPos.m > 1000) ? V.butAventure(m.av.cours) : dj ? butDonjon(dj) : sv ? sv.but + (sv.t === 'tuer' ? ' (' + (J.atlas.cpt[J.suivi] || 0) + '/' + sv.n + ')' : '') : V.QUETES[m.quete] || ''; const pose = J.pose || J.meuble;
     $('icB').src = V.url[pose ? 'menu' : J.objet]; $('nB').textContent = pose ? '' : J.objet === 'arc' ? (m.eq.arc ? m.obj.fleche : '') : m.obj[J.objet]; $('bB').classList.toggle('vide', !pose && (J.objet === 'arc' ? !m.eq.arc : !m.obj[J.objet])); $('bC').hidden = !!pose;
     const ar = V.armes(); $('bW').hidden = ar.length < 2 || !!pose || J.horsBloc !== null; $('bD').hidden = !!pose || J.horsBloc !== null; $('icW').src = V.url[J.arme]; $('bM').setAttribute('aria-pressed', !!(m.selle || m.drap.vogue));
     const bl = J.horsBloc; $('barre').hidden = bl === null; $('bBloc').setAttribute('aria-pressed', bl !== null); if (bl !== null) { $('icB').src = V.url.menu; $('nB').textContent = ''; $('bC').hidden = true; $('bB').classList.remove('vide'); const cle = bl + ':' + ORDRE.map(b => b ? Object.entries(V.BLOCS[b].cout).every(([r, n]) => J.avoir(r) >= n) : 1).join(); if (cle !== barreH) { barreH = cle; $('barre').innerHTML = '<div>' + ORDRE.map(b => `<button type="button" data-b="${b}" aria-pressed="${b === bl}" aria-label="${b ? V.BLOCS[b].nom : 'Casser'}" class="${b && !Object.entries(V.BLOCS[b].cout).every(([r, n]) => J.avoir(r) >= n) ? 'pauvre' : ''}"><img src="${b ? urlBloc(b) : V.url.casser}" height="34" alt=""></button>`).join('') + '</div><p>' + (bl ? V.BLOCS[bl].nom + cout(V.BLOCS[bl].cout) : 'Casser et récupérer') + '</p>'; $('barre').querySelector('[aria-pressed=true]').scrollIntoView({ inline: 'center', block: 'nearest' }); } }
     $('pose').hidden = !pose; if (pose) $('pose').textContent = J.meuble ? V.MEUBLES[J.meuble].nom + ' : tourne-toi vers une case libre, bouton rouge pour poser, jaune pour finir' : V.BATIMENTS[pose].nom + ' : place-toi, puis bouton rouge pour bâtir, jaune pour annuler';
-    ui.terre(); if (onglet) dessinerPanneau();
+    ui.terre(); if (V.engins) V.engins(); if (onglet) dessinerPanneau();
   };
   $('barre').onclick = e => { const b = e.target.closest('button'); if (b) V.modeBloc(+b.dataset.b); }; $('bBloc').onclick = () => { if (!dlg) V.modeBloc(J.horsBloc === null ? 1 : null); };
   ui.secouer = () => { hautSec = .3; $('coeurs').classList.add('mal'); setTimeout(() => $('coeurs').classList.remove('mal'), 300); };
@@ -58,7 +58,7 @@
   // L'assaut en cours, d'abord celui de la carte où l'on se trouve
   const assautIci = () => {
     const G = J.guerre, f = J.moi.faction; if (!G || !f) return ''; const l = Object.entries(G.t).filter(([, t]) => t.as && (t.de === f || t.as.qui === f)), e = l.find(([m]) => +m === J.moiPos.m) || l[0]; if (!e) return ''; const [m, t] = e, a = t.as, ici = +m === J.moiPos.m;
-    return a.s === 'tenir' && !a.n ? V.nomCarte(+m) + ' va être attaqué dans ' + minutes(a.fin - J.t) : (a.s === 'tenir' ? 'Défends le brasier' : 'Prends le brasier') + (ici ? '' : ', ' + V.nomCarte(+m)) + ' : vague ' + a.n + ' sur 3, ' + a.l + ' ennemi' + (a.l > 1 ? 's' : '') + ', ' + minutes(a.fin - J.t) + (a.s === 'tenir' ? ', feu ' + Math.max(0, t.feu) + ' %' : '');
+    return a.s === 'tenir' && !a.n ? V.nomCarte(+m) + ' va être attaqué dans ' + minutes(a.fin - J.t) : (a.s === 'tenir' ? 'Défends le brasier' : a.s === 'raid' ? 'Bats les gardes' : 'Prends le brasier') + (ici ? '' : ', ' + V.nomCarte(+m)) + (a.s === 'raid' ? ' : ' : ' : vague ' + a.n + ' sur 3, ') + a.l + ' ennemi' + (a.l > 1 ? 's' : '') + ', ' + minutes(a.fin - J.t) + (a.s === 'tenir' ? ', feu ' + Math.max(0, t.feu) + ' %' : '');
   };
   // Ce qu'il reste à faire pour un donjon
   const butDonjon = m => {
@@ -74,10 +74,10 @@
   ui.equipe = change => { $('equipe').innerHTML = J.eq.map(q => `<p class="${q.terre ? 'bas' : ''}"><b>${esc(q.nom)}</b>${barreVie(q.pv, q.pvMax)}${q.terre ? '<span>À terre</span>' : q.m !== J.moiPos.m ? '<span>Ailleurs</span>' : ''}</p>`).join(''); if (onglet === 'equipe' && (change || J.eq.length)) dessinerPanneau(); };
   ui.invitations = () => {
     J.invits = J.invits.filter(i => i.fin > J.horloge); const i = J.invits[0], z = $('invit'); z.hidden = !i; if (!i) return;
-    $('invitTxt').textContent = i.nom + (i.t === 'eq' ? ' t’invite dans son équipe.' : ' t’invite à rejoindre ' + i.v + '.' + (i.fac ? ' Tu entreras aussi dans la faction ' + V.FACTIONS[i.fac].nom + '.' : ''));
+    $('invitTxt').textContent = i.nom + (i.t === 'ech' ? ' te propose un échange.' : i.t === 'eq' ? ' t’invite dans son équipe.' : ' t’invite à rejoindre ' + i.v + '.' + (i.fac ? ' Tu entreras aussi dans la faction ' + V.FACTIONS[i.fac].nom + '.' : ''));
   };
   setInterval(() => { if (J.invits.length) ui.invitations(); }, 1000);
-  const repondreInvit = oui => { const i = J.invits.shift(); if (i) env({ k: 'reponse', t: i.t, de: i.de, oui }); ui.invitations(); };
+  const repondreInvit = oui => { const i = J.invits.shift(); if (i && i.t === 'ech') { if (oui) env({ k: 'proposer', id: i.de }); } else if (i) env({ k: 'reponse', t: i.t, de: i.de, oui }); ui.invitations(); };
   $('invitOui').onclick = () => repondreInvit(1); $('invitNon').onclick = () => repondreInvit(0);
   ui.terre = () => { $('terre').hidden = !(J.moi && J.moi.terre); }; $('abandon').onclick = () => env({ k: 'abandon' });
   setInterval(() => { if (J.moi && J.moi.terre) $('terreT').textContent = J.moi.sauve ? 'Ton compagnon accourt pour te relever.' : 'Un équipier peut te relever. Encore ' + Math.max(0, Math.ceil(J.moi.terre - J.t)) + ' s.'; }, 250);
@@ -222,23 +222,6 @@
     ecurie() {
       const m = J.moi, a = m.mon.a; return `<p class="note">Toutes vont à la même vitesse, choisis selon ton goût. Celles que tu as déjà t’attendent ici.</p><ul>${Object.entries(V.MONTURES).map(([k, q]) => { const o = V.montureOuverte(m, k), s = V.S.montures[k][0][0]; return ligne(`<img src="${V.vue(s)}" width="68" height="56" alt="">`, q.nom, a.includes(k) ? '' : o ? cout(q.cout) : q.dit || 'Pour la faction ' + V.FACTIONS[q.faction].nom, a.includes(k) ? m.mon.c === k ? '<em>Avec toi</em>' : bout({ k: 'acheterMonture', t: k }, 'Prendre') : o ? bout({ k: 'acheterMonture', t: k }, 'Choisir', !assez(q.cout)) : ''); }).join('')}</ul>`;
     },
-    guerre() {
-      const G = J.guerre, f = J.moi.faction; if (!G) return ''; const F = V.FACTIONS[f], ici = J.moiPos.m, pres = m => { const q = V.fort(+m); return +m === ici && Math.hypot(q.x + .5 - J.moiPos.x / T, q.y + .5 - J.moiPos.y / T) < 6; };
-      const carteT = ([m, t]) => {
-        const D = V.TERRITOIRES[m], [nom, col] = V.CAMPS[t.de], mien = f && t.de === f, br = Math.floor(t.br[f] || 0), a = t.as, la = pres(m), dur = t.treve - J.t;
-        let corps = `<small>Tenu par <b style="font-size:inherit;color:${col}">${nom}</b>. ${D.bien}.${mien && dur > 0 ? ' Trêve encore ' + Math.ceil(dur / 60) + ' min.' : ''}</small>`, b = '';
-        if (a) corps += `<small>${a.s === 'tenir' && !a.n ? 'Une attaque arrive.' : 'Assaut en cours, vague ' + a.n + ' sur 3.'}</small>`;
-        if (mien) {
-          corps += `<small>Feu du brasier : ${Math.max(0, t.feu)} %. Gardes : ${t.gardes} sur ${V.GARDES_MAX}. Blocs du fort : ${t.plan}${t.manque ? ', dont ' + t.manque + ' à réparer' : ''}. Récolte prête : ${t.stock} sur 5.</small>${jauge(t.feu)}`;
-          if (la) b = bout({ k: 'offrir' }, J.moi.res.charbon >= 3 ? 'Nourrir (3 charbon)' : 'Nourrir (10 bois)', t.feu >= 99) + bout({ k: 'garde' }, 'Engager un garde (15 vivres, 10 or)', t.gardes >= V.GARDES_MAX || !assez(V.PRIX_GARDE)) + (t.stock ? bout({ k: 'richesse' }, 'Récolter') : '') + (t.manque ? bout({ k: 'reparer' }, 'Réparer le fort', !!a) : '');
-        } else if (f) {
-          corps += `<small>Braises de ${F.nom} : ${br} sur 100</small>${jauge(br)}`; if (la && !a) b = br >= 100 ? bout({ k: 'assaut' }, 'Lancer l’assaut') : bout({ k: 'offrir' }, 'Offrir 10 bois', !assez(V.OFFRANDE));
-        }
-        return `<div class="terr" style="--c:${col}"><b>${V.nomCarte(+m)}</b>${corps}<div class="rang">${b}${la ? '' : bout({ suivre: J.suivi === 'g:' + m ? null : 'g:' + m }, J.suivi === 'g:' + m ? 'Ne plus suivre' : 'M’y guider', true)}</div></div>`;
-      }, c = G.corb;
-      return (F ? `<p class="note">Sur un territoire, chaque combat, récolte ou aventure donne des braises à ${F.nom}. À 100, lance l’assaut depuis le brasier et bats trois vagues. Ensuite, entretiens le feu, bâtis un fort autour avec tes blocs et engage des gardes : l’Ombre revient la nuit.</p>` : '<p class="note">Pour prendre un territoire, il faut une faction. Trois émissaires t’attendent au sud de la place de Valombre. Tu peux déjà chasser le Corbeau.</p>')
-        + Object.entries(G.t).map(carteT).join('') + `<h3>Le Corbeau</h3>` + (c ? `<div class="terr" style="--c:#ff5a78"><b>${V.TANIERES[c.n - 1]}, ${V.nomCarte(c.m)}</b><small>Il vole la réserve de ton village et se renforce avec le temps. Chasse-le de son nid : il garde toujours un objet rare.</small><div class="rang">${bout({ suivre: J.suivi === 'corbeau' ? null : 'corbeau' }, J.suivi === 'corbeau' ? 'Ne plus suivre' : 'M’y guider', true)}</div></div>` : '<p class="note">Aucun nid en vue pour l’instant.</p>') + '<p class="note">À la guerre, si tu tombes, tu te relèves près du fort sans rien perdre. Ton village ne peut jamais être pris.</p>';
-    },
     univers() {
       const m = choix ?? ici(), vu = connue(m), n = V.niveau(m), b = J.atlas.bornes.includes(m), v = vu && village(m), T2 = V.tresors(m), pris = T2.filter((_, i) => J.atlas.tres.includes(m * 2 + i)).length;
       const aller = m === ici() ? '<em>Tu es ici</em>' : !b ? '<em>Borne endormie</em>' : bout({ voyage: m }, 'Voyager', !presBorne());
@@ -272,10 +255,10 @@
     sur() { return `<p>${esc(ui.quest.txt)}</p><div class="rang">${bout(ui.quest.sur, 'Oui')}${bout({ retour: 1 }, 'Non')}</div>`; },
   };
   V.pan = { PAN, ligne, bout, cout, assez, jauge, ic, esc };
-  const TITRES = { tour: 'La tour sans fin', meuble: 'Meuble',  ecurie: 'Écurie de Bérengère', troc: 'Marché', bat: 'Bâtiment', nommer: 'Nouveau village', membre: 'Membre', creer: 'Guilde', joueur: 'Joueur', habitant: 'Habitant', aventures: 'Petites aventures', sur: 'Es-tu sûr ?' };
+  const TITRES = { echange: 'Échange', signal: 'Signalements', tour: 'La tour sans fin', meuble: 'Meuble',  ecurie: 'Écurie de Bérengère', troc: 'Marché', bat: 'Bâtiment', nommer: 'Nouveau village', membre: 'Membre', creer: 'Guilde', joueur: 'Joueur', habitant: 'Habitant', aventures: 'Petites aventures', sur: 'Es-tu sûr ?' };
   function dessinerPanneau(force) {
     if ((onglet === 'nommer' || onglet === 'creer') && !force) return; com = ['batir', 'village', 'savoirs'].includes(onglet); const s = PAN[onglet](); if (s === dernierHtml && !force) return; dernierHtml = s; const z = $('contenu'), y = z.scrollTop;
-    z.innerHTML = s; z.scrollTop = force ? 0 : y; if (onglet === 'carte') carte($('grande'), 0); if (onglet === 'univers') atlas($('atlas'));
+    z.innerHTML = s; z.scrollTop = force ? 0 : y; if (onglet === 'carte') carte($('grande'), 0); if (onglet === 'univers') atlas($('atlas')); if (V.apresPanneau) V.apresPanneau(onglet);
   }
   ui.ouvrir = o => { if (!J.moi) return; if (dlg) return; if (o === 'univers') choix = null; onglet = o; V.tenirA(false); V.manche.id = null; if (o === 'equipe' && !J.net.local) J.net.envoyer({ k: 'liste' }); $('panneau').hidden = false; $('titreP').textContent = TITRES[o] || ONGLETS[o]; $('onglets').hidden = !!TITRES[o]; $('onglets').innerHTML = Object.entries(ONGLETS).map(([k, n]) => `<button type="button" data-o="${k}" aria-pressed="${k === o}" class="${k === 'objets' && J.neufs || k === 'talents' && talentLibre() ? 'neuf' : ''}">${n}</button>`).join(''); dessinerPanneau(true); V.son('menu'); $('onglets').querySelector('[aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); };
   const talentLibre = () => Object.keys(V.TALENTS).some(a => V.placesTalent(J.moi, a) > ((J.rares.tal || {})[a] || []).length);
@@ -286,9 +269,12 @@
   ui.batiment = b => { const v = J.villages.get(b.v), mien = v && v.id === J.moi.village; if (b.t === 'marche') { env({ k: 'cours' }); return ui.ouvrir('troc'); } if (b.t === 'forge' && !mien) return ui.ouvrir('sac'); if (b.t === 'foyer' && mien) return ui.ouvrir('village'); ui.sel = b.id; ui.ouvrir('bat'); };
   ui.nommer = (x, y) => { ui.site = [x, y]; ui.ouvrir('nommer'); const f = $('fNom'); $('nomV').value = 'Village de ' + J.moi.nom.slice(0, 7); f.onsubmit = e => { e.preventDefault(); env({ k: 'fonder', x, y, nom: $('nomV').value }); J.pose = null; ui.fermer(); ui.maj(); }; };
   $('onglets').onclick = e => { const b = e.target.closest('button'); if (b) ui.ouvrir(b.dataset.o); };
+  ui.ouvert = () => onglet; const redessiner = () => { const z = $('contenu').scrollTop; dessinerPanneau(true); $('contenu').scrollTop = z; };
   $('contenu').onclick = e => {
+    if (e.target.id === 'carteG') { V.gestes.carteG(e, e.target.getBoundingClientRect()); return redessiner(); }
     if (e.target.id === 'atlas') { const q = e.target.getBoundingClientRect(), x = Math.floor((e.clientX - q.left) / q.width * NA) - RA, y = Math.floor((e.clientY - q.top) / q.height * NA) - RA; choix = V.carteDe(x, y); if (choix < 0) choix = null; const z = $('contenu').scrollTop; dessinerPanneau(true); $('contenu').scrollTop = z; return; }
     const b = e.target.closest('button[data-a]'); if (!b) return; const a = JSON.parse(b.dataset.a);
+    if (a.fait) { V.gestes[a.fait](a); return a.fait === 'terr' ? dessinerPanneau(true) : redessiner(); }
     if (a.suivre !== undefined) { V.suivre(a.suivre); ui.maj(); }
     else if (a.voyage !== undefined) { if (!presBorne()) return ui.info('Approche-toi d’une borne pour voyager.'); ui.fermer(); env({ k: 'voyager', c: a.voyage }); }
     else if (a.creer) { const g = J.vil.guilde; ui.ban = g ? { c: g.c, s: g.s } : { c: 1, s: 0 }; ui.ouvrir('creer'); } else if (a.ouvre) ui.ouvrir(a.ouvre); else if (a.membre) { ui.qui = a.membre; ui.ouvrir('membre'); } else if (a.hab) ui.habitant(a.hab); else if (a.fiche) { ui.qui = a.fiche; ui.ouvrir('joueur'); }
@@ -300,9 +286,9 @@
     else if (a.pose) { J.pose = a.pose; J.meuble = null; J.horsBloc = null; ui.fermer(); ui.maj(); } else if (a.sur) { ui.quest = a; ui.avant = onglet; ui.ouvrir('sur'); } else if (a.retour) ui.ouvrir(ui.avant);
     else if (a.effets) { V.effets = !V.effets; V.ecrire('valombre-effets', V.effets ? 'tous' : 'reduits'); dispatchEvent(new Event('resize')); dessinerPanneau(); }
     else if (a.son) { V.basculerSon(); dessinerPanneau(); } else if (a.musique) { V.basculerMusique(); dessinerPanneau(); } else if (a.regle) { V.regler(a.regle); dessinerPanneau(); } else if (a.accueil) quitterVersAccueil(); else if (a.effacer) { quitterVersAccueil(); V.effacerPartie(); V.suivre(null); try { for (const k of Object.keys(localStorage)) if (k.startsWith('valombre-brume')) localStorage.removeItem(k); } catch {} accueil(); }
-    else { env(a); if (a.f || ['ranger', 'reposer', 'tour'].includes(a.k)) ui.fermer(); if (onglet === 'sur') { if (a.k === 'recycler') ui.ouvrir('objets'); else ui.fermer(); } if (['compagnon', 'rejoindre', 'inviter', 'inviterVil'].includes(a.k)) ui.fermer(); if (a.k === 'grade') setTimeout(() => onglet === 'membre' && ui.ouvrir('guilde'), 200); }
+    else { env(a); if (a.f || ['ranger', 'reposer', 'tour'].includes(a.k)) ui.fermer(); if (onglet === 'sur') { if (a.k === 'recycler') ui.ouvrir('objets'); else if (a.k === 'victoire') ui.ouvrir('guerre'); else ui.fermer(); } if (['compagnon', 'rejoindre', 'inviter', 'inviterVil'].includes(a.k)) ui.fermer(); if (a.k === 'grade') setTimeout(() => onglet === 'membre' && ui.ouvrir('guilde'), 200); }
   };
-  $('fermer').onclick = ui.fermer; $('panneau').onclick = e => { if (e.target === $('panneau')) ui.fermer(); };
+  $('fermer').onclick = () => ui.fermer(); $('panneau').onclick = e => { if (e.target === $('panneau')) ui.fermer(); };
   V.retour = () => { if (dlg) { ui.suite(); return true; } if (onglet || !$('saisie').hidden) { ui.fermer(); return true; } if (J.horsBloc !== null) { V.modeBloc(null); return true; } if (J.pose || J.meuble) { J.pose = J.meuble = null; ui.maj(); return true; } return false; };
 
   // ---- Discussion ----

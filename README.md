@@ -22,6 +22,8 @@ Vérifier les règles : `npm test`.
 
 En ligne, le mettre derrière un proxy HTTPS (Caddy par exemple), avec `PROXY=1`, puis écrire l'adresse `wss://…/ws` dans `www/js/config.js` et refaire l'APK.
 
+Modérateurs : `MODOS` reçoit les empreintes sha256 de leurs codes de récupération (en minuscules, sans tirets), séparées par des virgules. Les signalements s'ouvrent ensuite dans Menu, Moi.
+
 ## Publier une version
 
 1. Augmenter `versionCode` et `versionName` dans `android/app/build.gradle`, et `NOM_VERSION` dans `www/js/shared/data.js`.

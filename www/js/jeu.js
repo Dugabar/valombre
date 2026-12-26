@@ -52,6 +52,7 @@
 
   // ---- Réception ----
   V.recevoir = function (m) {
+    if (V.recevoirPlus && V.recevoirPlus(m)) return;
     switch (m.k) {
       case 'init': {
         J.brumeM = -1; changerCarte(m.seed, m.carte); J.atlas = m.atlas; J.suivi = V.lire('valombre-suivi') || null; J.bloc = 0;
@@ -390,7 +391,7 @@
         if (b.t === 'fontaine' && Math.random() < dt * 8) part.push({ x: bx + 8, y: by - 2, vx: (Math.random() - .5) * 22, vy: -14, t: .5, c: '#c8f0fa', l: 1 });
       }
       for (const n of V.PNJ) if (n.m === m) liste.push({ y: n.y * T, f: () => { if (n.objet) { ombre(n.x * T, n.y * T + 1, 13); g.drawImage(S.tableau, n.x * T - 15, n.y * T - 27); return; } personnage(n.look < 10 ? S.joueurs[n.look] : S.pnj[n.look - 10], n.x * T, n.y * T, Math.hypot(n.x * T - p.x, n.y * T - p.y) < 40 ? V.dir4(Math.atan2(p.y - n.y * T, p.x - n.x * T)) : 1, 0, -900, 1); } });
-      const nid = J.guerre && J.guerre.corb; if (nid && nid.m === m) { const [a, b] = V.nidEn(m), X = (a + 2.8) * T, Y = (b + .6) * T; liste.push({ y: Y, f: () => { ombre(X, Y, 13); g.drawImage(S.nid[nid.n - 1], X - 20, Y - 42); } }); lum.push([X, Y - 30, 40, 'lave']); }
+      if (V.dessinGuerre) V.dessinGuerre(m, liste, lum, g, ombre); const nid = J.guerre && J.guerre.corb; if (nid && nid.m === m) { const [a, b] = V.nidEn(m), X = (a + 2.8) * T, Y = (b + .6) * T; liste.push({ y: Y, f: () => { ombre(X, Y, 13); g.drawImage(S.nid[nid.n - 1], X - 20, Y - 42); } }); lum.push([X, Y - 30, 40, 'lave']); }
       if (!m) for (const n of V.PNJ) if (n.faction) liste.push({ y: n.y * T - 3, f: () => g.drawImage(V.banniere(-1, -1, n.faction), n.x * T + 8, n.y * T - 25) });
       villageois(liste, camX, camY, camX + L, camY + H);
       if (J.moi && !V.sombre(m)) V.epaves(esp.seed, m).forEach(([a, b], i) => { const x = (a + .5) * T, y = (b + .5) * T, vide = J.moi.epa && J.moi.epa.includes(m * 4 + i); if (x < camX - 30 || x > camX + L + 30 || y < camY - 20 || y > camY + H + 40) return; liste.push({ y: y + 6, f: () => { g.globalAlpha = vide ? .5 : 1; vivre(S.epave, x, y + 10 + Math.sin(horloge * 1.4) * .8); g.globalAlpha = 1; } }); if (!vide && V.effets && Math.random() < dt * 3) part.push({ x: x + Math.random() * 24 - 12, y: y + Math.random() * 6, vx: 0, vy: -10, g: 0, t: .8, c: '#fff2c0', l: 1 }); });
@@ -487,6 +488,7 @@
     const m = J.moiPos.m, s = String(J.suivi || ''); if (V.chez(m)) return enCase(V.PIECE.x + 6, V.PIECE.y + V.PIECE.h); if (V.tour(m)) return J.moi.drap['g' + m] ? enCase(22, V.etageDe(m) % 5 ? 14 : 16) : null;
     if (V.sombre(m)) { const f = V.REFLETS[m - 2000].f, l = V.lieux(m).filter(vive).filter(q => q.vue === 'souvenir').sort((a, b) => Math.hypot(a.x * T - J.moiPos.x, a.y * T - J.moiPos.y) - Math.hypot(b.x * T - J.moiPos.x, b.y * T - J.moiPos.y))[0]; return l ? enCase(l.x, l.y) : enCase(...f); }
     if (s.startsWith('ge:') && V.GEANTS[s.slice(3)]) { const g = V.geantVu(s.slice(3)); return g.x ? versLieu(g.m, g.x, g.y) : versLieu(g.m, ...V.borne(g.m)); } if (s.startsWith('rf:') && V.REFLETS[s.slice(3)]) return versLieu(+s.slice(3), ...V.REFLETS[s.slice(3)].f);
+    const sg = V.butSeigneur(s); if (sg) return versLieu(sg.m, ...V.nidEn(sg.m));
     if (s.startsWith('pnj:')) { const n = V.PNJ.find(q => q.id === s.slice(4)); if (n) return n.m === m ? [n.x * T, n.y * T] : V.surf(m) ? versCarte(n.m) : null; }
   }
   V.objectif = function () {

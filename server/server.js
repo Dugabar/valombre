@@ -3,8 +3,10 @@
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const WWW = [path.join(__dirname, '../www'), path.join(__dirname, 'www')].find(d => fs.existsSync(d));
-for (const f of ['data', 'world', 'recits', 'donjons', 'contes', 'contes-lieux', 'sim', 'societe', 'vivant', 'objets', 'guerre', 'montures', 'betes', 'mer', 'logis', 'livre', 'saisons', 'tour', 'reflet']) require(path.join(WWW, 'js/shared', f + '.js'));
+for (const f of ['data', 'world', 'recits', 'donjons', 'contes', 'contes-lieux', 'sim', 'societe', 'vivant', 'objets', 'guerre', 'montures', 'betes', 'mer', 'logis', 'livre', 'saisons', 'tour', 'reflet', 'conquete', 'voies', 'entraide']) require(path.join(WWW, 'js/shared', f + '.js'));
 
+// MODOS : empreintes sha256 des jetons des modérateurs, séparées par des virgules
+const MODOS = new Set((process.env.MODOS || '').split(',').map(s => s.trim()).filter(Boolean));
 const PORT = +process.env.PORT || 8080, DOSSIER = process.env.DONNEES || path.join(__dirname, 'donnees');
 const FICHIER = path.join(DOSSIER, 'monde.json'), MAX_JOUEURS = +process.env.MAX_JOUEURS || 200, MAX_PAR_IP = +process.env.MAX_PAR_IP || 8;
 fs.mkdirSync(DOSSIER, { recursive: true });
@@ -42,8 +44,9 @@ wss.on('connection', (ws, req) => {
       if (!m || m.k !== 'salut' || typeof m.jeton !== 'string' || m.jeton.length < 24 || m.jeton.length > 80) return ws.close();
       if (m.v !== V.VERSION) return envoyer({ k: 'fin', txt: 'Une nouvelle version du jeu est nécessaire.' });
       if (monde.joueurs.size >= MAX_JOUEURS) return envoyer({ k: 'fin', txt: 'Le royaume est plein, réessaie bientôt.' });
+      const cle = crypto.createHash('sha256').update(m.jeton).digest('hex'); if (monde.banni(cle)) return envoyer({ k: 'fin', txt: 'Un modérateur t’a exclu de ce monde pour quelques jours.' });
       clearTimeout(delai);
-      p = monde.joindre(crypto.createHash('sha256').update(m.jeton).digest('hex'), m, envoyer);
+      p = monde.joindre(cle, m, envoyer); if (MODOS.has(cle)) { p.modo = 1; p.sale = true; }
     } catch (e) { console.error('message', e); }
   });
 });

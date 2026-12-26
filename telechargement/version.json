@@ -1,7 +1,7 @@
 {
-  "code": 14,
-  "nom": "0.12",
-  "nouveautes": "Animaux à apprivoiser, bateaux et épaves, colosses, maison à décorer, grand livre, saisons et fêtes, tour sans fin et côté de l'Ombre.",
-  "sha256": "86f179de52fce9224504cec8d4bfc634d29cbad858c3ea5f8accfd35c6ee2ad2",
-  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=14"
+  "code": 15,
+  "nom": "0.13",
+  "nouveautes": "La grande guerre des factions : douze territoires, sept richesses, bourgs, machines de siège, traités et trois seigneurs de l'Ombre. Les savoirs ouvrent de grands choix pour ton village.",
+  "sha256": "66ea0a84cb9884fbc2b053db23f7a839f00142636758ac3f72a039e29f57833f",
+  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=15"
 }
