@@ -1,0 +1,12 @@
+SERVEUR VALOMBRE
+
+1. Si ce dossier est encore dans un fichier zip, fais un clic droit dessus, puis « Extraire tout ».
+2. Double-clique sur « Serveur Valombre ».
+3. Au premier lancement, Windows demande si « Node.js » peut utiliser le réseau : réponds « Autoriser ».
+4. Sur les téléphones et tablettes du même Wi-Fi : « Jouer en Wi-Fi », puis « Partie de ton PC ».
+
+Le monde reste ouvert tant que cette fenêtre est ouverte. Tu peux la réduire.
+Il est sauvegardé sur ce PC, avec une copie par jour pendant sept jours.
+Le serveur se met à jour tout seul, en même temps que le jeu.
+
+« node.exe » vient de nodejs.org, sans modification. Sa licence est dans « moteur\LICENCE-NODE.txt ».

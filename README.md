@@ -17,7 +17,18 @@ L'univers compte 441 cartes de 256 cases de côté, chacune avec son sous-sol, r
 
 Sans serveur : dans l'application, un appareil touche « Jouer en Wi-Fi », puis « Héberger une partie ». Son monde tourne dans sa page (`V.Hote`, `www/js/wifi.js`) et les autres le rejoignent (`V.Invite`). `Wifi.java` transporte des lignes JSON en TCP sur le port 47115, et répond en UDP, sur le même port, à ceux qui cherchent une partie. Seuls les appareils du réseau local sont acceptés, et l'hôte confirme chaque nouveau venu.
 
-## Lancer le serveur
+## Serveur pour PC
+
+**[Télécharger le serveur pour Windows](https://github.com/Dugabar/valombre/raw/main/telechargement/Serveur-Valombre-PC.zip)**
+
+Extraire tout le dossier, ouvrir « Serveur Valombre », puis autoriser Node.js sur le réseau quand Windows le demande. Les appareils du même Wi-Fi le trouvent dans « Jouer en Wi-Fi », sous le nom « Partie de ton PC ». Le monde reste ouvert tant que la fenêtre l'est, et il est gardé dans `%LOCALAPPDATA%\Valombre Serveur`.
+
+- `pc/Fenetre.cs` : la fenêtre (.NET Framework 4), qui lance le moteur et lui parle par des lignes de texte.
+- `pc/serveur.js` : le moteur, avec les mêmes règles que le jeu et le même langage que `Wifi.java`. `outils/moteur.js` l'assemble et le signe.
+- `pc/demarrage.js` : choisit le moteur le plus récent. Le serveur prend sur GitHub la version du jeu qui vient de sortir, vérifie sa signature et l'installe quand plus personne ne joue.
+- `outils/pc.sh complet` refait le dossier pour Windows ; `node pc/test.js` vérifie le tout.
+
+## Lancer le serveur en ligne
 
     cd server && npm install && npm start
 
@@ -31,7 +42,7 @@ Modérateurs : `MODOS` reçoit les empreintes sha256 de leurs codes de récupér
 ## Publier une version
 
 1. Augmenter `versionCode` et `versionName` dans `android/app/build.gradle`, et `NOM_VERSION` dans `www/js/shared/data.js`.
-2. `CLE_VALOMBRE=/chemin/cle.properties outils/publier.sh "Ce qui change"`
+2. `CLE_VALOMBRE=/chemin/cle.properties CLE_SERVEUR=/chemin/serveur.pem outils/publier.sh "Ce qui change"`
 3. Pousser `telechargement/` sur `main` : les jeux installés la trouveront.
 
 La clé de signature n'est pas dans le dépôt et ne doit jamais y être. Sans elle, l'APK compilé est signé avec une clé locale et ne peut pas remplacer la version officielle.

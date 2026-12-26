@@ -10,3 +10,6 @@ android/cle.properties
 *.jks
 *.apk
 !telechargement/Valombre.apk
+pc/build
+*.pem
+!pc/cle-publique.pem
