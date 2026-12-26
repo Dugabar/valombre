@@ -20,7 +20,7 @@
   };
   // k : le temps qu'il fait, f : sa force de 0 à 1, reste : secondes avant qu'il change
   V.meteo = function (m, t) {
-    if (!V.surf(m)) return { k: 'clair', f: 0, reste: 0 }; const n = Math.floor(t / V.PERIODE), u = t - n * V.PERIODE, reste = V.PERIODE - u, c = CLIMAT[V.biome(m)] || CLIMAT.royaume;
+    if (!V.surf(m) || V.sombre(m)) return { k: 'clair', f: 0, reste: 0 }; const n = Math.floor(t / V.PERIODE), u = t - n * V.PERIODE, reste = V.PERIODE - u, c = V.climat ? V.climat(CLIMAT[V.biome(m)] || CLIMAT.royaume, V.biome(m), n * V.PERIODE) : CLIMAT[V.biome(m)] || CLIMAT.royaume;
     let h = n ? V.hash(n, m, 61) : 1, k = 'clair'; for (const q in c) { if (h < c[q]) { k = q; break; } h -= c[q]; }
     return { k, f: k === 'clair' ? 0 : Math.min(1, u / 12, reste / 12), reste };
   };

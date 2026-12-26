@@ -111,7 +111,7 @@
       }
       aller(vers, s.v * (rage ? 1.4 : 1)); o.st = 'cherche'; if (o.st_t <= 0 && d < 130) { o.coup = !o.coup; const charge = o.k === 'mammouth' && o.coup; if (!charge && d > 62) { o.coup = !o.coup; return; } passe('vise', .95); if (!charge) this.zone(o.m, o.x, o.y, 52, .95); }
     },
-    tic(dt) { this.ticFamiliers(dt); if ((this.accG = (this.accG || 0) + dt) > 1) { this.accG = 0; this.ticGeants(); } tic.call(this, dt); },
+    tic(dt) { this.ticFamiliers(dt); if ((this.accGeant = (this.accGeant || 0) + dt) > 1) { this.accGeant = 0; this.ticGeants(); } tic.call(this, dt); },
   });
   Object.assign(A, {
     apprivoiser(p, m) {

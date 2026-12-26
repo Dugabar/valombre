@@ -295,11 +295,11 @@
     passage(m, x, y) { return !V.interieur(m) && (this.o(m, x, y) === O.TROU || this.bloc(m, x, y) === 9); }
     // Les abords des portes et des bornes restent libres pour tout le monde
     reserve(m, x, y) { if (!V.surf(m)) return false; if (V.pleinSite(m, x, y)) return true; for (const q of V.portes(m)) if (Math.hypot(x - q.x, y - q.y) < 8) return true; for (const l of V.lieux(m)) if (Math.hypot(x - l.x, y - l.y) < 3) return true; const [a, b] = V.borne(m); return m !== 0 && Math.hypot(x - a, y - b) < 6; }
-    creusable(m, x, y) { const c = this.c(m, x, y); return x > 3 && y > 3 && x < N - 4 && y < N - 4 && (V.sous(m) && c === C.ROC || V.surf(m) && c === C.FALAISE && !(m === 0 && x > 119 && x < 137 && y > 59 && y < 71) && !this.reserve(m, x, y)); }
+    creusable(m, x, y) { const c = this.c(m, x, y); return !V.sombre(m) && x > 3 && y > 3 && x < N - 4 && y < N - 4 && (V.sous(m) && c === C.ROC || V.surf(m) && c === C.FALAISE && !(m === 0 && x > 119 && x < 137 && y > 59 && y < 71) && !this.reserve(m, x, y)); }
     // Peut-on poser le bloc b ici ? 0 : casser ce qui a été posé. Renvoie null si oui, sinon la raison.
     refusBloc(b, m, x, y) {
       const cle = m * 1e6 + y * N + x, c = this.c(m, x, y), o = this.o(m, x, y);
-      if (V.interieur(m)) return 'Rien ne tient sur ces vieilles dalles.'; if (x < 4 || y < 4 || x > N - 5 || y > N - 5) return 'C’est le bout du monde.';
+      if (V.interieur(m)) return V.chez(m) ? 'Ici, on pose des meubles : Menu, Maison.' : 'Rien ne tient sur ces vieilles dalles.'; if (V.sombre(m)) return 'Rien ne tient dans ce reflet.'; if (x < 4 || y < 4 || x > N - 5 || y > N - 5) return 'C’est le bout du monde.';
       if (!b) return this.blocs.has(cle) || this.sols.get(cle) === C.PONT || this.sols.get(cle) === C.ROUTE ? null : 'Rien à casser ici.';
       if (m === 0 && Math.hypot(x - V.CITE.x, y - V.CITE.y) < 19) return 'On ne bâtit pas dans la cité.';
       if (this.reserve(m, x, y)) return 'Ce passage doit rester libre.';
@@ -341,6 +341,7 @@
     }
     // Peut-on poser le bâtiment t ici ? Renvoie null si oui, sinon la raison.
     refus(m, t, x, y) {
+      if (V.sombre(m)) return 'Rien ne tient dans ce reflet.';
       const d = V.BATIMENTS[t];
       for (let b = 0; b < d.h; b++) for (let a = 0; a < d.l; a++) {
         const c = this.c(m, x + a, y + b), o = this.o(m, x + a, y + b);

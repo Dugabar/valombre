@@ -138,7 +138,7 @@
       const f = possede(ACTIONS, m.k) && ACTIONS[m.k]; if (p.terre && !['chat', 'abandon', 'reponse', 'quitterEq'].includes(m.k)) return; if (f) f.call(this, p, m);
     }
     replacer(p) {
-      if (p.carte !== p.m) { this.eveiller(p.m); p.carte = p.m; p.envoyer({ k: 'carte', ...this.paquet(p.m) }); if (V.surf(p.m) && !p.vus.includes(p.m)) { p.vus.push(p.m); p.envoyer({ k: 'atlas', ...this.atlas(p) }); if (p.vus.length >= 10) this.defi(p, 'dix'); } }
+      if (p.carte !== p.m) { this.eveiller(p.m); p.carte = p.m; p.envoyer({ k: 'carte', ...this.paquet(p.m) }); if (V.surf(p.m) && !V.sombre(p.m) && !p.vus.includes(p.m)) { p.vus.push(p.m); p.envoyer({ k: 'atlas', ...this.atlas(p) }); if (p.vus.length >= 10) this.defi(p, 'dix'); } }
       p.envoyer({ k: 'pos', m: p.m, x: p.x, y: p.y });
     }
     // Passe une porte : on ressort par la porte d'en face, sur la carte voisine
@@ -234,7 +234,7 @@
         let k = r < .3 ? 'cerf' : 'gelee';
         if (loin > 32 && r > .55) k = c === C.FORET ? (r > .78 ? 'gobelin' : 'sanglier') : 'gobelin';
         if (c === C.ROCHE && r > .4) k = loin > 60 ? 'squelette' : 'gobelin';
-        const faune = V.FAUNE[bio] && V.FAUNE[bio][nuit ? 'nuit' : 'jour'];
+        const fa = V.FAUNE[V.sombre(m) ? 'ombre' : bio], faune = fa && fa[nuit ? 'nuit' : 'jour'];
         if (faune) k = faune[ent(faune.length)];
         else if (nuit && r > .6) k = r > .9 ? 'vesse' : r > .77 ? 'squelette' : r > .68 ? 'araignee' : 'chauve';
         k = this.creatureRare(m) || k; for (let i = V.MONSTRES[k].meute ? 2 + ent(V.MONSTRES[k].meute - 1) : 1; i--;) this.naitre(k, m, x + i * 9, y + (i & 1) * 9);
@@ -439,7 +439,7 @@
       else if (o === O.SORTIE && p.m > 1000) { const e = V.entree(p.m); p.m = e.m; p.x = (e.x + .5) * T; p.y = (e.y + 1.6) * T; this.replacer(p); }
       else if (o === O.SORTIE) { p.m = 0; p.x = 128.5 * T; p.y = 69.2 * T; this.replacer(p); }
       else if (o === O.PORTAIL) return this.porte(p, tx, ty);
-      if (d && V.surf(p.m) && !p.bornes.includes(p.m)) { const [bx, by] = V.borne(p.m); if (Math.hypot(bx - tx, by - ty) < 4) { p.bornes.push(p.m); this.honorer(p, V.HONNEUR.borne); p.envoyer({ k: 'atlas', ...this.atlas(p) }); this.dire(p, 'La borne s’éveille. Tu pourras revenir ici depuis n’importe quelle autre borne.'); this.defi(p, 'borne'); } }
+      if (d && V.surf(p.m) && !V.sombre(p.m) && !p.bornes.includes(p.m)) { const [bx, by] = V.borne(p.m); if (Math.hypot(bx - tx, by - ty) < 4) { p.bornes.push(p.m); this.honorer(p, V.HONNEUR.borne); p.envoyer({ k: 'atlas', ...this.atlas(p) }); this.dire(p, 'La borne s’éveille. Tu pourras revenir ici depuis n’importe quelle autre borne.'); this.defi(p, 'borne'); } }
       const sur = this.esp.passage(p.m, tx, ty);
       if (sur && !p.surP) { const vers = V.jumelle(p.m), l = this.arrivee(p, vers, tx, ty) || [(tx + .5) * T, (ty + .5) * T]; p.m = vers; [p.x, p.y] = l; p.surP = this.esp.passage(vers, Math.floor(l[0] / T), Math.floor(l[1] / T)); this.replacer(p); if (V.sous(vers)) this.defi(p, 'sous'); } else p.surP = sur;
     },
@@ -614,7 +614,7 @@
     // Les prix du marché de cette carte : combien de crans chaque ressource a perdus
     cours(p) { const c = {}; for (const [[r], [q]] of V.TROCS) if (q === 'or') { const n = this.cran(this.ventes.get(p.m + ':' + r)); if (n > 0) c[r] = Math.round(n * 100) / 100; } p.envoyer({ k: 'cours', c }); },
     voyager(p, m) {
-      const c = m.c | 0; if (!V.surf(p.m) || !V.carteValable(c) || !p.bornes.includes(c) || c === p.m) return; const [x, y] = V.borne(p.m);
+      const c = m.c | 0; if (!V.surf(p.m) || V.sombre(p.m) || !V.carteValable(c) || !p.bornes.includes(c) || c === p.m) return; const [x, y] = V.borne(p.m);
       if (Math.hypot((x + .5) * T - p.x, (y + .5) * T - p.y) > 4.5 * T) return this.dire(p, 'Approche-toi d’une borne pour voyager.');
       const [a, b] = V.borne(c); this.poserEn(p, c, a, b + 1);
     },
@@ -749,7 +749,7 @@
       for (const id in V.RECITS) { const e = V.etape(p.hist, id); if (!e || e.t !== 'tuer' || V.RECITS[id].m !== m || !e.k.includes(mob.k)) continue; p.cpt[id] = (p.cpt[id] || 0) + 1; if (p.cpt[id] >= e.n) this.avancerRecit(p, id); else { this.maj(p, id); this.dire(p, V.RECITS[id].nom + ' : ' + p.cpt[id] + ' sur ' + e.n); } }
     },
     toucher(p, l) {
-      if (!l) return; if (l.vue === 'page') return this.lirePage(p, l); if (l.vue === 'stele') return this.lireStele(p, l); if (l.vue === 'menhir') return this.toucherPierre(p, l);
+      if (!l) return; if (l.vue === 'page') return this.lirePage(p, l); if (l.vue === 'faille') return this.traverser(p, l); if (l.vue === 'souvenir') return this.souvenir(p, l); if (l.vue === 'stele') return this.lireStele(p, l); if (l.vue === 'menhir') return this.toucherPierre(p, l);
       for (const id in V.RECITS) {
         const e = V.etape(p.hist, id); if (!e || e.t !== 'trouver' || !e.l.includes(l.id) || p.trouv.includes(l.id)) continue;
         p.trouv.push(l.id); this.fxA(p.m, p.x, p.y, ['soin', p.id]); const n = e.l.filter(q => p.trouv.includes(q)).length; if (n >= e.l.length) this.avancerRecit(p, id); else { this.maj(p, id); this.dire(p, V.RECITS[id].nom + ' : ' + n + ' sur ' + e.l.length); } return;

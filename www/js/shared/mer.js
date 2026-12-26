@@ -31,7 +31,10 @@
     passerMer(p, tx, ty) {
       const [rx, ry] = V.region(p.m), dx = tx < 3 ? -1 : tx > N - 4 ? 1 : 0, dy = dx ? 0 : ty < 3 ? -1 : ty > N - 4 ? 1 : 0; if (!dx && !dy) return false; const m = V.carteDe(rx + dx, ry + dy); if (p.cdMer > this.t) return false; p.cdMer = this.t + 3;
       if (m >= 0) for (let q = 0; q < 70; q++) for (const s of q ? [q, -q] : [0]) { const x = dx ? (dx > 0 ? 5 : N - 6) : tx + s, y = dy ? (dy > 0 ? 5 : N - 6) : ty + s; if (x < 5 || y < 5 || x > N - 6 || y > N - 6) continue; if (eau(this.esp.c(m, x, y)) && this.esp.libre(m, (x + .5) * T, (y + .5) * T, p.drap)) { this.poserEn(p, m, x, y); this.defi(p, 'large'); return true; } }
-      this.dire(p, m < 0 ? 'Plus loin, il n’y a que l’océan.' : 'Des récifs ferment le passage. Essaie ailleurs.'); return false;
+      if (m < 0) { this.dire(p, 'Plus loin, il n’y a que l’océan.'); return false; }
+      // En face, c'est la terre : on accoste à la porte de ce côté, toujours reliée au reste de la carte
+      const c = dx ? (dx > 0 ? 'o' : 'e') : dy > 0 ? 'n' : 's', q = V.portes(m).find(o => o.c === c); if (!q) { this.dire(p, 'Des récifs ferment le passage. Essaie ailleurs.'); return false; }
+      terre(p); this.poserEn(p, m, q.x + (dx > 0 ? 3 : dx < 0 ? -3 : 0), q.y + (dy > 0 ? 3 : dy < 0 ? -3 : 0)); this.defi(p, 'large'); this.dire(p, 'Tu accostes : ' + V.nomCarte(m) + '.'); return true;
     },
     poisson(p) {
       const b = V.biome(p.m), q = this.temps(p.m).k, nuit = this.estNuit(), s = V.saison ? V.saison(this.t).k : '', l = Object.entries(V.POISSONS).filter(([, f]) => (!f.bio || f.bio.includes(b)) && (!f.nuit || nuit) && (!f.temps || f.temps === q) && (!f.large || p.drap.vogue) && (!f.saison || f.saison === s));
