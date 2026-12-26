@@ -1,7 +1,7 @@
 {
-  "code": 19,
-  "nom": "0.17",
-  "nouveautes": "Mirabelle vend potions, repas et armes sur la place. Six nouvelles potions, des lances, des masses et des armes d’aurore. Six montures de plus, avec des vitesses différentes. Déplace tes bâtiments, entoure ton village d’un rempart et décore-le. Trois épreuves pour 2 à 5 joueurs, à essayer seul aussi.",
-  "sha256": "714bdf9e4c5370ec0feeb559b56036a67e14d68de9c7038e31b2edab4321657d",
-  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=19"
+  "code": 20,
+  "nom": "0.18",
+  "nouveautes": "Les caractéristiques de tes armes et de ta tenue en chiffres, avec comparaison à l'achat. Casques, gants et bottes, et plus de niveaux de bouclier et d'armure.",
+  "sha256": "e30a9062daa2f8d8f0f066980cd1f75d1b705f9e5b9dafd5e9122a208e77e471",
+  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=20"
 }

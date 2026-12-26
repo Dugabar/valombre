@@ -1,7 +1,7 @@
 // Données du jeu, communes au serveur et au client. Tout l'équilibrage est ici.
 (function (V) {
-  V.VERSION = 11;        // protocole entre le jeu et le serveur
-  V.NOM_VERSION = '0.17';
+  V.VERSION = 12;        // protocole entre le jeu et le serveur
+  V.NOM_VERSION = '0.18';
   V.T = 16;            // taille d'une case en pixels
   V.VITESSE = 82;      // vitesse du joueur, pixels par seconde
   V.JOUR = 480;        // durée d'un cycle jour + nuit, en secondes
@@ -208,6 +208,9 @@
     lance: { r: [40, 46], a: [.42, .5], t: [.34, .46], d: 1.05, f: [1.1, 1.6] },
     masse: { r: [27, 32], a: [1.5, 2.6], t: [.56, .7], d: 1.9, f: [1.8, 2.6] },
   };
+
+  // Temps entre deux coups des autres armes, rayon de l'éclat du bâton et du cercle de la lanterne, par niveau
+  V.CADENCE = { arc: .45, baton: .62, lanterne: .7 }; V.ECLAT = [26, 26, 34, 40]; V.CERCLE = [46, 46, 58, 66];
 
   V.QUETES = [
     'Parle à Maëlle, sur la place de Valombre',

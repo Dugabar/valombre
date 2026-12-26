@@ -70,16 +70,16 @@
       case 'atlas': J.atlas = m; if (m.suivi !== undefined) V.suivre(m.suivi); V.ui.maj(); break;
       case 'fini': V.son('age'); poussiere(J.moiPos.x, J.moiPos.y - 10, '#ffe08a', 24); if (m.r) V.ui.annoncer('Éclat de l’Aube', V.RECITS[m.r].nom); if (m.n) V.ui.annoncer(m.n, m.d || 'Gardien vaincu'); break;
       case 's': {
-        J.t = m.t; if (m.qui) for (const [id, nom, look, epee, titre, fac, grp, mon] of m.qui) J.qui.set(id, { nom, look, epee, titre, fac, grp, mon }); const vus = new Set();
+        J.t = m.t; if (m.qui) for (const [id, nom, look, epee, titre, fac, grp, mon, casque, armure] of m.qui) J.qui.set(id, { nom, look, epee, titre, fac, grp, mon, casque, armure }); const vus = new Set();
         for (const [id, k, x, y, d, st, pv] of m.e) { vus.add(id); let e = J.ents.get(id); if (!e) J.ents.set(id, e = { id, x, y, vu: horloge }); if (Math.abs(x - e.x) + Math.abs(y - e.y) > 80) { e.x = x; e.y = y; } Object.assign(e, { k, cx: x, cy: y, d, st, pv }); }
         for (const id of J.ents.keys()) if (!vus.has(id)) J.ents.delete(id); if (m.fx) m.fx.forEach(effet); break;
       }
-      case 'moi': { const a = J.moi; J.moi = m; J.eff = {}; for (const k in m.eff) J.eff[k] = performance.now() + m.eff[k] * 1000; if (a && m.pv < a.pv) V.ui.secouer(); V.ui.maj(); break; }
+      case 'moi': { const a = J.moi; J.moi = m; J.pvr = V.pouvoirs({ ...J.rares, eq: m.eq, exc: m.exc }); J.eff = {}; for (const k in m.eff) J.eff[k] = performance.now() + m.eff[k] * 1000; if (a && m.pv < a.pv) V.ui.secouer(); V.ui.maj(); break; }
       case 'eq': { const a = J.eq.length; J.eq = m.l.map(([id, nom, look, pv, pvMax, m, x, y, terre, chef]) => ({ id, nom, look, pv, pvMax, m, x, y, terre, chef })); J.chefEq = m.chef || 0; if (!J.eq.length && J.canal === 'eq') J.canal = ''; V.ui.equipe(a !== J.eq.length); break; }
       case 'invite': if (!J.muets.has(m.nom)) { V.son('quete'); J.invits.push({ ...m, fin: horloge + 58 }); V.ui.invitations(); } break;
       case 'avpris': J.avantAv = J.suivi === 'av' ? J.avantAv : J.suivi; V.suivre('av'); V.ui.fermer(); V.ui.maj(); break;
       case 'avfin': if (J.suivi === 'av') V.suivre(J.avantAv || null); V.ui.maj(); break;
-      case 'liste': J.enLigne = m.l.map(([id, nom, look, , titre, fac, grp, eq, vil]) => ({ id, nom, look, titre, fac, grp, eq, vil })); V.ui.maj(); break;
+      case 'liste': J.enLigne = m.l.map(([id, nom, look, , titre, fac, grp, , casque, armure, eq, vil]) => ({ id, nom, look, titre, fac, grp, casque, armure, eq, vil })); V.ui.maj(); break;
       case 'titre': V.son('age'); V.ui.annoncer(V.TITRES[m.t][0], 'Nouveau titre'); poussiere(J.moiPos.x, J.moiPos.y - 10, '#ffe08a', 24); break;
       case 'monvil': J.vil = m.v; V.ui.maj(); break;
       case 'vil': J.villages.set(m.v.id, m.v); V.ui.maj(); break;
@@ -103,7 +103,7 @@
       case 'guerre': J.guerre = m; V.ui.maj(); break;
       case 'panneau': V.ui.ouvrir(m.p); break;
       case 'coffre': J.coffre = m.c; V.ui.maj(); break;
-      case 'rares': J.rares = m; J.pvr = V.pouvoirs(m); V.ui.maj(); break;
+      case 'rares': J.rares = m; J.pvr = V.pouvoirs({ ...m, eq: J.moi?.eq, exc: J.moi?.exc }); V.ui.maj(); break;
       case 'butin': { const [q, col] = V.QUALITES[m.o.q]; V.son(m.o.q > 2 ? 'age' : 'quete'); V.vibrer(30); poussiere(J.moiPos.x, J.moiPos.y - 12, col, m.o.q * 8); J.neufs = true; if (m.o.q > 2) V.ui.annoncer(V.nomObjet(m.o), q + (m.mis ? ', déjà sur toi' : ', dans ton sac')); else V.ui.info('Objet trouvé : ' + V.nomObjet(m.o) + ' (' + q.toLowerCase() + ')', true); V.ui.maj(); break; }
       case 'cours': J.cours = m.c; V.ui.maj(); break;
       case 'quete': V.son('quete'); V.ui.nouvelleQuete(); break;
@@ -424,14 +424,14 @@
       if (e.k === 'fleche' || e.k === 'fleche_e' || e.k === 'os' || e.k === 'caillou' || PROJ[e.k]) { e.x += (e.cx - e.x) * Math.min(1, dt * 25); e.y += (e.cy - e.y) * Math.min(1, dt * 25); liste.push({ y: e.y + 8, f: () => { g.save(); g.translate(Math.round(e.x), Math.round(e.y)); if (e.k === 'fleche' || e.k === 'fleche_e') { g.rotate(e.d); g.fillStyle = '#1c2430'; g.fillRect(-7, -1.5, 15, 3); g.fillStyle = '#d2a873'; g.fillRect(-6, -.5, 10, 1); g.fillStyle = '#eef3f6'; g.fillRect(4, -1, 3, 2); } else { g.rotate(horloge * 12); g.fillStyle = '#1c2430'; g.fillRect(-5, -4, 10, 8); g.fillStyle = PROJ[e.k] || '#8d979f'; g.fillRect(-4, -3, 8, 6); } g.restore(); } }); continue; }
       e.x += (e.cx - e.x) * f; e.y += (e.cy - e.y) * f;
       if (e.k === 'c') { const q = J.qui.get(e.id) || { look: 0 }; liste.push({ y: e.y, f: () => personnage(S.villageois[q.look % 3], e.x, e.y, e.d, e.st, e.id, 2) }); }
-      else if (e.k === 'j') { const q = J.qui.get(e.id) || { look: 0, epee: 1 }; liste.push({ y: e.y, f: () => e.st > 5 ? navire(S.joueurs[q.look], e.x, e.y, e.d, e.st & 1, e.id, e.st > 7 ? 'voilier' : 'barque') : e.st > 2 ? cavalier(S.joueurs[q.look], e.x, e.y, e.d, e.st - 3, e.id, q.mon) : personnage(S.joueurs[q.look], e.x, e.y, e.d, e.st, e.id, q.epee) }); lum.push([e.x, e.y - 8, 56, 'jour']); }
+      else if (e.k === 'j') { const q = J.qui.get(e.id) || { look: 0, epee: 1 }; liste.push({ y: e.y, f: () => e.st > 5 ? navire(V.vetir(q), e.x, e.y, e.d, e.st & 1, e.id, e.st > 7 ? 'voilier' : 'barque') : e.st > 2 ? cavalier(V.vetir(q), e.x, e.y, e.d, e.st - 3, e.id, q.mon) : personnage(V.vetir(q), e.x, e.y, e.d, e.st, e.id, q.epee) }); lum.push([e.x, e.y - 8, 56, 'jour']); }
       else { liste.push({ y: e.y, f: () => monstre(e) }); if (V.MONSTRES[e.k]?.chef) lum.push([e.x, e.y - 18, 50, 'feu']); if (e.k === 'vesse' && e.st === 2) lum.push([e.x, e.y - 6, 60, 'lave']); }
     }
     for (const e of J.ents.values()) if (e.k === 'boule' || e.k === 'flamme') { lum.push([e.x, e.y, 60, 'feu']); if (V.effets && Math.random() < .6) part.push({ x: e.x, y: e.y, vx: 0, vy: -8, g: 0, t: .3, c: '#ff9a3c', l: 2 }); }
     if (J.moi && J.arme === 'lanterne' && J.moi.eq.lanterne && !J.titre) lum.push([p.x, p.y - 8, 130, 'feu']); if (bu('lynx') && !J.titre) lum.push([p.x, p.y - 8, 230, 'jour']); if (J.epr && J.epr.m === m) for (const [a, b, on] of J.epr.d) if (on) lum.push([(22.5 + a) * T, (22.5 + b) * T, 46, 'feu']);
     if (riposte > 0 && Math.random() < .5) part.push({ x: p.x + Math.random() * 14 - 7, y: p.y, vx: 0, vy: -30, g: 0, t: .4, c: '#9ff0c8', l: 1 });
     for (const z of zones) { const u = Math.min(1, z.t / z.d); g.fillStyle = 'rgba(226,56,74,.2)'; g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * .75, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(226,56,74,.34)'; g.beginPath(); g.ellipse(z.x, z.y, z.r * u, z.r * .75 * u, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(255,190,170,.8)'; g.lineWidth = 1; g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * .75, 0, 0, TAU); g.stroke(); }
-    if (J.moi && !J.titre) liste.push({ y: p.y, f: () => vogue() ? navire(S.joueurs[J.moi.look], p.x, p.y, J.dir, J.marche, 0, J.moi.nav.c, inv > 0 && Math.floor(horloge * 10) & 1 ? .45 : 1) : J.moi.selle ? cavalier(S.joueurs[J.moi.look], p.x, p.y, J.dir, J.marche, J.id, J.moi.mon.c, inv > 0 && Math.floor(horloge * 10) & 1 ? .45 : 1) : personnage(S.joueurs[J.moi.look], p.x, p.y, J.dir, J.moi.terre ? 2 : J.marche, J.id, J.moi.eq.epee, inv > 0 && Math.floor(horloge * 10) & 1 ? .45 : 1) });
+    if (J.moi && !J.titre) liste.push({ y: p.y, f: () => vogue() ? navire(V.vetir({ look: J.moi.look, casque: J.moi.eq.casque, armure: J.moi.eq.armure }), p.x, p.y, J.dir, J.marche, 0, J.moi.nav.c, inv > 0 && Math.floor(horloge * 10) & 1 ? .45 : 1) : J.moi.selle ? cavalier(V.vetir({ look: J.moi.look, casque: J.moi.eq.casque, armure: J.moi.eq.armure }), p.x, p.y, J.dir, J.marche, J.id, J.moi.mon.c, inv > 0 && Math.floor(horloge * 10) & 1 ? .45 : 1) : personnage(V.vetir({ look: J.moi.look, casque: J.moi.eq.casque, armure: J.moi.eq.armure }), p.x, p.y, J.dir, J.moi.terre ? 2 : J.marche, J.id, J.moi.eq.epee, inv > 0 && Math.floor(horloge * 10) & 1 ? .45 : 1) });
     dessineEpreuve(m); liste.sort((a, b) => a.y - b.y); for (const o of liste) o.f(); dessineSceau(m);
     if (J.horsBloc !== null && !J.titre) { const [x, y] = caseBloc(), q = J.horsBloc, ok = !esp.refusBloc(q, m, x, y); if (ok && q) { const s = S.blocs[q]; g.globalAlpha = .6; g.drawImage(s, x * T + 8 - (s.width >> 1), y * T + 16 - s.height); g.globalAlpha = 1; } g.strokeStyle = ok ? '#ffffff' : '#ff6a5a'; g.lineWidth = 1; g.strokeRect(x * T + .5, y * T + .5, 15, 15); }
     if (J.meuble && V.chez(m)) { const [x, y] = caseBloc(), s = S.meubles[J.meuble], ok = !V.refusMeuble(esp, m, x, y); g.globalAlpha = .7; g.drawImage(s, x * T + 8 - (s.width >> 1), y * T + 16 - s.height + (J.meuble === 'tapis' ? 1 : 0)); g.globalAlpha = 1; g.strokeStyle = ok ? '#ffffff' : '#ff6a5a'; g.lineWidth = 1; g.strokeRect(x * T + .5, y * T + .5, 15, 15); }

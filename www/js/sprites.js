@@ -49,7 +49,9 @@
       if (chev) { P(chev, 4, 2, 10, 3); P(chev, 4, 5, 1, 3); P(chev, 13, 5, 1, 3); P(teinte(chev, .25), 6, 2, 4, 1); P(chev, 5, 5, 3, 1); P(chev, 11, 5, 2, 1); }
       if (os) { P('#1c2430', 6, 6, 2, 3); P('#1c2430', 10, 6, 2, 3); P('#1c2430', 7, 10, 1, 1); P('#1c2430', 9, 10, 1, 1); P('#1c2430', 11, 10, 1, 1); }
       else { P(o.oeil || '#1c2430', 7, 7, 1, 2); P(o.oeil || '#1c2430', 10, 7, 1, 2); }
+      if (o.armure) { P(o.armure, 5, 11, 8, 3); P(teinte(o.armure, .35), 5, 11, 3, 1); P(teinte(o.armure, -.3), 5, 15, 8, 1); P(o.armure, 4, 12, 1, 2); P(o.armure, 13, 12, 1, 2); }
       if (o.echarpe) { P(o.echarpe, 5, 10, 8, 2); P(teinte(o.echarpe, -.25), 11, 12, 2, 2); }
+      if (o.casque) { P(o.casque, 4, 1, 10, 4); P(teinte(o.casque, .35), 5, 1, 4, 1); P(teinte(o.casque, -.3), 4, 5, 10, 1); P(o.casque, 4, 5, 1, 4); P(o.casque, 13, 5, 1, 4); if (o.plumet) { P(o.plumet, 8, 0, 2, 3); } }
     });
     const dos = pas => dessin(18, 22, P => {
       const g = pas === 1 ? 1 : 0, d = pas === 2 ? 1 : 0;
@@ -57,6 +59,8 @@
       P(habit, 5, 11, 8, 6); P(som, 5, 16, 8, 1); P('#e8c36a', 5, 14, 8, 1); P(som, 4, 12, 1, 4); P(som, 13, 12, 1, 4);
       P(chev || peau, 4, 2, 10, 8); P(teinte(chev || peau, .2), 6, 2, 4, 1); P(peau, 6, 10, 6, 1);
       if (oreilles) { P(peau, 2, 5, 3, 2); P(peau, 13, 5, 3, 2); }
+      if (o.armure) { P(o.armure, 5, 11, 8, 3); P(teinte(o.armure, -.3), 5, 15, 8, 1); P(o.armure, 4, 12, 1, 2); P(o.armure, 13, 12, 1, 2); }
+      if (o.casque) { P(o.casque, 4, 1, 10, 7); P(teinte(o.casque, .35), 6, 1, 4, 1); P(teinte(o.casque, -.3), 4, 8, 10, 1); if (o.plumet) P(o.plumet, 8, 0, 2, 5); }
       if (o.echarpe) { P(o.echarpe, 5, 10, 8, 2); P(teinte(o.echarpe, -.2), 8, 12, 2, 3); }
     });
     const cote = pas => dessin(18, 22, P => {
@@ -67,6 +71,8 @@
       if (oreilles) P(peau, 3, 5, 4, 2);
       if (chev) { P(chev, 4, 2, 9, 3); P(chev, 4, 5, 4, 4); P(teinte(chev, .25), 6, 2, 4, 1); }
       if (os) { P('#1c2430', 9, 6, 3, 3); P('#1c2430', 11, 10, 1, 1); } else P(o.oeil || '#1c2430', 11, 7, 1, 2);
+      if (o.armure) { P(o.armure, 6, 11, 6, 3); P(teinte(o.armure, .35), 9, 11, 3, 1); P(teinte(o.armure, -.3), 6, 15, 6, 1); }
+      if (o.casque) { P(o.casque, 4, 1, 9, 4); P(teinte(o.casque, .35), 8, 1, 4, 1); P(teinte(o.casque, -.3), 4, 5, 9, 1); P(o.casque, 4, 5, 4, 4); if (o.plumet) P(o.plumet, 6, 0, 4, 2); }
       if (o.echarpe) { P(o.echarpe, 5, 10, 8, 2); P(teinte(o.echarpe, -.2), 3, 11 + (pas === 1 ? 1 : 0), 3, 2); }
     });
     const c = [0, 1, 2].map(cote); return [c, [0, 1, 2].map(face), c.map(miroir), [0, 1, 2].map(dos)];
@@ -74,7 +80,14 @@
 
   const S = V.S = {};
   const cheveux = ['#5b3a24', '#e0b050', '#2c2a35', '#a5482a', '#7a5a3a', '#d9d5cc'];
-  S.joueurs = V.COULEURS.map((c, i) => humain({ peau: i % 3 === 2 ? '#a8714c' : '#f0c090', chev: cheveux[i], habit: c, echarpe: i === 0 ? '#f2d16b' : '#d8503a' }));
+  const joueur = (i, plus) => humain({ peau: i % 3 === 2 ? '#a8714c' : '#f0c090', chev: cheveux[i], habit: V.COULEURS[i], echarpe: i === 0 ? '#f2d16b' : '#d8503a', ...plus });
+  S.joueurs = V.COULEURS.map((c, i) => joueur(i));
+  // Le casque et l'armure se voient sur le personnage ; chaque tenue n'est dessinée qu'une fois
+  const METAUX = { laine: '#cdb08c', fer: '#aeb9c2', diamant: '#5fd6e6', aurore: '#ffc65a' }, CASQUES = [null, 'laine', 'fer', 'diamant', 'aurore'], ARMURES = { .5: 'laine', 1: 'fer', 2: 'diamant', 3: 'aurore' }, tenues = new Map();
+  V.vetir = ({ look, casque, armure }) => {
+    if (!casque && !armure) return S.joueurs[look]; const k = look + ':' + (casque || 0) + ':' + (armure || 0); let f = tenues.get(k);
+    if (!f) tenues.set(k, f = joueur(look, { casque: METAUX[CASQUES[casque]], armure: METAUX[ARMURES[armure]], plumet: casque > 3 ? '#d8503a' : null })); return f;
+  };
   S.villageois = ['#a08a5a', '#7d8f6a', '#8a6f86'].map((c, i) => humain({ peau: i === 1 ? '#a8714c' : '#ecbd92', chev: cheveux[(i * 2 + 2) % 6], habit: c }));
   S.gobelin = humain({ peau: '#7fae4a', habit: '#7a4a2e', bas: '#4d3524', oreilles: true, oeil: '#a01818' });
   S.pillard = humain({ peau: '#6f9a4a', chev: '#a5281f', habit: '#3a3444', bas: '#2c2833', oreilles: true, oeil: '#ffd34d' });
@@ -299,6 +312,9 @@
     logis: P => { for (let i = 0; i < 5; i++) P('#c4513a', 6 - i, 1 + i, 2 + i * 2, 1); P('#e2cfa6', 3, 6, 8, 6); P('#7a4a2e', 6, 8, 2, 4); },
     travail: P => I.hache(P), route: P => { P('#b5ac9d', 4, 1, 6, 12); P('#8b8378', 4, 1, 1, 12); P('#8b8378', 9, 1, 1, 12); P('#fff', 6, 2, 2, 2); P('#fff', 6, 6, 2, 2); P('#fff', 6, 10, 2, 2); },
     loisirs: P => { P('#f4c95d', 5, 2, 6, 2); P('#f4c95d', 5, 2, 1, 8); P('#f4c95d', 10, 2, 1, 7); P('#f4c95d', 3, 9, 3, 3); P('#f4c95d', 8, 8, 3, 3); }, securite: P => I.bouclier(P),
+    casque: P => { P('#aeb9c2', 3, 3, 8, 7); P('#e8eef2', 4, 2, 5, 2); P('#e8eef2', 3, 4, 2, 4); P('#6d7a88', 3, 9, 8, 1); P('#1c2430', 6, 6, 5, 1); P('#1c2430', 8, 7, 1, 4); P('#aeb9c2', 3, 10, 3, 2); P('#d8503a', 6, 0, 3, 2); },
+    gants: P => { P('#aeb9c2', 3, 6, 7, 5); P('#aeb9c2', 3, 2, 2, 5); P('#aeb9c2', 6, 1, 1, 6); P('#aeb9c2', 8, 2, 2, 5); P('#aeb9c2', 11, 5, 2, 4); P('#e8eef2', 3, 2, 1, 6); P('#6d7a88', 3, 10, 7, 1); P('#8a5a38', 3, 11, 7, 2); },
+    bottes: P => { P('#aeb9c2', 2, 2, 4, 8); P('#aeb9c2', 8, 2, 4, 8); P('#aeb9c2', 2, 9, 5, 3); P('#aeb9c2', 8, 9, 5, 3); P('#e8eef2', 2, 2, 1, 7); P('#e8eef2', 8, 2, 1, 7); P('#8a5a38', 2, 2, 4, 1); P('#8a5a38', 8, 2, 4, 1); P('#6d7a88', 2, 12, 5, 1); P('#6d7a88', 8, 12, 5, 1); },
     bouclier: P => { P('#3f73b5', 3, 2, 8, 7); P('#3f73b5', 4, 9, 6, 2); P('#3f73b5', 6, 11, 2, 1); P('#f4c95d', 6, 3, 2, 7); P('#f4c95d', 4, 5, 6, 1); },
     esquive: P => { for (const y of [4, 7, 10]) P('#d8f0e2', y === 7 ? 1 : 3, y, 5, 1); P('#fff', 8, 2, 3, 3); P('#fff', 7, 5, 4, 4); P('#fff', 10, 6, 3, 1); P('#fff', 5, 9, 3, 2); P('#fff', 9, 9, 2, 3); },
     baton: P => { for (let i = 0; i < 8; i++) P('#8a5a38', 2 + i, 12 - i, 2, 1); disque(P, '#d8503a', 10, 4, 3, 3); P('#ffd34d', 9, 3, 2, 2); },
