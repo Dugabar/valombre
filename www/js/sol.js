@@ -20,7 +20,7 @@
 
   V.peindreBloc = function (esp, m, bx, by) {
     const cv = V.toile(S, S), g = cv.getContext('2d'), X0 = bx * B, Y0 = by * B;
-    if (V.interieur(m)) { for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) V.peindreCase(g, esp, m, X0 + x, Y0 + y, x * T, y * T); if (m > 1000) { g.globalCompositeOperation = 'multiply'; g.fillStyle = V.DONJONS[m].teinte; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'source-over'; } return cv; }
+    if (V.interieur(m)) { for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) V.peindreCase(g, esp, m, X0 + x, Y0 + y, x * T, y * T); if (V.chez(m)) for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) if (esp.c(m, X0 + x, Y0 + y) === C.DALLE && !esp.o(m, X0 + x, Y0 + y)) g.drawImage(V.S.blocs[4], x * T, y * T); if (m > 1000) { g.globalCompositeOperation = 'multiply'; g.fillStyle = V.chez(m) ? '#ffe6c4' : V.tour(m) ? '#c4b6ec' : V.DONJONS[m].teinte; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'source-over'; } return cv; }
     // 1. Type de sol de chaque pixel, avec une marge de 6 pixels au-dessus et 1 autour
     const M = 6, W = S + M * 2, t = new Uint8Array(W * W), n = B + 4, cases = new Uint8Array(n * n);
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) cases[y * n + x] = mou(esp, m, X0 + x - 2, Y0 + y - 2);
@@ -34,6 +34,7 @@
     }
     // 2. Couleur
     const gel = esp.gel.has(m), glace = (wx, wy, c) => c === 1 && !V.pleinSite(m, Math.floor(wx / T), Math.floor(wy / T));
+    const sais = !V.sombre(m) && !V.sous(m) && ['royaume', 'plaine', 'foret', 'marais', 'monts'].includes(V.biome(m)) && V.SAISON_SOL[V.saisonVue];
     const im = g.createImageData(S, S), D = im.data, eau = c => c === 0 || c === 1, vert = c => c === 3 || c === 4 || c === 8;
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const i = (y + M) * W + x + M, c = t[i], wx = X0 * T + x, wy = Y0 * T + y, q = P[c] || P[3]; let col;
@@ -54,6 +55,7 @@
         const l = c === 13 ? 4 : 5, rg = Math.floor(wy / l), dx = wx + (rg & 1) * 4 + Math.floor(hash(rg, 0, 330) * 3), cx = Math.floor(dx / 8), jx = ((dx % 8) + 8) % 8, jy = wy - rg * l; s = 1.2 + hash(cx, rg, 331) * 1.9; if (jy === l - 1 || jx === 7) s = 0; else if (jy === 0) s += .8; if (vert(h0)) s = 0;
       } else { const r = hash(wx >> 1, wy >> 1, 340); if (r < .035) s += 1.4; else if (r > .97) s -= 1.4; if (vert(h0) || vert(t[i - W * 2])) s -= 1.3; }
       if (!col) { s += (BAY[(wy & 3) * 4 + (wx & 3)] / 16 - .5) * .55; col = q[Math.max(0, Math.min(3, Math.floor(s)))]; }
+      if (sais && vert(c)) { const f = sais[3] * (.75 + bruit(wx / 13, wy / 13, 345) * .5); col = [col[0] + (sais[0] - col[0]) * f, col[1] + (sais[1] - col[1]) * f, col[2] + (sais[2] - col[2]) * f]; }
       const o = (y * S + x) * 4; D[o] = col[0]; D[o + 1] = col[1]; D[o + 2] = col[2]; D[o + 3] = 255;
     }
     g.putImageData(im, 0, 0);
@@ -63,6 +65,7 @@
       if (c === C.PONT) { g.drawImage(V.S.blocs[4], px, py); g.fillStyle = '#5a3a24'; if (esp.c(m, wx, wy + 1) !== C.PONT) g.fillRect(px, py + 14, 16, 2); if (esp.c(m, wx, wy - 1) !== C.PONT) g.fillRect(px, py, 16, 1); }
       else if (V.solide(esp, m, wx, wy)) roche(g, esp, m, wx, wy, px, py);
     }
+    if (V.sombre(m)) { g.globalCompositeOperation = 'multiply'; g.fillStyle = '#9a86cc'; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'source-over'; }
     return V.lisser(cv, 1, true);
   };
   const TEINTES = { feu: ['#2a2024', '#43353a', '#574549', '#6a565a', '#83696a'], froid: ['#4b566a', '#6d7c92', '#8a9ab0', '#b4c3d4', '#eef5fb'], sable: ['#6e4f35', '#94704b', '#b28a5e', '#c9a374', '#e2c190'], 0: ['#4b4654', '#6b6474', '#837b8a', '#9a92a0', '#b6aebb'], 2: ['#2b2732', '#4a4351', '#5f5667', '#756a7c', '#90839a'] };

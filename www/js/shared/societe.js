@@ -73,7 +73,7 @@
     detail(p, v) {
       const g = this.gradeDe(v, p.cle), dispo = {}; for (const r in V.RES) { const n = this.reste(p, v, r); dispo[r] = n === Infinity ? -1 : n; }
       const la = new Set([...this.joueurs.values()].map(q => q.cle));
-      return { grade: g, dispo, jrn: v.jrn.slice(0, 20), hab: v.hab, dem: g >= V.DROITS.admettre ? v.dem.map(d => d.nom) : [], gens: v.membres.map(c => { const f = this.ficheDe(c); return [f ? f.nom : '?', this.gradeDe(v, c), V.rangHonneur(f && f.honneur || 0), la.has(c) ? 1 : 0]; }).sort((a, b) => b[1] - a[1]) };
+      return { grade: g, dispo, jrn: v.jrn.slice(0, 20), hab: v.hab || [], dem: g >= V.DROITS.admettre ? v.dem.map(d => d.nom) : [], gens: v.membres.map(c => { const f = this.ficheDe(c); return [f ? f.nom : '?', this.gradeDe(v, c), V.rangHonneur(f && f.honneur || 0), la.has(c) ? 1 : 0]; }).sort((a, b) => b[1] - a[1]) };
     },
     places(v) { return V.PLACES[v.guilde ? 1 : 0]; },
     // Pourquoi il ne peut pas entrer dans ce village, ou rien
