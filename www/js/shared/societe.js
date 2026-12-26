@@ -223,7 +223,7 @@
       const j = p.faction ? Math.ceil(7 - (Date.now() - (p.facT || 0)) / 864e5) : 0; return j > 0 ? 'Tu viens de prêter serment ailleurs. Reviens dans ' + j + ' jour' + (j > 1 ? 's' : '') + '.' : null;
     },
     emissaire(p, n) {
-      const f = n.faction, F = V.FACTIONS[f], qui = n.nom + ', émissaire ' + (f === 'ambre' ? 'd’' : 'de ') + F.nom; if (p.faction === f) return p.envoyer({ k: 'dlg', nom: qui, txt: 'Content de te voir ! L’Ombre gagne du terrain aux frontières. Prépare-toi : bientôt, il faudra rallumer les brasiers.' });
+      const f = n.faction, F = V.FACTIONS[f], qui = n.nom + ', émissaire ' + (f === 'ambre' ? 'd’' : 'de ') + F.nom; if (p.faction === f) return p.envoyer({ k: 'dlg', nom: qui, txt: 'Content de te voir ! L’Ombre gagne du terrain aux frontières. Trois territoires attendent qu’on rallume leur brasier. Regarde Menu, Guerre.' });
       const non = this.refusFaction(p); p.envoyer({ k: 'dlg', nom: qui, txt: F.dit + ' ' + (non || F.metier + (p.faction ? ' Quitterais-tu ' + V.FACTIONS[p.faction].nom + ' pour nous ?' : ' Veux-tu nous rejoindre ?')), ...(non ? {} : { choix: ['Rejoindre ' + F.nom], rep: 'fac_' + f }) });
     },
   });

@@ -91,6 +91,7 @@
       case 'alerte': V.son('alerte'); V.ui.info(m.txt, true); break;
       case 'mort': V.son('mort'); V.ui.fondu(); V.ui.info(m.txt, true); break;
       case 'dlg': V.ui.dialogue(m.nom, m.txt, m.choix, m.rep); break;
+      case 'guerre': J.guerre = m; V.ui.maj(); break;
       case 'panneau': V.ui.ouvrir(m.p); break;
       case 'rares': J.rares = m; J.pvr = V.pouvoirs(m); V.ui.maj(); break;
       case 'butin': { const [q, col] = V.QUALITES[m.o.q]; V.son(m.o.q > 2 ? 'age' : 'quete'); V.vibrer(30); poussiere(J.moiPos.x, J.moiPos.y - 12, col, m.o.q * 8); J.neufs = true; if (m.o.q > 2) V.ui.annoncer(V.nomObjet(m.o), q + (m.mis ? ', déjà sur toi' : ', dans ton sac')); else V.ui.info('Objet trouvé : ' + V.nomObjet(m.o) + ' (' + q.toLowerCase() + ')', true); V.ui.maj(); break; }
@@ -255,7 +256,7 @@
     if (V.MONSTRES[e.k].cache && !e.st) { g.drawImage(S.souche, Math.round(e.x) - 8, Math.round(e.y) - 10); return; }   // on dirait une simple souche
     if (e.st === 5) { ombre(e.x, e.y + 2, 9); if (Math.random() < .5) part.push({ x: e.x + Math.random() * 20 - 10, y: e.y, vx: 0, vy: -26, t: .4, c: '#7a5a3c', l: 2 }); return; }   // sous terre
     if (e.st !== 6) e.sautT = 0; else if (!e.sautT) e.sautT = horloge;
-    const x = net(e.x), y = net(e.y), s = V.MONSTRES[e.k], choc = chocs.has(e.id) || e.st === 2 && Math.floor(horloge * 6) & 1, chef = s.chef, saut = e.sautT ? Math.sin(Math.min(1, (horloge - e.sautT) / .7) * Math.PI) * (chef ? 34 : 20) : 0, bouge = e.st !== 4 && Math.hypot(e.cx - e.x, e.cy - e.y) > .6;
+    const x = net(e.x), y = net(e.y), s = V.MONSTRES[e.k], choc = chocs.has(e.id) || e.st === 2 && Math.floor(horloge * 6) & 1, chef = s.chef || s.grand, saut = e.sautT ? Math.sin(Math.min(1, (horloge - e.sautT) / .7) * Math.PI) * (chef ? 34 : 20) : 0, bouge = e.st !== 4 && Math.hypot(e.cx - e.x, e.cy - e.y) > .6;
     if (S[e.k].length === 4) personnageM(S[e.k], e, bouge, choc);
     else { ombre(x, y + 2, s.r); const f = S[e.k][e.d || 1][Math.floor(horloge * (e.k === 'chauve' ? 9 : 5) + e.id) & (bouge || s.vole || e.k === 'gelee' ? 1 : 0)], t = e.st === 2 ? Math.round(Math.sin(horloge * 50)) : 0; {
       const mou = e.k === 'gelee' ? .13 : s.vole ? .03 : bouge ? .05 : .025, w = Math.sin(horloge * (e.k === 'gelee' ? 7 : bouge ? 13 : 2.6) + e.id), ly = 1 + w * mou + (e.st === 2 ? -.1 : saut ? .08 : 0);
@@ -284,7 +285,7 @@
       if (!nuitee) for (let i = occ; i < v.pop; i++) aller(fx - 26 + i * 9, fy + 6, fx + 30 - i * 5, fy + 22 + i * 3, n++, 5, null, prends(''));
     }
   }
-  const PROJ = { epine: '#8fd068', goutte: '#8fe3ff', flamme: '#ff9a3c', glacon: '#d8f4ff', boule: '#ffd34d', os: '#e6e2cf' };
+  const PROJ = { epine: '#8fd068', goutte: '#8fe3ff', flamme: '#ff9a3c', glacon: '#d8f4ff', boule: '#ffd34d', os: '#e6e2cf', plume: '#a58be0' };
   let horlogeMonde = 0;
 
   function dessiner(dt) {
@@ -323,8 +324,8 @@
       else if (o === O.BORNE) { const ev = J.atlas.bornes.includes(m); liste.push({ y: bas, f: () => { g.drawImage(S.borne[ev ? 1 : 0], cx - 11, bas - 33); if (ev) { g.fillStyle = `rgba(150,240,255,${.35 + .3 * Math.sin(horloge * 2.4)})`; g.fillRect(cx - 2, bas - 25, 4, 9); } } }); omb.push([S.borne[0], cx, bas, 8]); if (ev) lum.push([cx, bas - 18, 64, 'jour']); }
       else if (o === O.LUEUR) { const l = V.lieu(m, x, y); if (lueurVive(l)) { const f = .5 + .5 * Math.sin(horloge * 3), u = (horloge * .7) % 1; liste.push({ y: bas, f: () => { g.drawImage(S.objet, cx - 7, bas - 12); g.fillStyle = `rgba(255,240,170,${1 - u})`; g.fillRect(cx - 5 + Math.floor(u * 3), bas - 12 - Math.floor(u * 12), 2, 2); g.fillRect(cx + 4, bas - 8 - Math.floor(((u + .5) % 1) * 14), 1, 2); g.fillStyle = `rgba(255,255,255,${f})`; g.fillRect(cx - 1, bas - 14, 2, 5); g.fillRect(cx - 3, bas - 12, 6, 1); } }); lum.push([cx, bas - 6, 44, 'feu']); } }
       else if (o === O.MONUMENT) {
-        const l = V.lieu(m, x, y), fait = l.vue === 'brasier' ? J.atlas.trouv.includes(l.id) : J.atlas.secr.includes(m);
-        if (l.vue === 'brasier') { liste.push({ y: bas, f: () => { g.drawImage(S.brasier, cx - 13, bas - 21); if (fait) for (let i = 0; i < 4; i++) { const a = Math.sin(horloge * 9 + i * 1.7) * 2, k = 9 + Math.sin(horloge * 7 + i * 2) * 4; g.fillStyle = i & 1 ? '#ffd34d' : '#ff7a3c'; g.fillRect(cx - 7 + i * 4 + a * .4, bas - 17 - k, 4, k); } } }); omb.push([S.brasier, cx, bas, 9]); if (fait) { lum.push([cx, bas - 18, 150 + Math.sin(horloge * 8) * 5, 'feu']); if (V.effets && Math.random() < dt * 5) part.push({ x: cx + Math.random() * 8 - 4, y: bas - 26, vx: 3, vy: -20, g: -4, t: 1.4, c: '#ffb04a', l: 1 }); } }
+        const l = V.lieu(m, x, y), camp = l.id.startsWith('guerre') && J.guerre ? J.guerre.t[m].de : '', fait = camp || l.vue === 'brasier' ? !!camp || J.atlas.trouv.includes(l.id) : J.atlas.secr.includes(m);
+        if (l.vue === 'brasier') { liste.push({ y: bas, f: () => { g.drawImage(S.brasier, cx - 13, bas - 21); if (fait) for (let i = 0; i < 4; i++) { const a = Math.sin(horloge * 9 + i * 1.7) * 2, k = 9 + Math.sin(horloge * 7 + i * 2) * 4; g.fillStyle = camp === 'ombre' ? i & 1 ? '#c89aff' : '#6a3fb0' : i & 1 ? '#ffd34d' : '#ff7a3c'; g.fillRect(cx - 7 + i * 4 + a * .4, bas - 17 - k, 4, k); } } }); omb.push([S.brasier, cx, bas, 9]); if (camp && camp !== 'ombre') liste.push({ y: bas - 1, f: () => { g.drawImage(V.banniere(-1, -1, camp), cx - 27, bas - 26); g.drawImage(V.banniere(-1, -1, camp), cx + 14, bas - 26); } }); if (fait) { lum.push([cx, bas - 18, 150 + Math.sin(horloge * 8) * 5, 'feu']); if (V.effets && Math.random() < dt * 5) part.push({ x: cx + Math.random() * 8 - 4, y: bas - 26, vx: 3, vy: -20, g: -4, t: 1.4, c: camp === 'ombre' ? '#b48aff' : '#ffb04a', l: 1 }); } }
         else { const s = l.vue === 'stele' ? S.stele[fait ? 1 : 0] : S.menhir; omb.push([s, cx, bas, 6]); liste.push({ y: bas, f: () => g.drawImage(s, cx - (s.width >> 1), bas - s.height + 2) }); if (fait || l.vue === 'stele') lum.push([cx, bas - 12, fait ? 50 : 26, 'jour']); }
       }
       else if (o === O.TRESOR) liste.push({ y: bas, f: () => { ombre(cx, bas, 7); g.drawImage(S.coffre[tresorPris(m, x, y) ? 1 : 0], cx - 9, bas - 14); } });
@@ -356,13 +357,14 @@
         if (b.t === 'fontaine' && Math.random() < dt * 8) part.push({ x: bx + 8, y: by - 2, vx: (Math.random() - .5) * 22, vy: -14, t: .5, c: '#c8f0fa', l: 1 });
       }
       for (const n of V.PNJ) if (n.m === m) liste.push({ y: n.y * T, f: () => { if (n.objet) { ombre(n.x * T, n.y * T + 1, 13); g.drawImage(S.tableau, n.x * T - 15, n.y * T - 27); return; } personnage(n.look < 10 ? S.joueurs[n.look] : S.pnj[n.look - 10], n.x * T, n.y * T, Math.hypot(n.x * T - p.x, n.y * T - p.y) < 40 ? V.dir4(Math.atan2(p.y - n.y * T, p.x - n.x * T)) : 1, 0, -900, 1); } });
+      const nid = J.guerre && J.guerre.corb; if (nid && nid.m === m) { const [a, b] = V.nidEn(m), X = (a + 2.8) * T, Y = (b + .6) * T; liste.push({ y: Y, f: () => { ombre(X, Y, 13); g.drawImage(S.nid[nid.n - 1], X - 20, Y - 42); } }); lum.push([X, Y - 30, 40, 'lave']); }
       if (!m) for (const n of V.PNJ) if (n.faction) liste.push({ y: n.y * T - 3, f: () => g.drawImage(V.banniere(-1, -1, n.faction), n.x * T + 8, n.y * T - 25) });
       villageois(liste, camX, camY, camX + L, camY + H);
     }
     const f = Math.min(1, dt * 13);
     for (const [s, x, bas, l] of omb) if (V.effets && jour > .1) projeter(s, x, bas); else ombre(x, bas, l);
     for (const e of J.ents.values()) {
-      if (e.k === 'fleche' || e.k === 'os' || e.k === 'caillou' || PROJ[e.k]) { e.x += (e.cx - e.x) * Math.min(1, dt * 25); e.y += (e.cy - e.y) * Math.min(1, dt * 25); liste.push({ y: e.y + 8, f: () => { g.save(); g.translate(Math.round(e.x), Math.round(e.y)); if (e.k === 'fleche') { g.rotate(e.d); g.fillStyle = '#1c2430'; g.fillRect(-7, -1.5, 15, 3); g.fillStyle = '#d2a873'; g.fillRect(-6, -.5, 10, 1); g.fillStyle = '#eef3f6'; g.fillRect(4, -1, 3, 2); } else { g.rotate(horloge * 12); g.fillStyle = '#1c2430'; g.fillRect(-5, -4, 10, 8); g.fillStyle = PROJ[e.k] || '#8d979f'; g.fillRect(-4, -3, 8, 6); } g.restore(); } }); continue; }
+      if (e.k === 'fleche' || e.k === 'fleche_e' || e.k === 'os' || e.k === 'caillou' || PROJ[e.k]) { e.x += (e.cx - e.x) * Math.min(1, dt * 25); e.y += (e.cy - e.y) * Math.min(1, dt * 25); liste.push({ y: e.y + 8, f: () => { g.save(); g.translate(Math.round(e.x), Math.round(e.y)); if (e.k === 'fleche' || e.k === 'fleche_e') { g.rotate(e.d); g.fillStyle = '#1c2430'; g.fillRect(-7, -1.5, 15, 3); g.fillStyle = '#d2a873'; g.fillRect(-6, -.5, 10, 1); g.fillStyle = '#eef3f6'; g.fillRect(4, -1, 3, 2); } else { g.rotate(horloge * 12); g.fillStyle = '#1c2430'; g.fillRect(-5, -4, 10, 8); g.fillStyle = PROJ[e.k] || '#8d979f'; g.fillRect(-4, -3, 8, 6); } g.restore(); } }); continue; }
       e.x += (e.cx - e.x) * f; e.y += (e.cy - e.y) * f;
       if (e.k === 'c') { const q = J.qui.get(e.id) || { look: 0 }; liste.push({ y: e.y, f: () => personnage(S.villageois[q.look % 3], e.x, e.y, e.d, e.st, e.id, 2) }); }
       else if (e.k === 'j') { const q = J.qui.get(e.id) || { look: 0, epee: 1 }; liste.push({ y: e.y, f: () => personnage(S.joueurs[q.look], e.x, e.y, e.d, e.st, e.id, q.epee) }); lum.push([e.x, e.y - 8, 56, 'jour']); }
@@ -402,7 +404,7 @@
       const c = mt.k === 'brume' ? '206,216,226' : '222,184,118', a = mt.f * (1 - sombre * .55), v = g.createRadialGradient(L / 2, H / 2 + 6, 26, L / 2, H / 2 + 6, Math.max(L, H) * .56); v.addColorStop(0, `rgba(${c},${.08 * a})`); v.addColorStop(.55, `rgba(${c},${.55 * a})`); v.addColorStop(1, `rgba(${c},${.92 * a})`); g.fillStyle = v; g.fillRect(0, 0, L, H);
       if (V.effets) { g.fillStyle = `rgba(${mt.k === 'brume' ? '255,255,255' : '250,222,160'},${.13 * a})`; for (let i = 0; i < 9; i++) { const l = 60 + V.hash(i, 6, 5) * 90, x = V.hash(i, 1, 6) * L * 2 + horloge * (mt.k === 'sable' ? 90 : 9) * (1 + i % 3 * .3) - camX * .9, y = V.hash(i, 2, 6) * H * 2 - camY * .9; g.fillRect(Math.round(((x % (L + 160)) + L + 160) % (L + 160)) - 160, Math.round(((y % H) + H) % H), l, mt.k === 'sable' ? 2 : 7); } }
     }
-    V.ambiance([...J.ents.values()].some(e => V.MONSTRES[e.k]?.chef) ? 'gardien' : !air ? 'crypte' : sombre > .5 ? 'nuit' : bio);
+    V.ambiance([...J.ents.values()].some(e => V.MONSTRES[e.k]?.chef || V.MONSTRES[e.k]?.grand) ? 'gardien' : !air ? 'crypte' : sombre > .5 ? 'nuit' : bio);
   }
   // Dit en une ligne ce que le nouveau temps change
   let dernierTemps = '';
@@ -448,6 +450,10 @@
     const q = J.moi.quete, m = J.moiPos.m, d = J.moi.drap, S = V.SALLES, s = n => [(S[n].cx + .5) * T, (S[n].cy + .5) * T];
     if (m === 1) return q > 8 ? [(S.entree.cx + .5) * T, (S.entree.y + 9) * T] : s(!J.moi.eq.arc ? 'arc' : !d.oeil ? 'centre' : !d.cle ? 'cle' : 'gardien');
     if (m > 1000) { const z = V.salles(m), o = V.DONJONS[m].objet, c = n => [(z[n].cx + .5) * T, (z[n].cy + .5) * T]; return d['b' + m] ? [(z.gardien.cx + .5) * T, (z.gardien.y - .5) * T] : c(!d[o] ? 'objet' : !d['g' + m] ? 'leviers' : !d['k' + m] ? 'cle' : 'gardien'); }
+    if (J.guerre && V.surf(m) && (J.suivi === 'corbeau' || String(J.suivi).startsWith('g:'))) {
+      const c = J.guerre.corb, M = J.suivi === 'corbeau' ? c && c.m : +J.suivi.slice(2); if (!M && M !== 0) return null; if (M !== m) return versCarte(M);
+      const f = J.suivi === 'corbeau' ? null : V.fort(M), [a, b] = f ? [f.x, f.y] : V.nidEn(M); return [(a + .5) * T, (b + .5) * T];
+    }
     if (V.DONJONS[J.suivi] && V.surf(m)) { const e = V.entree(J.suivi); return e.m === m ? [(e.x + .5) * T, (e.y + 1) * T] : versCarte(e.m); }
     if (m) return null; if (q === 0) return [V.PNJ[0].x * T, V.PNJ[0].y * T]; if (q === 6 && J.avoir('lingot') >= 5) return [121 * T, 151 * T]; if (q === 7 || q === 8) return [128.5 * T, 68 * T]; return null;
   };

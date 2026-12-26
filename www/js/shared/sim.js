@@ -25,7 +25,7 @@
       for (const [k, b] of s.blocs || []) this.esp.blocs.set(k, b);
       for (const [k, c] of s.sols || []) this.esp.sol(k, c);
       for (const v of this.villages.values()) { v.stock = { ...zero(V.RES), ...v.stock }; v.humeur ??= 60; v.impot ??= 1; if (!v.cite) this.bilan(v); }   // anciennes sauvegardes
-      for (const v of this.villages.values()) this.reglerVillage(v); this.equipes = new Map(); this.compas = new Map(); this.creerHameaux(); this.points = this.pointsCrypte(); if (s.fin) this.rattraper(s.fin);
+      for (const v of this.villages.values()) this.reglerVillage(v); this.equipes = new Map(); this.compas = new Map(); this.gSauve = s.guerre; this.creerHameaux(); this.points = this.pointsCrypte(); if (s.fin) this.rattraper(s.fin);
     }
     creerCite() {
       const { x, y } = V.CITE;
@@ -406,7 +406,7 @@
         const vu = q => q.m === p.m && Math.abs(q.x - p.x) < VUE_X && Math.abs(q.y - p.y) < VUE_Y, e = [], qui = [];
         for (const q of J) if (q !== p && vu(q)) { e.push([q.id, 'j', r(q.x), r(q.y), q.dir, q.terre ? 2 : q.marche, r(q.pv / q.pvMax)]); if (!p.connus.has(q.id)) { p.connus.add(q.id); qui.push(this.carteVisite(q)); } }
         for (const o of M) if (vu(o)) e.push(lig(o));
-        for (const c of this.compas.values()) if (vu(c)) { e.push([c.id, 'c', r(c.x), r(c.y), c.dir, c.marche, 1]); if (!p.connus.has(c.id)) { p.connus.add(c.id); qui.push([c.id, c.nom, c.look, 1, 0, '', '']); } }
+        for (const c of [...this.compas.values(), ...(this.gardes ? this.gardes.values() : [])]) if (vu(c)) { e.push([c.id, 'c', r(c.x), r(c.y), c.dir, c.marche, 1]); if (!p.connus.has(c.id)) { p.connus.add(c.id); qui.push([c.id, c.nom, c.look, 1, 0, '', '']); } }
         for (const f of F) if (vu(f)) e.push([f.id, f.k, r(f.x), r(f.y), r(f.a), 0, 1]);
         const s = { k: 's', t: r(this.t), e }; if (qui.length) s.qui = qui;
         const fx = this.fx.filter(vu); if (fx.length) s.fx = fx.map(q => [r(q.x), r(q.y), ...q.o]);

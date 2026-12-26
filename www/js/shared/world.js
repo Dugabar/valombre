@@ -120,7 +120,7 @@
       }
       if (y % 4 === 3) yield;
     }
-    const ham = V.hameau(m); if (ham) disque(...V.borne(m), 14, (x, y, d) => { const k = y * N + x; if (d < 12.5 || cases[k] <= C.EAU || cases[k] === C.FALAISE || cases[k] === C.LAVE) { cases[k] = base; obj[k] = 0; } });
+    const ham = V.hameau(m) || V.fort && V.fort(m); if (ham) disque(...V.borne(m), 14, (x, y, d) => { const k = y * N + x; if (d < 12.5 || cases[k] <= C.EAU || cases[k] === C.FALAISE || cases[k] === C.LAVE) { cases[k] = base; obj[k] = 0; } });
     s.entrees = entrees(s, seed, m); creuserEntrees(s);
     const [hx, hy] = V.borne(m); let n = 1; for (const q of V.portes(m)) chemin(s, hx, hy, ...devant(q, 5, 0), n++, seed);
     // Ruines : la première est au bout d'un chemin, la seconde se mérite

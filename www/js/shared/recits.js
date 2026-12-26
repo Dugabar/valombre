@@ -174,10 +174,11 @@
     s487: [487, 100, 194, 'stele'],
   };
   const parCarte = {};
-  for (const [id, [m, x, y, vue]] of Object.entries(V.POINTS)) {
+  V.ajouterLieu = (id, m, x, y, vue) => {
     const l = parCarte[m] || (parCarte[m] = []); l.push({ id, m, x, y, vue });
     if (vue === 'stele' && V.SECRETS[m].t === 'ordre') [[0, -3], [3, 0], [0, 3], [-3, 0]].forEach(([a, b], n) => l.push({ id: id + n, m, x: x + a, y: y + b, vue: 'menhir', n }));
-  }
+  };
+  for (const [id, l] of Object.entries(V.POINTS)) V.ajouterLieu(id, ...l);
   V.lieux = m => parCarte[m] || [];
   V.lieu = (m, x, y) => V.lieux(m).find(l => l.x === x && l.y === y);
   // Étape en cours d'une histoire pour un joueur : hist[id] vaut le numéro de l'étape, ou -1 une fois finie
