@@ -74,6 +74,7 @@ body.grands .rond{zoom:1.18}body.grands #infos{bottom:246px}#onglets .neuf::afte
 body.gaucher #bA{right:auto;left:18px}body.gaucher #bB{right:auto;left:118px}body.gaucher #bC{right:auto;left:108px}body.gaucher #bD{right:auto;left:22px}body.gaucher #bW{right:auto;left:96px}body.gaucher #bM{right:auto;left:26px}
 @media(orientation:landscape){body.gaucher #bD{left:196px}body.gaucher #bW{left:166px}body.gaucher #bM{left:228px}body.gaucher #infos{left:32%;right:22%}body.grands #infos{bottom:24px}}
 @media(prefers-reduced-motion:reduce){#coeurs.mal,.montre,#quete.neuf,#fondu.va{animation:none}}
+.livre{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:10px}.livre figure{margin:0;padding:8px 4px;background:rgba(255,255,255,.07);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;text-align:center;font-size:13px;line-height:1.2}.livre small{display:block;opacity:.7}
 </style>
 </head>
 <body>
@@ -132,11 +133,13 @@ body.gaucher #bA{right:auto;left:18px}body.gaucher #bB{right:auto;left:118px}bod
 <script src="js/shared/tour.js"></script>
 <script src="js/shared/reflet.js"></script>
 <script src="js/sprites.js"></script>
+<script src="js/dessins.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/net.js"></script>
 <script src="js/sol.js"></script>
 <script src="js/jeu.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/panneaux.js"></script>
 <script src="js/guide.js"></script>
 <script>for (const [b, k] of [['bChat', 'parler'], ['bMenu', 'menu'], ['bBloc', 'bloc']]) document.getElementById(b).innerHTML = `<img src="${V.url[k]}" width="30" height="30" alt="">`;</script>
 </body>

@@ -11,7 +11,7 @@
   Object.assign(V.DEFIS, { page: 'Remplir un quart d’un chapitre du grand livre', livre: 'Terminer un chapitre du grand livre', peche3: 'Pêcher un poisson rare' }); Object.assign(V.HONNEUR, { livre: 15 });
   const { joindre, moiPlus, chasse, trouver, noterPoisson } = M;
   Object.assign(M, {
-    joindre(...a) { const p = joindre.apply(this, a); p.livre = { b: {}, p: {}, l: {}, ...p.livre }; for (const o of p.rar || []) if (o.q === 4) p.livre.l[o.b] = p.livre.l[o.b] || 1; p.livre.n = p.livre.n || {}; return p; },
+    joindre(...a) { const p = joindre.apply(this, a); p.livre = { b: {}, p: {}, l: {}, ...p.livre }; for (const o of p.rar || []) if (o.q === 4) p.livre.l[o.b] = p.livre.l[o.b] || 1; for (const [d, k] of [['relique', 'golem'], ['b1001', 'ronceroi'], ['b1002', 'murene'], ['b1003', 'titan'], ['corbeau', 'corbeau']]) if (p.drap[d]) p.livre.b[k] = p.livre.b[k] || 1; p.livre.n = p.livre.n || {}; return p; },
     moiPlus(p) { return { ...moiPlus.call(this, p), livre: p.livre }; },
     noter1(p, c, k) {
       const l = p.livre; if (!l || !V.LIVRE[c][1]().includes(k)) return false; const neuf = !l[c][k]; l[c][k] = (l[c][k] || 0) + 1; if (!neuf) return false; p.sale = true;

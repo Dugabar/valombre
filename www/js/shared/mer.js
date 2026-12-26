@@ -62,5 +62,6 @@
       p.epa.push(id); const n = V.niveau(p.m); this.fxA(p.m, p.x, p.y, ['soin', p.id]); this.gagner(p, 'or', 20 + n * 5); this.gagner(p, 'diamant', 1 + (alea() < .4 ? 1 : 0), p.x, p.y - 26); this.trouver(p, V.forger(p.m, 0, 2)); this.honorer(p, V.HONNEUR.epave); this.defi(p, 'epave'); if (p.epa.length >= 10) this.defi(p, 'dixep');
     },
   });
-  M.rivage = function (p, r) { if (!V.surf(p.m)) return null; const x = Math.floor(p.x / T), y = Math.floor(p.y / T); let b = null, d = 99; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const e = Math.hypot(i, j); if (e < d && eau(this.esp.c(p.m, x + i, y + j)) && this.esp.libre(p.m, (x + i + .5) * T, (y + j + .5) * T, { vogue: 1 })) { d = e; b = [x + i, y + j]; } } return b; };
+  M.rivage = function (p, r) { if (!V.surf(p.m)) return null; const x = Math.floor(p.x / T), y = Math.floor(p.y / T); const large = (a, c) => { let n = 0; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) if (eau(this.esp.c(p.m, a + u, c + v))) n++; return n > 5; };   // pas une simple flaque
+    let b = null, d = 99; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const e = Math.hypot(i, j); if (e < d && eau(this.esp.c(p.m, x + i, y + j)) && large(x + i, y + j) && this.esp.libre(p.m, (x + i + .5) * T, (y + j + .5) * T, { vogue: 1 })) { d = e; b = [x + i, y + j]; } } return b; };
 })(globalThis.V);

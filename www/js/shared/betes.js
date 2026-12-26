@@ -109,7 +109,7 @@
         if (o.k === 'scarabee' && o.coup) for (let i = 0; i < (rage ? 3 : 2); i++) { if ([...this.mobs.values()].filter(q => q.sbire === o.id).length > 4) break; const a = alea() * TAU, x = o.x + Math.cos(a) * 34, y = o.y + Math.sin(a) * 34; if (this.esp.libre(o.m, x, y)) this.naitre('scorpion', o.m, x, y, { sbire: o.id }); }
         return passe('sonne', rage ? 1.7 : 2.2);
       }
-      aller(vers, s.v * (rage ? 1.4 : 1)); o.st = 'cherche'; if (o.st_t <= 0 && d < 130) { o.coup = !o.coup; const charge = o.k === 'mammouth' && o.coup; if (!charge && d > 62) { o.coup = !o.coup; return; } passe('vise', .95); if (!charge) this.zone(o.m, o.x, o.y, 52, .95); }
+      aller(vers, s.v * (rage ? 1.4 : 1)); o.st = 'cherche'; if (o.st_t <= 0 && d < 130) { o.coup = !o.coup; const charge = o.k === 'mammouth' && o.coup; if (!charge && d > 62 && o.k !== 'tortue' && !(o.k === 'scarabee' && o.coup)) return; passe('vise', .95); if (!charge) this.zone(o.m, o.x, o.y, 52, .95); }
     },
     tic(dt) { this.ticFamiliers(dt); if ((this.accGeant = (this.accGeant || 0) + dt) > 1) { this.accGeant = 0; this.ticGeants(); } tic.call(this, dt); },
   });

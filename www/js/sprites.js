@@ -300,7 +300,7 @@
   };
   S.renardgivre = palir(S.loup, '#d8f3ff', .58);
   S.tableau = V.toile(30, 30); { const x = S.tableau.getContext('2d'), P = (c, a, b, l, h) => { x.fillStyle = c; x.fillRect(a, b, l, h); }; P('#1c2430', 3, 4, 4, 26); P('#1c2430', 23, 4, 4, 26); P('#7a4d30', 4, 5, 2, 24); P('#7a4d30', 24, 5, 2, 24); P('#1c2430', 0, 5, 30, 18); P('#a9743f', 1, 6, 28, 16); P('#c98f55', 1, 6, 28, 2); P('#1c2430', 0, 1, 30, 5); P('#c4412f', 1, 2, 28, 3); P('#f3ead2', 4, 9, 7, 9); P('#fff', 13, 10, 6, 7); P('#f3ead2', 21, 9, 6, 8); P('#c4412f', 7, 9, 1, 1); P('#c4412f', 16, 10, 1, 1); P('#c4412f', 24, 9, 1, 1); for (const [a, b] of [[5, 12], [5, 14], [14, 13], [14, 15], [22, 12], [22, 14]]) P('#8a7a62', a, b, 4, 1); }
-  V.icones = {}; V.url = {};
+  V.icones = {}; V.url = {}; V.outils = { dessin, disque, miroir, teinte, humain, bete, feuillage };
   for (const k in I) { V.icones[k] = dessin(14, 14, I[k]); V.url[k] = V.vue(V.icones[k]); }
 
   // Sol : une case peinte selon son type et ses voisines

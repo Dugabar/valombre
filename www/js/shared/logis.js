@@ -23,7 +23,7 @@
     sortirPiece(p) { const v = V.chez(p.m) && this.villages.get(p.m - 1e8); if (v) return this.poserEn(p, v.m, v.x + 1, v.y + 3); this.versFoyer(p); this.replacer(p); },
   });
   Object.assign(A, {
-    entrer(p, m) { const b = this.batProche(p, 'foyer', 6), v = b && this.villages.get(b.v); if (!v || v.cite || p.drap.vogue) return; if (v.id !== p.village && !v.ouvert) return this.dire(p, 'La porte est fermée.'); p.m = V.numMaison(v.id); p.x = (X0 + 6.5) * T; p.y = (Y0 + H - .6) * T; p.bud = 60; this.replacer(p); },
+    entrer(p, m) { const b = this.batProche(p, 'foyer', 6), v = b && this.villages.get(b.v); if (!v) return this.dire(p, 'Approche-toi du Foyer pour entrer.'); if (v.cite || p.drap.vogue) return; if (v.id !== p.village && !v.ouvert) return this.dire(p, 'La porte est fermée.'); p.m = V.numMaison(v.id); p.x = (X0 + 6.5) * T; p.y = (Y0 + H - .6) * T; p.bud = 60; this.replacer(p); },
     meubler(p, m) {
       const v = this.vil(p), x = m.x | 0, y = m.y | 0; if (!v || p.m !== V.numMaison(v.id) || !possede(V.MEUBLES, m.t) || Math.hypot((x + .5) * T - p.x, (y + .5) * T - p.y) > 3 * T) return; if (!this.droit(p, 'batir')) return; const d = V.MEUBLES[m.t], non = V.refusMeuble(this.esp, p.m, x, y); if (non) return this.dire(p, non);
       if (d.besoin && !p.drap[d.besoin]) return this.dire(p, d.dit + ' pour l’obtenir.'); if (d.dur) for (const q of this.joueurs.values()) if (q.m === p.m && q.x > x * T - 5 && q.x < (x + 1) * T + 5 && q.y > y * T - 3 && q.y < (y + 1) * T + 4) return this.dire(p, 'Recule un peu.');
