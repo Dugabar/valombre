@@ -69,8 +69,8 @@
 
   // ---- Bâtiments du bétail ----
   const avant = V.dessinBat, cache = new Map(), MUR = [0, '#a9784e', '#e2cfa6', '#b9c0c6'], TOIT = [0, '#d2a24c', '#c4513a', '#46659a'];
-  V.dessinBat = (t, age, niv) => {
-    if (t !== 'poulailler' && t !== 'bergerie') return avant(t, age, niv); const k = t + age; if (cache.has(k)) return cache.get(k); const H = 10, l = V.BATIMENTS[t].l * T, h = V.BATIMENTS[t].h * T + H, sol = t === 'bergerie' ? '#86b85a' : '#cbaa70';
+  V.dessinBat = (t, age, niv, style) => {
+    if (t !== 'poulailler' && t !== 'bergerie') return avant(t, age, niv, style); const k = t + age; if (cache.has(k)) return cache.get(k); const H = 10, l = V.BATIMENTS[t].l * T, h = V.BATIMENTS[t].h * T + H, sol = t === 'bergerie' ? '#86b85a' : '#cbaa70';
     const c = dessin(l + 2, h + 2, P0 => {
       const P = (q, x, y, a, b) => P0(q, x + 1, y + 1, a, b); P(sol, 0, H + 6, l, h - H - 6); for (let i = 0; i < 9; i++) P(teinte(sol, i & 1 ? .2 : -.15), 2 + i * 7 % (l - 5), H + 12 + i * 5 % (h - H - 14), 3, 1);
       const L = t === 'bergerie' ? 26 : 18; P(MUR[age], 2, 10, L - 4, 13); P(teinte(MUR[age], -.2), 2, 21, L - 4, 2); for (let i = 0; i < 9; i++) P(teinte(TOIT[age], i % 4 === 3 ? -.2 : i < 2 ? .25 : 0), Math.round((1 - i / 9) * 3), 2 + i, L - Math.round((1 - i / 9) * 6), 1); P('#2b1d18', L / 2 - 3, 15, 6, 8);

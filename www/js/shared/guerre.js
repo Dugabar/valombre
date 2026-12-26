@@ -132,7 +132,7 @@
     manque(m) { const q = this.guerreDe(m); return q ? q.plan.filter(([c, b]) => (this.esp.blocs.get(c) || 0) !== b) : []; },
     ticGardes(dt) {
       const g = this.g(), G = this.gardes;
-      for (const m in g.t) { const q = g.t[m], la = this.sontLa(m).length > 0, f = V.fort(+m); for (let i = 0; i < V.GARDES_MAX; i++) { const k = m + ':' + i, c = G.get(k); if (!la || i >= q.gardes || q.de === 'ombre') { if (c) G.delete(k); } else if (!c) { const l = this.arrivee({ drap: {} }, +m, f.x + [3, -3, 3, -3, 5, -5][i], f.y + [2, 2, -2, -2, 0, 0][i]) || [(f.x + 1.5) * T, (f.y + 1.5) * T]; G.set(k, { id: this.nid++, m: +m, nom: 'Garde', look: i % 3, x: l[0], y: l[1], ox: l[0], oy: l[1], dir: 1, marche: 0, cd: 0 }); } } }
+      for (const m in g.t) { const q = g.t[m], la = this.sontLa(m).length > 0, f = V.fort(+m); for (let i = 0; i < V.GARDES_MAX; i++) { const k = m + ':' + i, c = G.get(k); if (!la || i >= q.gardes || q.de === 'ombre') { if (c) G.delete(k); } else if (!c) { const l = this.arrivee({ drap: {} }, +m, f.x + [3, -3, 3, -3, 5, -5][i], f.y + [2, 2, -2, -2, 0, 0][i]) || [(f.x + 1.5) * T, (f.y + 1.5) * T]; G.set(k, { id: this.nid++, m: +m, nom: 'Garde', look: 10 + i % 3, x: l[0], y: l[1], ox: l[0], oy: l[1], dir: 1, marche: 0, cd: 0 }); } } }
       for (const c of G.values()) {
         let o = null, d = 120; for (const q of this.mobs.values()) { const s = V.MONSTRES[q.k]; if (q.m !== c.m || s.fuit || q.st === 'terre' || q.st === 'saut' || Math.hypot(q.x - c.ox, q.y - c.oy) > 170) continue; const e = dist(q, c); if (e < d) { d = e; o = q; } }
         const bx = o ? o.x : c.ox, by = o ? o.y : c.oy, arret = o ? 12 + V.MONSTRES[o.k].r : 4, dx = bx - c.x, dy = by - c.y, L = Math.hypot(dx, dy); c.marche = 0;

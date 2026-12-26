@@ -248,9 +248,10 @@
   const porte = (P, x, y, c) => { P(teinte(c, -.35), x, y, 7, 10); P(c, x + 1, y + 1, 5, 9); P('#f4c95d', x + 4, y + 5); };
   const fen = (P, x, y) => { P('#3b2a22', x, y, 6, 6); P('#ffe08a', x + 1, y + 1, 4, 4); P('#3b2a22', x + 3, y + 1, 1, 4); };
   const cache = new Map();
-  V.dessinBat = function (t, age, niv = 1) {
-    const cle = t + age + '.' + niv; if (cache.has(cle)) return cache.get(cle);
-    const d = V.BATIMENTS[t], s = STYLE[age], H = { foyer: 20, tour: 24, chateau: 34, ferme: 4, fontaine: 8, parc: 14, maison: [12, 12, 24, 36][niv] }[t] ?? 12, l = d.l * T, h = d.h * T + H;
+  V.STYLES = {};   // les couleurs de chaque faction, voir domaine-vue.js
+  V.dessinBat = function (t, age, niv = 1, style = '') {
+    const cle = t + age + '.' + niv + style; if (cache.has(cle)) return cache.get(cle);
+    const d = V.BATIMENTS[t], s = (V.STYLES[style] || STYLE)[age], H = { halle: 16, serre: 12, caravane: 14, foyer: 20, tour: 24, chateau: 34, ferme: 4, fontaine: 8, parc: 14, maison: [12, 12, 24, 36][niv] }[t] ?? 12, l = d.l * T, h = d.h * T + H;
     const c = dessin(l + 2, h + 2, P0 => {
       const P = (k, x, y, a, b) => P0(k, x + 1, y + 1, a, b), mur = (x, y, a, b) => { P(s.mur, x, y, a, b); P(teinte(s.mur, -.2), x, y + b - 2, a, 2); if (age === 2) for (let i = x; i < x + a; i += 10) P(s.bois, i, y, 1, b); if (age === 3) for (let j = y + 2; j < y + b; j += 4) for (let i = x + (j % 8 ? 2 : 5); i < x + a - 2; i += 8) P(teinte(s.mur, -.12), i, j, 4, 1); if (age === 1) for (let j = y + 3; j < y + b; j += 4) P(teinte(s.mur, -.15), x, j, a, 1); };
       const fleurs = (x, y, n) => { P('#7a4a2e', x, y, n, 2); for (let i = 0; i < n; i++) { P('#4c9a4a', x + i, y - 1); if (i % 2) P(['#ff8aa8', '#ffd34d', '#ffffff'][i % 3], x + i, y - 2); } }, tonneau = (x, y) => { P('#8a5a38', x, y, 6, 8); P('#a9784e', x + 1, y, 2, 8); P('#4b4550', x, y + 2, 6, 1); P('#4b4550', x, y + 6, 6, 1); };
@@ -272,6 +273,7 @@
       else if (t === 'marche') { P(s.bois, 2, 10, 2, h - 10); P(s.bois, l - 4, 10, 2, h - 10); P('#a9784e', 1, h - 14, l - 2, 12); P('#7a4a2e', 1, h - 5, l - 2, 5); for (let x = 0; x < l; x += 8) { P(x % 16 ? '#f5ead2' : '#d8503a', x, 4, 8, 14); P(x % 16 ? '#d8cba9' : '#a83a2a', x, 16, 8, 3); } for (let x = 4; x < l - 8; x += 9) { const k = ['#d8384a', '#f4c95d', '#62ab55', '#d9803e'][x % 4]; P(k, x, h - 17, 6, 4); P(teinte(k, .4), x + 1, h - 17, 2, 1); } }
       else if (t === 'tour') { P(teinte('#a7b1b8', -.1), 2, 10, 12, h - 10); P('#7b858c', 10, 10, 4, h - 10); P('#a7b1b8', 0, 5, 16, 7); for (const x of [0, 6, 12]) P('#a7b1b8', x, 2, 4, 4); P('#10151d', 6, 18, 3, 6); P('#d8384a', 3, h - 16, 6, 7); }
       else if (t === 'chateau') { mur(6, 26, l - 12, h - 26); for (let x = 6; x < l - 8; x += 7) P(s.mur, x, 22, 4, 5); for (const x of [0, l - 15]) { P(s.mur, x, 18, 15, h - 18); P(teinte(s.mur, -.2), x + 11, 18, 4, h - 18); toit(P, x - 0, 3, 15, 15, s.toit); fen(P, x + 4, 28); P('#d8384a', x + 7, 0, 5, 3); } P(s.mur, l / 2 - 9, 10, 18, 24); toit(P, l / 2 - 11, 0, 22, 12, s.toit); fen(P, l / 2 - 3, 18); P('#3b2a22', l / 2 - 7, h - 17, 14, 17); P('#7a4a2e', l / 2 - 5, h - 15, 10, 15); P('#f4c95d', l / 2 - 1, h - 9, 2, 2); }
+      if (V.orner) V.orner(P, { t, age, niv, style, s, l, h, H, mur, toit, porte, fen });
     });
     const r = { c, H }; cache.set(cle, r); return r;
   };

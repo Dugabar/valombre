@@ -1,25 +1,25 @@
 // Niveaux du joueur et des monstres. Chargé en dernier.
 (function (V) {
   const M = V.Monde.prototype;
-  V.NIV_MAX = 50;
+  V.NIV_MAX = 99;
   // Expérience totale pour atteindre un niveau, et niveau atteint avec une expérience
   V.xpPour = n => 14 * (n - 1) * (n + 2);
   V.nivXp = xp => { let n = 1; while (n < V.NIV_MAX && xp >= V.xpPour(n + 1)) n++; return n; };
-  // Ce que le niveau apporte : dégâts à chaque niveau, protection tous les cinq, un cœur tous les dix
-  V.gainNiveau = n => ({ force: n - 1, prot: Math.floor(n / 5), coeurs: Math.floor(n / 10) });
-  V.texteNiveau = n => ['Dégâts +1 %', ...(n % 5 ? [] : ['Protection +1']), ...(n % 10 ? [] : ['Un cœur de plus'])].join(', ');
+  // Ce que le niveau apporte : dégâts, protection, cœurs. Après 50, les gains sont deux fois plus lents, sauf les cœurs.
+  V.gainNiveau = n => { const a = Math.min(n, 50), b = n - a; return { force: a - 1 + (b >> 1), prot: Math.floor(a / 5) + Math.floor(b / 10), coeurs: Math.floor(n / 10) }; };
+  V.texteNiveau = n => { const a = V.gainNiveau(n - 1), b = V.gainNiveau(n), l = []; if (b.force > a.force) l.push('Dégâts +1 %'); if (b.prot > a.prot) l.push('Protection +1'); if (b.coeurs > a.coeurs) l.push('Un cœur de plus'); return l.join(', ') || 'Un pas de plus vers le niveau suivant'; };
 
-  // Niveau d'un monstre : trois par cran de danger de la carte, plus ce que vaut son espèce
+  // Niveau d'un monstre : trois par cran de danger près de la cité, sept au loin, plus ce que vaut son espèce
   const espece = s => (s.geant ? 10 : s.chef ? 6 : 0) + Math.min(6, Math.floor(Math.max(0, s.pv - 3) / 4) + Math.max(0, s.deg - 1));
-  V.nivMob = (k, danger, id = 0) => 1 + danger * 3 + espece(V.MONSTRES[k]) + id % 3;
+  V.nivMob = (k, danger, id = 0) => 1 + Math.min(danger, 4) * 3 + Math.max(0, danger - 4) * 7 + espece(V.MONSTRES[k]) + id % 3;
   // Un monstre bien plus faible que soi n'apprend plus grand-chose
-  V.xpMob = (mob, n) => { const s = V.MONSTRES[mob.k], e = n - mob.niv; return !s.deg || s.doux ? 0 : Math.max(1, Math.round((2 + mob.niv * 1.2) * (s.geant ? 15 : s.chef ? 8 : 1) * (mob.sbire ? .3 : 1) * (e > 10 ? .2 : e > 5 ? .5 : 1))); };
+  V.xpMob = (mob, n) => { const s = V.MONSTRES[mob.k], e = n - mob.niv, marge = Math.max(0, n - 50) / 2; return !s.deg || s.doux ? 0 : Math.max(1, Math.round((2 + mob.niv * 1.2) * (s.geant ? 15 : s.chef ? 8 : 1) * (mob.sbire ? .3 : 1) * (e > 10 + marge ? .2 : e > 5 + marge ? .5 : 1))); };
 
   // Une partie d'avant les niveaux part de ce qu'elle a accompli : honneur, savoir-faire, cartes vues et tour
   V.xpAcquise = p => Math.round((p.honneur || 0) * 1.5 + Object.values(p.met || {}).reduce((a, b) => a + b, 0) * 6 + Math.max(0, (p.vus || []).length - 1) * 5 + (p.tourR || 0) * 20);
 
   const { joindre, moiPlus, carteVisite, honorer, pratiquer, prise, naitre, soldat, amortir } = M, { pouvoirsPlus, bilanTenue } = V, COMBAT = ['epee', 'arc', 'magie'];
-  V.pouvoirsPlus = (p, actif) => { const l = pouvoirsPlus(p, actif), n = V.nivXp(p.xp || 0); if (n > 1) l.push({ force: n - 1 }); return l; };
+  V.pouvoirsPlus = (p, actif) => { const l = pouvoirsPlus(p, actif), n = V.nivXp(p.xp || 0); if (n > 1) l.push({ force: V.gainNiveau(n).force }); return l; };
   V.bilanTenue = (p, ...a) => { const b = bilanTenue(p, ...a); b.prot += V.gainNiveau(V.nivXp(p.xp || 0)).prot; return b; };
   Object.assign(M, {
     joindre(...a) {

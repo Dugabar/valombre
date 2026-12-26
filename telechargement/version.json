@@ -1,7 +1,7 @@
 {
-  "code": 22,
-  "nom": "0.20",
-  "nouveautes": "Ton personnage gagne des niveaux, et chaque monstre affiche le sien. Ta partie reçoit un niveau de départ selon ce que tu as déjà accompli.",
-  "sha256": "3f85ce78232eb48ff3cb17c438b8894fb7f306eef4a3ea5d562a2070125a032a",
-  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=22"
+  "code": 23,
+  "nom": "0.21",
+  "nouveautes": "Des cultures à planter, des plans de maison à reposer d’un geste, un style et un bâtiment pour chaque faction, des gardes à commander, et le niveau maximum passe à 99.",
+  "sha256": "c101557f903049227a45879cf0c6be050a41b134393314a94c3bea1713710e3a",
+  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=23"
 }
