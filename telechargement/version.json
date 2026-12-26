@@ -1,7 +1,7 @@
 {
-  "code": 15,
-  "nom": "0.13",
-  "nouveautes": "La grande guerre des factions : douze territoires, sept richesses, bourgs, machines de siège, traités et trois seigneurs de l'Ombre. Les savoirs ouvrent de grands choix pour ton village.",
-  "sha256": "66ea0a84cb9884fbc2b053db23f7a839f00142636758ac3f72a039e29f57833f",
-  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=15"
+  "code": 16,
+  "nom": "0.14",
+  "nouveautes": "Jouer à plusieurs sur le même Wi-Fi : un appareil héberge la partie, les autres la trouvent et la rejoignent. Ce monde est à part, ta partie hors ligne n'est pas touchée.",
+  "sha256": "9d1f52d99cef769c2038ce06b3137afc1302ddb946e43850c04b26a4867528a0",
+  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=16"
 }

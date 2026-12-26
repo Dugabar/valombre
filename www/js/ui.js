@@ -16,12 +16,14 @@
   accueil();
   const lancer = f => { profil = { nom: $('nom').value.trim(), look }; if (!profil.nom) { $('erreur').textContent = 'Choisis d’abord un nom.'; $('nom').focus(); return; } V.ecrire('valombre-nom', profil.nom); V.ecrire('valombre-look', look); $('erreur').textContent = ''; V.reveillerSon(); if (J.net) J.net.fermer(); f(); };
   $('jouerSolo').onclick = () => lancer(() => { J.net = new V.Local(profil, V.recevoir); });
-  const connecter = url => {
+  // f fabrique la connexion. Une coupure en pleine partie donne droit à quelques essais, un refus n'en donne pas.
+  const connecter = f => {
     $('erreur').textContent = 'Connexion…';
-    try { J.net = new V.EnLigne(url, profil, V.recevoir, (txt, def) => { if (def || ++essais > 6) { quitterVersAccueil(); $('erreur').textContent = txt; } else { ui.info(txt, true); setTimeout(() => connecter(url), 1000 * essais); } }); } catch { $('erreur').textContent = 'Cette adresse n’est pas valable.'; }
+    try { J.net = f(profil, V.recevoir, (txt, def) => { if (def || J.titre || ++essais > 6) { quitterVersAccueil(); $('erreur').textContent = txt; } else { ui.info(txt, true); setTimeout(() => { if (!J.titre) connecter(f); }, 1000 * essais); } }); } catch { $('erreur').textContent = 'Cette adresse n’est pas valable.'; }
   };
-  $('jouerLigne').onclick = () => lancer(() => connecter(urlEnLigne));
-  $('fAdresse').onsubmit = e => { e.preventDefault(); let a = $('adresse').value.trim(); if (!a) return; V.ecrire('valombre-serveur', a); if (!/^wss?:/.test(a)) a = 'wss://' + a.replace(/^https?:\/\//, ''); if (!/\/ws$/.test(a)) a = a.replace(/\/+$/, '') + '/ws'; lancer(() => connecter(a)); };
+  const enLigne = url => (...a) => new V.EnLigne(url, ...a); ui.connecter = connecter; ui.lancer = lancer; ui.profil = () => profil; ui.accueillir = () => quitterVersAccueil();
+  $('jouerLigne').onclick = () => lancer(() => connecter(enLigne(urlEnLigne)));
+  $('fAdresse').onsubmit = e => { e.preventDefault(); let a = $('adresse').value.trim(); if (!a) return; V.ecrire('valombre-serveur', a); if (!/^wss?:/.test(a)) a = 'wss://' + a.replace(/^https?:\/\//, ''); if (!/\/ws$/.test(a)) a = a.replace(/\/+$/, '') + '/ws'; lancer(() => connecter(enLigne(a))); };
   // Version installée et dernière version publiée. Le téléchargement est fait par l'application Android.
   const app = window.ValombreApp, etatMaj = { etat: app ? 'cherche' : '', nom: '' };
   function dessinerMaj() {
@@ -31,7 +33,7 @@
   V.maj = e => { Object.assign(etatMaj, e); dessinerMaj(); };
   $('bMaj').onclick = () => { if (etatMaj.etat === 'prete') app.installer(); else { V.maj({ etat: 'cherche' }); app.verifier(); } };
   dessinerMaj(); if (app) app.verifier();
-  function quitterVersAccueil() { V.guideFin(); if (J.net) { J.net.fermer(); J.net = null; } J.titre = true; J.moi = J.vil = null; J.brumeM = -1; J.moiPos.m = 0; V.nouvelEspace(monde0.esp); J.villages = new Map(monde0.villages); ui.fermer(); $('hud').hidden = true; J.horsBloc = null; dlg = null; $('dialogue').hidden = true; $('accueil').hidden = false; $('erreur').textContent = ''; J.ents.clear(); accueil(); }
+  function quitterVersAccueil() { V.guideFin(); if (J.net) { J.net.fermer(); J.net = null; } J.titre = true; J.invits = []; ui.invitations(); J.moi = J.vil = null; J.brumeM = -1; J.moiPos.m = 0; V.nouvelEspace(monde0.esp); J.villages = new Map(monde0.villages); ui.fermer(); $('hud').hidden = true; J.horsBloc = null; dlg = null; $('dialogue').hidden = true; $('accueil').hidden = false; $('erreur').textContent = ''; J.ents.clear(); accueil(); }
   ui.entrer = () => { essais = 0; $('accueil').hidden = true; $('hud').hidden = false; $('erreur').textContent = ''; $('journal').innerHTML = ''; document.activeElement?.blur();  };
 
   // ---- Affichage permanent ----
@@ -74,10 +76,10 @@
   ui.equipe = change => { $('equipe').innerHTML = J.eq.map(q => `<p class="${q.terre ? 'bas' : ''}"><b>${esc(q.nom)}</b>${barreVie(q.pv, q.pvMax)}${q.terre ? '<span>À terre</span>' : q.m !== J.moiPos.m ? '<span>Ailleurs</span>' : ''}</p>`).join(''); if (onglet === 'equipe' && (change || J.eq.length)) dessinerPanneau(); };
   ui.invitations = () => {
     J.invits = J.invits.filter(i => i.fin > J.horloge); const i = J.invits[0], z = $('invit'); z.hidden = !i; if (!i) return;
-    $('invitTxt').textContent = i.nom + (i.t === 'ech' ? ' te propose un échange.' : i.t === 'eq' ? ' t’invite dans son équipe.' : ' t’invite à rejoindre ' + i.v + '.' + (i.fac ? ' Tu entreras aussi dans la faction ' + V.FACTIONS[i.fac].nom + '.' : ''));
+    $('invitTxt').textContent = i.nom + (i.t === 'wifi' ? ' veut entrer dans ta partie.' : i.t === 'ech' ? ' te propose un échange.' : i.t === 'eq' ? ' t’invite dans son équipe.' : ' t’invite à rejoindre ' + i.v + '.' + (i.fac ? ' Tu entreras aussi dans la faction ' + V.FACTIONS[i.fac].nom + '.' : ''));
   };
   setInterval(() => { if (J.invits.length) ui.invitations(); }, 1000);
-  const repondreInvit = oui => { const i = J.invits.shift(); if (i && i.t === 'ech') { if (oui) env({ k: 'proposer', id: i.de }); } else if (i) env({ k: 'reponse', t: i.t, de: i.de, oui }); ui.invitations(); };
+  const repondreInvit = oui => { const i = J.invits.shift(); if (i && i.t === 'wifi') { if (J.net.repondre) J.net.repondre(i.lien, oui); } else if (i && i.t === 'ech') { if (oui) env({ k: 'proposer', id: i.de }); } else if (i) env({ k: 'reponse', t: i.t, de: i.de, oui }); ui.invitations(); };
   $('invitOui').onclick = () => repondreInvit(1); $('invitNon').onclick = () => repondreInvit(0);
   ui.terre = () => { $('terre').hidden = !(J.moi && J.moi.terre); }; $('abandon').onclick = () => env({ k: 'abandon' });
   setInterval(() => { if (J.moi && J.moi.terre) $('terreT').textContent = J.moi.sauve ? 'Ton compagnon accourt pour te relever.' : 'Un équipier peut te relever. Encore ' + Math.max(0, Math.ceil(J.moi.terre - J.t)) + ' s.'; }, 250);
@@ -208,7 +210,7 @@
       const g = J.vil && J.vil.guilde, b = ui.ban; return `${g ? '' : '<form id="fGuilde"><label for="nomG">Nom de la guilde</label><input id="nomG" maxlength="20" autocomplete="off"></form>'}<div class="tete" style="margin-top:12px"><img class="ban" src="${V.vue(V.banniere(b.c, b.s, J.moi.faction))}" width="68" height="112" alt=""><div style="flex:1"><b>Bannière</b><div class="rang">${V.BANNIERES.couleurs.map((c, i) => `<button type="button" class="pastille" data-a='{"ban":"c","n":${i}}' aria-pressed="${i === b.c}" aria-label="Couleur ${i + 1}" style="background:${c}"></button>`).join('')}</div></div></div><div class="rang">${V.BANNIERES.signes.map((n, i) => bout({ ban: 's', n: i }, n, i !== b.s)).join('')}</div><div class="rang">${bout({ guilder: 1 }, g ? 'Garder cette bannière' : 'Fonder la guilde')}</div>`;
     },
     equipe() {
-      if (J.net.local) return `<p class="note">Une équipe réunit 2 à ${V.EQUIPE_MAX} joueurs dans le monde en ligne : cœurs et position des équipiers à l’écran, discussion privée, et quelqu’un pour te relever quand tu tombes. Hors ligne, tu joues seul : rien ici ne t’est nécessaire.</p>`;
+      if (J.net.local) return `<p class="note">Une équipe réunit 2 à ${V.EQUIPE_MAX} joueurs en ligne ou sur le même Wi-Fi : cœurs et position des équipiers à l’écran, discussion privée, et quelqu’un pour te relever quand tu tombes. Hors ligne, tu joues seul : rien ici ne t’est nécessaire.</p>`;
       const eq = J.eq, libres = J.enLigne.filter(q => !eq.some(o => o.id === q.id)), peut = J.vil && J.vil.grade >= V.DROITS.inviter;
       return (eq.length ? `<h3>Mon équipe</h3><ul>${eq.map(q => ligne('', esc(q.nom) + (q.chef ? ' (chef)' : ''), (q.terre ? 'À terre' : V.interieur(q.m) ? 'Dans un donjon' : V.nomCarte(V.surf(q.m) ? q.m : V.jumelle(q.m))) + barreVie(q.pv, q.pvMax), `<span class="deux">${q.m !== J.moiPos.m ? bout({ borne: q.id }, 'Rejoindre', !presBorne()) : ''}${J.chefEq ? bout({ k: 'exclureEq', id: q.id }, '×', true) : ''}</span>`)).join('')}</ul><p class="note">Pour rejoindre un équipier parti loin, place-toi près d’une borne.</p><div class="rang">${bout({ k: 'quitterEq' }, 'Quitter l’équipe', true)}</div>` : `<p class="note">Invite jusqu’à ${V.EQUIPE_MAX - 1} joueurs, dans cette liste ou en touchant quelqu’un à l’écran.</p>`)
         + `<h3>En ligne</h3>${libres.length ? `<ul>${libres.map(q => ligne('', esc(q.nom), V.TITRES[q.titre][0] + (q.fac ? ', ' + V.FACTIONS[q.fac].nom : '') + (q.grp ? ', ' + esc(q.grp) : ''), `<span class="deux">${bout({ fiche: q.id }, 'Voir', true)}${q.eq ? '' : bout({ k: 'inviter', id: q.id }, 'Inviter')}</span>`)).join('')}</ul>` : '<p class="note">Personne d’autre pour le moment.</p>'}`;
@@ -285,7 +287,8 @@
     else if (a.meuble) { J.meuble = a.meuble; J.pose = null; J.horsBloc = null; ui.fermer(); ui.maj(); }
     else if (a.pose) { J.pose = a.pose; J.meuble = null; J.horsBloc = null; ui.fermer(); ui.maj(); } else if (a.sur) { ui.quest = a; ui.avant = onglet; ui.ouvrir('sur'); } else if (a.retour) ui.ouvrir(ui.avant);
     else if (a.effets) { V.effets = !V.effets; V.ecrire('valombre-effets', V.effets ? 'tous' : 'reduits'); dispatchEvent(new Event('resize')); dessinerPanneau(); }
-    else if (a.son) { V.basculerSon(); dessinerPanneau(); } else if (a.musique) { V.basculerMusique(); dessinerPanneau(); } else if (a.regle) { V.regler(a.regle); dessinerPanneau(); } else if (a.accueil) quitterVersAccueil(); else if (a.effacer) { quitterVersAccueil(); V.effacerPartie(); V.suivre(null); try { for (const k of Object.keys(localStorage)) if (k.startsWith('valombre-brume')) localStorage.removeItem(k); } catch {} accueil(); }
+    else if (a.son) { V.basculerSon(); dessinerPanneau(); } else if (a.musique) { V.basculerMusique(); dessinerPanneau(); } else if (a.regle) { V.regler(a.regle); dessinerPanneau(); } else if (a.accueil) quitterVersAccueil(); else if (a.effacer) { quitterVersAccueil(); V.portee = ''; V.effacerPartie(); V.suivre(null); accueil(); }
+    else if (a.effacerWifi) { quitterVersAccueil(); V.effacerWifi(); accueil(); } else if (a.renvoyer) { J.net.renvoyer(a.renvoyer); ui.ouvrir('equipe'); }
     else { env(a); if (a.f || ['ranger', 'reposer', 'tour'].includes(a.k)) ui.fermer(); if (onglet === 'sur') { if (a.k === 'recycler') ui.ouvrir('objets'); else if (a.k === 'victoire') ui.ouvrir('guerre'); else ui.fermer(); } if (['compagnon', 'rejoindre', 'inviter', 'inviterVil'].includes(a.k)) ui.fermer(); if (a.k === 'grade') setTimeout(() => onglet === 'membre' && ui.ouvrir('guilde'), 200); }
   };
   $('fermer').onclick = () => ui.fermer(); $('panneau').onclick = e => { if (e.target === $('panneau')) ui.fermer(); };

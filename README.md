@@ -13,6 +13,10 @@ L'univers compte 441 cartes de 256 cases de côté, chacune avec son sous-sol, r
 - `server/` : le serveur du monde partagé (Node 20 ou plus).
 - `android/` : l'application Android (Android Studio, ou `gradle assembleRelease`).
 
+## Jouer en Wi-Fi
+
+Sans serveur : dans l'application, un appareil touche « Jouer en Wi-Fi », puis « Héberger une partie ». Son monde tourne dans sa page (`V.Hote`, `www/js/wifi.js`) et les autres le rejoignent (`V.Invite`). `Wifi.java` transporte des lignes JSON en TCP sur le port 47115, et répond en UDP, sur le même port, à ceux qui cherchent une partie. Seuls les appareils du réseau local sont acceptés, et l'hôte confirme chaque nouveau venu.
+
 ## Lancer le serveur
 
     cd server && npm install && npm start

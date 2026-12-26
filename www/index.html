@@ -26,7 +26,7 @@ h1{font-size:clamp(58px,19vw,120px);line-height:.95;color:#fff;text-shadow:0 .05
 #carton{width:min(420px,100%);display:grid;gap:12px;padding:16px;background:var(--ardoise);box-shadow:0 0 0 3px var(--nuit),inset 0 4px 0 #fff2}
 #looks{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}#looks button{padding:4px 0;background:var(--clair);display:grid;place-items:center}#looks button[aria-pressed=true]{background:#7dbb57;box-shadow:0 0 0 3px #fff}#looks img{width:min(45px,90%);height:auto}
 #carton>button{min-height:54px;font-size:19px}.second,.gris{background:var(--clair)}#erreur{color:#ffc2b8;margin:0}#erreur:empty,#etat:empty{display:none}#etat{margin:0;text-align:center;color:#bfe3ff}
-#maj{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;font-size:15px;line-height:1.3}#maj p{margin:0}#version{font-weight:800}#derniere{color:#cfdeec}#bMaj{grid-area:1/2/3/3;min-height:42px;padding:4px 14px}#bMaj:disabled{opacity:.5}summary{cursor:pointer;padding:8px 0;color:#cfdeec}#fAdresse,#fCode{display:grid;grid-template-columns:1fr auto;gap:8px}
+#maj{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;font-size:15px;line-height:1.3}#maj p{margin:0}#version{font-weight:800}#derniere{color:#cfdeec}#bMaj{grid-area:1/2/3/3;min-height:42px;padding:4px 14px}#bMaj:disabled{opacity:.5}summary{cursor:pointer;padding:8px 0;color:#cfdeec}#fAdresse,#fCode,#fWifi{display:grid;grid-template-columns:1fr auto;gap:8px}
 
 #hud{position:fixed;inset:0;pointer-events:none}#hud button,#mini,#zone{pointer-events:auto}
 #zone{position:absolute;inset:0}
@@ -75,7 +75,7 @@ body.gaucher #bA{right:auto;left:18px}body.gaucher #bB{right:auto;left:118px}bod
 @media(orientation:landscape){body.gaucher #bD{left:196px}body.gaucher #bW{left:166px}body.gaucher #bM{left:228px}body.gaucher #infos{left:32%;right:22%}body.grands #infos{bottom:24px}}
 @media(prefers-reduced-motion:reduce){#coeurs.mal,.montre,#quete.neuf,#fondu.va{animation:none}}
 .livre{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:10px}.livre figure{margin:0;padding:8px 4px;background:rgba(255,255,255,.07);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;text-align:center;font-size:13px;line-height:1.2}.livre small{display:block;opacity:.7}
-#engins{display:flex;gap:8px;pointer-events:auto}#engins:empty{display:none}#engins button{width:54px;height:50px;padding:0;background:var(--ardoise);position:relative}#engins span{position:absolute;right:5px;bottom:1px;font:800 15px Alegreya,sans-serif}.biens{margin:4px 0 12px;display:flex;flex-wrap:wrap;gap:7px}.biens>*{padding:6px 11px;min-height:0;border-radius:12px;background:#243242;border-left:6px solid var(--c);font-size:16px;font-weight:500;box-shadow:none}.biens b{margin-left:4px}.biens [aria-pressed=true]{outline:3px solid #fff}.code{font:800 19px/1.6 ui-monospace,monospace;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;padding:10px 12px;background:#1c2430;border-radius:12px}#codeTxt{margin:6px 0 0;color:#bfe3ff}.terr ul{margin-top:6px}#carteG{width:100%;height:auto;aspect-ratio:1;border-radius:14px;display:block;margin-bottom:10px;touch-action:manipulation}#contenu .deux{flex:none;display:flex;gap:8px}.deux button{min-width:50px}</style>
+#engins{display:flex;gap:8px;pointer-events:auto}#engins:empty{display:none}#engins button{width:54px;height:50px;padding:0;background:var(--ardoise);position:relative}#engins span{position:absolute;right:5px;bottom:1px;font:800 15px Alegreya,sans-serif}.biens{margin:4px 0 12px;display:flex;flex-wrap:wrap;gap:7px}.biens>*{padding:6px 11px;min-height:0;border-radius:12px;background:#243242;border-left:6px solid var(--c);font-size:16px;font-weight:500;box-shadow:none}.biens b{margin-left:4px}.biens [aria-pressed=true]{outline:3px solid #fff}.code{font:800 19px/1.6 ui-monospace,monospace;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;padding:10px 12px;background:#1c2430;border-radius:12px}#codeTxt{margin:6px 0 0;color:#bfe3ff}.terr ul{margin-top:6px}#carteG{width:100%;height:auto;aspect-ratio:1;border-radius:14px;display:block;margin-bottom:10px;touch-action:manipulation}#contenu .deux{flex:none;display:flex;gap:8px}.deux button{min-width:50px}#wifi{display:grid;gap:9px;padding:12px;margin:0;border-radius:14px;background:#1c243066}#wifi[hidden]{display:none}#wifi .note{margin:0}#parties{display:grid;gap:8px}.partie{display:grid;text-align:left;padding:8px 14px;background:#3f7a4a}.partie:disabled{background:var(--ardoise)}.partie b{font-size:18px}#attente{position:absolute;left:12px;right:12px;top:30%;margin:auto;max-width:380px;padding:14px;display:grid;gap:9px;background:var(--ardoise);box-shadow:0 0 0 3px var(--nuit);border-radius:18px;text-align:center;pointer-events:auto;z-index:3}#attente[hidden]{display:none}#invit{position:fixed}#attente b{font-size:22px}#attente p{margin:0}</style>
 </head>
 <body>
 <canvas id="jeu"></canvas><canvas id="dessus"></canvas>
@@ -87,6 +87,8 @@ body.gaucher #bA{right:auto;left:18px}body.gaucher #bB{right:auto;left:118px}bod
     <p id="erreur" role="alert"></p>
     <button type="button" id="jouerLigne" hidden>Entrer dans le monde partagé</button><p id="etat"></p>
     <button type="button" id="jouerSolo">Jouer hors ligne</button>
+    <button type="button" id="jouerWifi" class="second" aria-expanded="false" hidden>Jouer en Wi-Fi</button>
+    <div id="wifi" hidden><p class="note">À plusieurs sur le même Wi-Fi, dans un monde à vous. Ta partie hors ligne n’est pas touchée.</p><button type="button" id="heberger">Héberger une partie</button><div id="parties" role="status"></div><details><summary>Écrire l’adresse</summary><form id="fWifi"><input id="adrWifi" placeholder="192.168.1.20" aria-label="Adresse de l’hôte" inputmode="decimal" autocomplete="off"><button>Rejoindre</button></form></details></div>
     <details><summary>Rejoindre un serveur</summary><form id="fAdresse"><input id="adresse" placeholder="jeu.exemple.fr" aria-label="Adresse du serveur" autocapitalize="off" autocomplete="off"><button>Aller</button></form><p class="note" style="margin:12px 0 6px">Tu as déjà un personnage en ligne sur un autre appareil&nbsp;? Écris ici son code de récupération, visible dans Menu, Moi.</p><form id="fCode"><input id="code" placeholder="Code" aria-label="Code de récupération" autocapitalize="characters" autocomplete="off" spellcheck="false"><button>Reprendre</button></form><p id="codeTxt" role="status"></p></details>
     <div id="maj"><p id="version"></p><p id="derniere" role="status"></p><button type="button" id="bMaj" class="second" hidden>Vérifier</button></div>
   </div>
@@ -97,8 +99,8 @@ body.gaucher #bA{right:auto;left:18px}body.gaucher #bB{right:auto;left:118px}bod
   <canvas id="mini" width="160" height="160"></canvas>
   <div id="cote"><button type="button" id="bChat" aria-label="Parler"></button><button type="button" id="bMenu" aria-label="Menu"></button><button type="button" id="bBloc" aria-label="Blocs" aria-pressed="false"></button></div>
   <div id="journal"></div><div id="pose" hidden></div><div id="barre" hidden></div><div id="infos" role="status"></div>
-  <div id="invit" hidden><p id="invitTxt"></p><button type="button" id="invitOui">Accepter</button><button type="button" id="invitNon" class="gris">Refuser</button></div>
   <div id="terre" hidden><b>Tu es à terre</b><p id="terreT"></p><button type="button" id="abandon" class="gris">Revenir en lieu sûr</button></div>
+  <div id="attente" hidden><b>Partie en pause</b><p>L’hôte a quitté le jeu un instant. Elle reprend à son retour.</p><button type="button" id="attenteNon" class="gris">Retour à l’accueil</button></div>
   <button type="button" class="rond" id="bC" aria-label="Changer d’objet">⟳</button>
   <button type="button" class="rond" id="bB" aria-label="Utiliser l’objet"><img id="icB" width="38" height="38" alt=""><span id="nB"></span></button>
   <button type="button" class="rond" id="bW" aria-label="Changer d’arme" hidden><img id="icW" width="30" height="30" alt=""></button>
@@ -110,6 +112,7 @@ body.gaucher #bA{right:auto;left:18px}body.gaucher #bB{right:auto;left:118px}bod
 </div>
 <div id="fondu"></div>
 <div id="panneau" hidden><section id="feuille"><header><h2 id="titreP"></h2><button type="button" id="fermer" aria-label="Fermer">×</button></header><nav id="onglets"></nav><div id="contenu"></div></section></div>
+<div id="invit" hidden><p id="invitTxt"></p><button type="button" id="invitOui">Accepter</button><button type="button" id="invitNon" class="gris">Refuser</button></div>
 <form id="saisie" hidden><button type="button" id="canal" class="gris" hidden></button><input id="msg" maxlength="120" placeholder="Dire quelque chose" aria-label="Message" autocomplete="off"><button>Dire</button></form>
 <div id="dialogue" hidden><p id="dlgNom"></p><p id="dlgTxt"></p><div id="dlgChoix" hidden></div><span id="dlgSuite">▼</span></div>
 <script src="js/config.js"></script>
@@ -144,6 +147,7 @@ body.gaucher #bA{right:auto;left:18px}body.gaucher #bB{right:auto;left:118px}bod
 <script src="js/ui.js"></script>
 <script src="js/panneaux.js"></script>
 <script src="js/conquete-vue.js"></script>
+<script src="js/wifi.js"></script>
 <script src="js/guide.js"></script>
 <script>for (const [b, k] of [['bChat', 'parler'], ['bMenu', 'menu'], ['bBloc', 'bloc']]) document.getElementById(b).innerHTML = `<img src="${V.url[k]}" width="30" height="30" alt="">`;</script>
 </body>
