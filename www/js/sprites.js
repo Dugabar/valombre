@@ -79,6 +79,10 @@
   S.gobelin = humain({ peau: '#7fae4a', habit: '#7a4a2e', bas: '#4d3524', oreilles: true, oeil: '#a01818' });
   S.pillard = humain({ peau: '#6f9a4a', chev: '#a5281f', habit: '#3a3444', bas: '#2c2833', oreilles: true, oeil: '#ffd34d' });
   S.squelette = humain({ peau: '#e6e2cf', habit: '#b9b49c', bas: '#d2cdb6', os: true });
+  S.ombre = humain({ peau: '#3b3150', chev: '#1d1830', habit: '#4a3a6b', bas: '#241d38', oeil: '#ff5a78', echarpe: '#8a5fc0' });
+  S.archombre = humain({ peau: '#3b3150', chev: '#5a4a80', habit: '#2e2747', bas: '#241d38', oeil: '#ff5a78' });
+  S.capombre = humain({ peau: '#2b2440', chev: '#d9b04a', habit: '#7a2f5a', bas: '#1d1830', oeil: '#ffd34d', echarpe: '#c8452f' });
+  for (const k in V.FACTIONS) { const c = V.FACTIONS[k].col; S['sol_' + k] = humain({ peau: '#ecbd92', chev: '#8d979f', habit: c, bas: '#39424e' }); S['arc_' + k] = humain({ peau: '#d9a47c', chev: teinte(c, -.35), habit: teinte(c, -.15), bas: '#39424e' }); S['cap_' + k] = humain({ peau: '#ecbd92', chev: '#d9b04a', habit: c, bas: '#39424e', echarpe: '#c8452f' }); }
   const bete = f => { const a = f(0), b = f(1); return { 1: [a, b], '-1': [miroir(a), miroir(b)] }; };
   S.gelee = bete(e => dessin(18, 16, P => { const h = e ? 4 : 5.4, l = e ? 7 : 6; disque(P, '#3fa7a0', 9, 14 - h, l, h); P('#3fa7a0', 9 - l, 11, l * 2, 3); disque(P, '#6fd0c0', 8, 12 - h, l - 3, h - 2.4); P('#1c2430', 7, 10, 2, 2); P('#1c2430', 12, 10, 2, 2); P('#fff', 5, 8, 2, 1); }));
   S.chauve = bete(e => dessin(20, 14, P => { P('#5d4a7a', 7, 4, 6, 6); P('#5d4a7a', 7, 2, 2, 2); P('#5d4a7a', 11, 2, 2, 2); const y = e ? 6 : 2; P('#7b64a0', 2, y, 5, 3); P('#7b64a0', 13, y, 5, 3); P('#5d4a7a', 1, y + (e ? 2 : 1), 3, 2); P('#5d4a7a', 16, y + (e ? 2 : 1), 3, 2); P('#ffd34d', 8, 6); P('#ffd34d', 11, 6); P('#fff', 9, 9); }));
@@ -97,6 +101,30 @@
   S.scorpion = bete(e => dessin(24, 18, P => { disque(P, '#b5622e', 10, 12, 7, 3); P('#d9894a', 5, 10, 9, 1); for (const x of [5, 9, 13]) { P('#7a3d1c', x + e, 14, 1, 3); } P('#b5622e', 2, 7, 3, 5); P('#b5622e', 3, 3, 3, 4); P('#b5622e', 6, 1, 4, 3); P('#ffd34d', 10, 2, 2, 2); P('#b5622e', 16, 9, 4, 2); P('#d9894a', 19, 6 + e, 4, 3); P('#d9894a', 19, 11 - e, 4, 3); P('#1c2430', 15, 10); P('#1c2430', 15, 12); }));
   S.momie = humain({ peau: '#d9cfae', chev: '#cbbf9a', habit: '#c2b58e', echarpe: '#8a7c58' });
   S.bouc = bete(e => dessin(24, 20, P => { P('#4a4038', 6 + e, 14, 2, 5); P('#4a4038', 14 - e, 14, 2, 5); P('#d9d2c4', 4, 7, 13, 8); P('#f1ecdf', 5, 6, 11, 3); P('#d9d2c4', 15, 5, 6, 6); P('#8a7c68', 19, 8, 3, 3); P('#1c2430', 18, 6); P('#a8905f', 13, 1, 3, 4); P('#a8905f', 11, 2, 3, 2); P('#a8905f', 18, 1, 3, 4); P('#8a7446', 20, 0, 2, 3); P('#8a7c68', 17, 11, 2, 3); }));
+  S.corbeau = bete(e => dessin(38, 30, P => {   // ailes déployées, couronne ternie
+    const a = '#2f2a44', b = '#1f1b30', c = '#5a4f80', y = e ? 9 : 3; for (const [x, s] of [[2, 1], [22, -1]]) { disque(P, b, x + 7, y + 6, 8, 4); disque(P, a, x + 7, y + 4, 7, 3); P(c, x + 2, y + 3, 10, 1); for (let i = 0; i < 4; i++) P(b, x + 1 + i * 4, y + 9, 2, 3 + (i % 2)); }
+    disque(P, a, 19, 15, 6, 8); disque(P, c, 18, 12, 3, 4); disque(P, a, 23, 9, 5, 4); P('#d9a441', 27, 9, 6, 2); P('#a87a28', 27, 11, 4, 1); P('#ff5a78', 24, 8, 2, 2); P('#d9b04a', 20, 3, 7, 2); for (const x of [20, 23, 26]) P('#ffe08a', x, 1, 1, 2); P('#d9a441', 16, 23, 1, 4); P('#d9a441', 21, 23, 1, 4); P(b, 11, 20, 5, 4);
+  }));
+  S.nid = [1, 2, 3].map(n => dessin(40, 44, P => {   // l'arbre mort où niche le Corbeau, de plus en plus fortifié
+    P('#3a2f38', 17, 14, 7, 28); P('#574856', 17, 14, 2, 28); for (const [x, y, l] of [[8, 16, 10], [24, 20, 9], [10, 26, 7]]) { P('#3a2f38', x, y, l, 3); P('#574856', x, y, l, 1); } P('#3a2f38', 7, 11, 3, 6); P('#3a2f38', 31, 15, 3, 6);
+    disque(P, '#5e4630', 20, 11, 11, 5); disque(P, '#2b2130', 20, 9, 8, 3); for (let i = 0; i < 7; i++) P('#8a6a44', 10 + i * 3, 10 + i % 2 * 3, 4, 1); P('#8a5fc0', 17, 7, 2, 2); P('#8a5fc0', 22, 7, 2, 2);
+    if (n > 1) { for (const x of [1, 6, 30, 35]) { P('#5a3a24', x, 28, 4, 14); P('#a87245', x, 28, 2, 14); P('#e8c290', x + 1, 26, 2, 2); } } if (n > 2) { P('#4a3a6b', 29, 2, 9, 12); P('#8a5fc0', 32, 5, 3, 4); P('#3a2f38', 28, 1, 1, 24); }
+  }));
+  // Montures : [droite, face, gauche, dos], deux pas chacune
+  const monture = o => {
+    const { c, cr, l = teinte(c, .2), s = teinte(c, -.28) } = o, selle = '#8a3a2a';
+    const cote = [0, 1].map(e => dessin(34, 28, P => {
+      for (const [x, d] of [[8, 1], [12, -1], [21, -1], [25, 1]]) { P(d > 0 ? s : c, x + (e ? d * 2 : 0), 18, 3, 8); P('#2d2230', x + (e ? d * 2 : 0), 25, 3, 2); }
+      P(c, 6, 11, 21, 8); P(l, 7, 11, 18, 2); P(s, 7, 18, 19, 1); P(cr, 3, 11 + e, 3, 9); P(c, 22, 5, 6, 9); P(c, 25, 3, 7, 5); P(l, 26, 3, 4, 1); P(s, 30, 6, 2, 2); P('#1c2430', 27, 4, 1, 2); P(cr, 21, 3, 3, 9); P(c, 25, 1, 2, 3);
+      if (o.bosse) { P(c, 11, 6, 9, 6); P(l, 12, 6, 6, 1); } if (o.bois) for (const [x, y, w, h] of [[24, 0, 1, 4], [21, 0, 4, 1], [28, 0, 1, 3], [28, 0, 4, 1]]) P(o.bois, x, y, w, h); if (o.oeil) P(o.oeil, 27, 4, 1, 2);
+      P(selle, 12, o.bosse ? 5 : 10, 8, 3); P('#d9a441', 12, o.bosse ? 8 : 13, 8, 1); }));
+    const axe = dos => [0, 1].map(e => dessin(20, 30, P => {
+      P(s, 5, 20 + e, 3, 7 - e); P(s, 12, 21 - e, 3, 6 + e); P('#2d2230', 5, 27, 3, 1); P('#2d2230', 12, 27, 3, 1); P(c, 4, 11, 12, 11); P(l, 5, 11, 3, 9); if (o.bosse) P(c, 6, 7, 8, 5); P(selle, 5, o.bosse ? 7 : 10, 10, 3);
+      if (dos) { P(cr, 8, 13, 4, 10 + e); P(c, 7, 4, 6, 7); P(cr, 8, 4, 4, 6); } else { P(c, 7, 9, 6, 13); P(l, 8, 10, 2, 10); P(s, 7, 20, 6, 3); P('#1c2430', 7, 12, 1, 2); P('#1c2430', 12, 12, 1, 2); P(cr, 8, 7, 4, 5); P(c, 6, 7, 2, 3); P(c, 12, 7, 2, 3); if (o.oeil) { P(o.oeil, 7, 12, 1, 2); P(o.oeil, 12, 12, 1, 2); } }
+      if (o.bois) for (const [x, y, w, h] of [[4, 1, 1, 6], [15, 1, 1, 6], [2, 3, 3, 1], [15, 3, 3, 1]]) P(o.bois, x, y, w, h); }));
+    return [cote, axe(false), cote.map(miroir), axe(true)];
+  };
+  S.montures = { bai: monture({ c: '#9a5f34', cr: '#3b2a22' }), blanc: monture({ c: '#e4e0d6', cr: '#b9b2a4' }), noir: monture({ c: '#443c48', cr: '#1f1b26' }), renne: monture({ c: '#a89a8c', cr: '#eee8dc', bois: '#d9c39a' }), cerf: monture({ c: '#b9793f', cr: '#e9d2a8', bois: '#8a6a44' }), dromadaire: monture({ c: '#d9ac62', cr: '#a87a3c', bosse: 1 }), ombrel: monture({ c: '#3b3150', cr: '#8a5fc0', oeil: '#ff5a78' }) };
   S.crabe = bete(e => dessin(26, 16, P => { for (const x of [6, 9, 16, 19]) P('#a83a2a', x + (e ? 1 : 0), 12, 1, 3); disque(P, '#d8503a', 13, 9, 7, 4); disque(P, '#f0785a', 12, 7, 4, 2); P('#d8503a', 2, 4 + e, 5, 5); P('#f0785a', 2, 4 + e, 2, 2); P('#d8503a', 19, 5 - e, 5, 5); P('#f0785a', 19, 5 - e, 2, 2); P('#fff', 10, 3, 2, 3); P('#fff', 15, 3, 2, 3); P('#1c2430', 11, 3); P('#1c2430', 16, 3); }));
   S.salamandre = bete(e => dessin(26, 16, P => { P('#c23b1c', 0, 9 + e, 7, 2); P('#8a2414', 7 + e, 12, 2, 3); P('#8a2414', 15 - e, 12, 2, 3); P('#e0561f', 5, 7, 13, 6); P('#f9a03c', 6, 11, 11, 2); P('#e0561f', 16, 5, 7, 6); P('#1c2430', 20, 6); P('#ffd34d', 21, 6); for (const x of [6, 9, 12, 15]) P('#ffd34d', x, 5 + (x + e) % 2, 2, 3); P('#8a2414', 18, 10, 5, 1); }));
   S.golem = bete(e => dessin(40, 40, P => {
@@ -148,6 +176,7 @@
   S.objet = dessin(14, 14, P => { P('#8a5a38', 2, 6, 10, 6); P('#c98647', 2, 5, 10, 2); P('#ffe08a', 6, 7, 2, 3); });
   S.brasier = dessin(26, 24, P => { P('#5b646f', 5, 14, 16, 8); P('#8d979f', 5, 14, 16, 1); P('#454d57', 5, 20, 16, 2); P('#7b858c', 2, 8, 22, 6); P('#a7b1b8', 2, 8, 22, 2); P('#2d2230', 5, 7, 16, 3); P('#6b4630', 7, 6, 12, 2); });
   S.stele = [0, 1].map(e => dessin(18, 28, P => { P('#5d666f', 2, 23, 14, 4); P('#6d7680', 3, 5, 12, 19); P('#6d7680', 5, 2, 8, 4); P('#8d979f', 3, 5, 3, 19); P('#a7b1b8', 5, 2, 6, 1); for (let y = 8; y < 21; y += 3) P(e ? '#ffe08a' : '#454d57', 6, y, y % 2 ? 6 : 4, 1); P('#4f8f58', 2, 22, 5, 2); }));
+  S.memoire = [0, 1].map(e => dessin(20, 26, P => { P('#5d666f', 2, 21, 16, 4); disque(P, '#6d7680', 10, 11, 7, 8); P('#6d7680', 3, 11, 14, 11); disque(P, '#8d979f', 8, 9, 4, 5); const c = e ? '#ffe08a' : '#7ff0ff'; P(c, 9, 6, 2, 11); P(c, 6, 9, 8, 1); P(c, 7, 13, 6, 1); P(c, 6, 17, 2, 1); P(c, 12, 17, 2, 1); P('#4f8f58', 2, 20, 5, 2); }));
   S.menhir = dessin(14, 20, P => { P('#6d7680', 3, 4, 8, 14); P('#6d7680', 5, 2, 5, 3); P('#8d979f', 3, 4, 2, 13); P('#a7b1b8', 5, 2, 3, 1); P('#7fd0ff', 6, 8, 2, 2); P('#4f8f58', 2, 16, 5, 2); });
   S.pnj = [['#f0c090', '#a5482a', '#4f7a45', '#e8c36a'], ['#ecbd92', '#d9d5cc', '#7a6a58', '#8a4a3a'], ['#a8714c', '#2c2a35', '#6a4a8a', '#8fd068'], ['#f0c090', '#e0b050', '#5a8fb5', null], ['#f0c090', '#7a5a3a', '#e8dcc0', '#d8503a'], ['#a8714c', '#5b3a24', '#2f5a86', '#f2d16b'], ['#ecbd92', '#d9d5cc', '#8a4a6a', '#e8dcc0'], ['#f0c090', '#e9d9a0', '#5f86a8', '#f7fbff'], ['#c98f68', '#2c2a35', '#5a5148', '#4f8f58']].map(([peau, chev, habit, echarpe]) => humain({ peau, chev, habit, echarpe }));
   S.souche = dessin(16, 12, P => { P('#6b4630', 4, 4, 8, 6); P('#d2a873', 4, 3, 8, 3); P('#a87c50', 6, 4, 4, 1); });
@@ -217,6 +246,7 @@
 
   // Icônes 14 x 14
   const I = {
+    selle: P => { P('#c3ccd2', 2, 2, 3, 8); P('#c3ccd2', 9, 2, 3, 8); P('#c3ccd2', 3, 9, 3, 3); P('#c3ccd2', 8, 9, 3, 3); P('#c3ccd2', 5, 10, 4, 3); P('#eef3f6', 2, 2, 1, 7); P('#5b646f', 3, 4); P('#5b646f', 3, 7); P('#5b646f', 10, 4); P('#5b646f', 10, 7); P('#5b646f', 6, 11, 2, 1); },
     bois: P => { P('#8a5a38', 2, 5, 10, 5); P('#d2a873', 2, 6, 3, 3); P('#6b4630', 6, 9, 6, 1); },
     pierre: P => { disque(P, '#8d979f', 7, 8, 5, 4); P('#c3ccd0', 4, 5, 4, 2); },
     vivres: P => { disque(P, '#d8384a', 7, 8, 5, 4.5); P('#4c9a4a', 7, 1, 2, 3); P('#ff9aa0', 4, 6, 2, 2); },

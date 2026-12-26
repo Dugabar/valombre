@@ -78,7 +78,7 @@
       for (const p of this.joueurs.values()) { const r = this.pouvoir(p).regen; if (!r || p.pv <= 0 || p.terre || p.pv >= p.pvMax) continue; p.accR = (p.accR || 0) + r / 100; if (p.accR >= 1) { p.accR -= 1; p.pv = Math.min(p.pvMax, p.pv + 1); p.sale = true; } }
     },
   });
-  Object.assign(V.DEFIS, { objet: 'Trouver un objet rare', legende: 'Trouver un objet légendaire', talent: 'Choisir un premier talent' });
+  Object.assign(V.DEFIS, { conte: 'Vivre une histoire lointaine', conteur: 'Vivre douze histoires lointaines', pierre: 'Lire une pierre de mémoire', chronique: 'Lire toutes les pierres de mémoire', objet: 'Trouver un objet rare', legende: 'Trouver un objet légendaire', talent: 'Choisir un premier talent' });
   const tir = A.tir;
   Object.assign(A, {
     tir(p, m) { const n = p.obj.fleche; tir.call(this, p, m); const e = this.pouvoir(p, 'arc').econome; if (p.obj.fleche < n && e && alea() * 100 < e) p.obj.fleche++; },

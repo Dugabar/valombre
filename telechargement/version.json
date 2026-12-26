@@ -1,7 +1,7 @@
 {
-  "code": 12,
-  "nom": "0.10",
-  "nouveautes": "Objets rares à trouver au loin (anneaux, capes, talismans, pièces légendaires) et talents à choisir pour chaque arme.",
-  "sha256": "f05bfcf1041d07eb3bbfc44883e3f5f329e258d827b3ab651111683ac351c7c6",
-  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=12"
+  "code": 13,
+  "nom": "0.11",
+  "nouveautes": "Une petite guerre de trois territoires contre l'Ombre, des montures, un début guidé, et 65 villages lointains avec leurs histoires et 24 pierres de mémoire.",
+  "sha256": "dd6cad6d68ef91afa394f568effce1040d4fd14eb5fc6ea4b4233caf555f1e2a",
+  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=13"
 }

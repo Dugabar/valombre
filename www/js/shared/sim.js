@@ -8,7 +8,7 @@
   const possede = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
   const propre = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
   const zero = o => Object.fromEntries(Object.keys(o).map(k => [k, 0]));
-  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr', 'arm', 'honneur', 'faction', 'facT', 'vu', 'ret', 'comp', 'av', 'snap', 'rar', 'porte', 'tal'];
+  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr', 'arm', 'honneur', 'faction', 'facT', 'vu', 'ret', 'comp', 'av', 'snap', 'rar', 'porte', 'tal', 'mon'];
 
   class Monde {
     constructor(sauvegarde, seed = 42) {
@@ -25,7 +25,7 @@
       for (const [k, b] of s.blocs || []) this.esp.blocs.set(k, b);
       for (const [k, c] of s.sols || []) this.esp.sol(k, c);
       for (const v of this.villages.values()) { v.stock = { ...zero(V.RES), ...v.stock }; v.humeur ??= 60; v.impot ??= 1; if (!v.cite) this.bilan(v); }   // anciennes sauvegardes
-      for (const v of this.villages.values()) this.reglerVillage(v); this.equipes = new Map(); this.compas = new Map(); this.creerHameaux(); this.points = this.pointsCrypte(); if (s.fin) this.rattraper(s.fin);
+      for (const v of this.villages.values()) this.reglerVillage(v); this.equipes = new Map(); this.compas = new Map(); this.gSauve = s.guerre; this.creerHameaux(); this.points = this.pointsCrypte(); if (s.fin) this.rattraper(s.fin);
     }
     creerCite() {
       const { x, y } = V.CITE;
@@ -34,13 +34,16 @@
         this.esp.poser({ id: this.nid++, t, x: x + a, y: y + b, v: 1 });
     }
     // Les villages des cartes voisines, sans déranger ce que les joueurs ont déjà bâti
-    creerHameaux() {
-      for (const h of V.HAMEAUX) {
+    creerHameaux(l = V.HAMEAUX.filter(h => !h.loin)) {
+      for (const h of l) {
         if ([...this.villages.values()].some(v => v.hameau && v.m === h.m)) continue;
         const v = { id: this.nid++, nom: h.nom, cite: true, hameau: true, m: h.m, x: h.x, y: h.y, age: h.age, stock: zero(V.RES), pop: 0, postes: {}, savoirs: [], membres: [], ouvert: false }; this.villages.set(v.id, v);
+        if (h.loin && [...this.villages.values()].some(q => !q.cite && q.m === h.m && Math.hypot(q.x - h.x, q.y - h.y) < 34)) continue;   // un joueur s'est déjà installé là
         for (const [t, a, b] of h.bats) { const q = { id: this.nid, t, m: h.m, x: h.x + 1 + a, y: h.y + 1 + b, v: v.id, n: t === 'maison' && h.age > 1 ? 2 : 1 }; let pris = false; this.esp.casesBat(q, c => { if (this.esp.occ.has(c) || this.esp.blocs.has(c)) pris = true; }); if (!pris) { this.nid++; this.esp.poser(q); } }
       }
     }
+    // Un village lointain ne se bâtit qu'à la première visite
+    eveiller(m) { const h = V.surf(m) && V.hameau(m); if (!h || !h.loin || [...this.villages.values()].some(v => v.hameau && v.m === m)) return; this.creerHameaux([h]); this.tous({ k: 'vil', v: this.vPublic([...this.villages.values()].at(-1)) }); }
     serialiser() {
       for (const p of this.joueurs.values()) this.fiches.set(p.cle, this.fiche(p));
       return { seed: this.seed, fin: Date.now(), t: this.t, nid: this.nid, joueurs: Object.fromEntries(this.fiches), villages: [...this.villages.values()], bats: [...this.esp.bats.values()], repousses: [...this.repousses], blocs: [...this.esp.blocs], sols: [...this.esp.sols], ventes: [...this.ventes].filter(([, v]) => this.cran(v) > 0) };
@@ -62,7 +65,7 @@
       if (f.village && !(this.villages.has(f.village) && this.villages.get(f.village).membres.includes(cle))) f.village = 0; if (!f.drap.hon) { f.drap.hon = 1; f.honneur += this.honneurAcquis(f); } const tombe = !(f.pv > 0); if (tombe) f.pv = f.pvMax;
       const p = { ...f, cle, id: this.nid++, envoyer, dir: 1, marche: 0, bud: 60, inv: 0, cdA: 0, cdU: 0, connus: new Set(), sale: true, saleV: true, peche: null, mord: 0, cdC: 0, dort: 0, surP: false, repos: this.t, ordre: [], stele: 0, cdE: 0, esq: 0, rip: 0, combo: 0, tCombo: 0, soinL: 0, lev: V.DONJONS[f.m] ? V.DONJONS[f.m].depart : 0, levT: 0, levN: [] };
       p.terre = 0; p.rel = 0; p.cdI = 0; if (V.gele(p.m, this.t)) this.esp.gel.add(p.m); if (tombe || !this.esp.libre(p.m, p.x, p.y, p.drap)) this.versFoyer(p); this.retrouverEquipe(p);
-      p.carte = p.m; this.joueurs.set(p.id, p); this.fiches.set(cle, this.fiche(p));
+      this.eveiller(p.m); p.carte = p.m; this.joueurs.set(p.id, p); this.fiches.set(cle, this.fiche(p));
       envoyer({ k: 'init', id: p.id, seed: this.seed, t: this.t, carte: this.paquet(p.m), atlas: this.atlas(p), villages: [...this.villages.values()].map(v => this.vPublic(v)), pos: [p.m, p.x, p.y] });
       this.annonce(p.nom + ' arrive dans le royaume.', p); if (avant) this.retour(p, avant, snap);
       return p;
@@ -133,7 +136,7 @@
       const f = possede(ACTIONS, m.k) && ACTIONS[m.k]; if (p.terre && !['chat', 'abandon', 'reponse', 'quitterEq'].includes(m.k)) return; if (f) f.call(this, p, m);
     }
     replacer(p) {
-      if (p.carte !== p.m) { p.carte = p.m; p.envoyer({ k: 'carte', ...this.paquet(p.m) }); if (V.surf(p.m) && !p.vus.includes(p.m)) { p.vus.push(p.m); p.envoyer({ k: 'atlas', ...this.atlas(p) }); if (p.vus.length >= 10) this.defi(p, 'dix'); } }
+      if (p.carte !== p.m) { this.eveiller(p.m); p.carte = p.m; p.envoyer({ k: 'carte', ...this.paquet(p.m) }); if (V.surf(p.m) && !p.vus.includes(p.m)) { p.vus.push(p.m); p.envoyer({ k: 'atlas', ...this.atlas(p) }); if (p.vus.length >= 10) this.defi(p, 'dix'); } }
       p.envoyer({ k: 'pos', m: p.m, x: p.x, y: p.y });
     }
     // Passe une porte : on ressort par la porte d'en face, sur la carte voisine
@@ -371,7 +374,7 @@
     tic(dt) {
       this.t += dt;
       for (const p of this.joueurs.values()) {
-        p.bud = Math.min(60, p.bud + V.VITESSE * (p.dons.includes('bottes') ? 1.4 : 1.25) * (1 + (this.pouvoir(p).vitesse || 0) / 100) * dt); if (p.stele) this.veille(p); if (p.levT && p.levT < this.t) { p.levT = 0; if (p.lev) { p.lev = 0; p.sale = true; this.dire(p, 'Les leviers remontent. Il faut aller plus vite.'); } }
+        p.bud = Math.min(60, p.bud + V.VITESSE * (p.dons.includes('bottes') ? 1.4 : 1.25) * (p.selle ? V.ALLURE : 1) * (1 + (this.pouvoir(p).vitesse || 0) / 100) * dt); if (p.stele) this.veille(p); if (p.levT && p.levT < this.t) { p.levT = 0; if (p.lev) { p.lev = 0; p.sale = true; this.dire(p, 'Les leviers remontent. Il faut aller plus vite.'); } }
         if (!p.drap.manteau && !V.interieur(p.m) && this.esp.c(p.m, Math.floor(p.x / T), Math.floor(p.y / T)) === C.LAVE) this.blesser(p, 3, 0, 0);
         if (p.peche) { if (!p.mord && this.t > p.peche) { p.mord = this.t + 1.2; p.envoyer({ k: 'peche', e: 2 }); } else if (p.mord && this.t > p.mord) { p.peche = null; p.mord = 0; p.envoyer({ k: 'peche', e: 0, txt: 'Le poisson s’est échappé.' }); } }
       }
@@ -404,14 +407,14 @@
       const lig = o => o.lig || (o.lig = [o.id, o.k, r(o.x), r(o.y), o.dir, o.st === 'erre' ? 0 : o.st === 'cherche' ? 1 : o.st === 'elan' || o.st === 'perce' || o.st === 'vise' || o.st === 'frappe' ? 2 : o.st === 'sonne' ? 4 : o.st === 'terre' ? 5 : o.st === 'saut' ? 6 : 3, r(o.pv / o.pvm)]);
       for (const p of J) {
         const vu = q => q.m === p.m && Math.abs(q.x - p.x) < VUE_X && Math.abs(q.y - p.y) < VUE_Y, e = [], qui = [];
-        for (const q of J) if (q !== p && vu(q)) { e.push([q.id, 'j', r(q.x), r(q.y), q.dir, q.terre ? 2 : q.marche, r(q.pv / q.pvMax)]); if (!p.connus.has(q.id)) { p.connus.add(q.id); qui.push(this.carteVisite(q)); } }
+        for (const q of J) if (q !== p && vu(q)) { e.push([q.id, 'j', r(q.x), r(q.y), q.dir, q.terre ? 2 : q.marche + (q.selle ? 3 : 0), r(q.pv / q.pvMax)]); if (!p.connus.has(q.id)) { p.connus.add(q.id); qui.push(this.carteVisite(q)); } }
         for (const o of M) if (vu(o)) e.push(lig(o));
-        for (const c of this.compas.values()) if (vu(c)) { e.push([c.id, 'c', r(c.x), r(c.y), c.dir, c.marche, 1]); if (!p.connus.has(c.id)) { p.connus.add(c.id); qui.push([c.id, c.nom, c.look, 1, 0, '', '']); } }
+        for (const c of [...this.compas.values(), ...(this.gardes ? this.gardes.values() : [])]) if (vu(c)) { e.push([c.id, 'c', r(c.x), r(c.y), c.dir, c.marche, 1]); if (!p.connus.has(c.id)) { p.connus.add(c.id); qui.push([c.id, c.nom, c.look, 1, 0, '', '']); } }
         for (const f of F) if (vu(f)) e.push([f.id, f.k, r(f.x), r(f.y), r(f.a), 0, 1]);
         const s = { k: 's', t: r(this.t), e }; if (qui.length) s.qui = qui;
         const fx = this.fx.filter(vu); if (fx.length) s.fx = fx.map(q => [r(q.x), r(q.y), ...q.o]);
         p.envoyer(s);
-        if (p.sale) { p.sale = false; p.envoyer({ k: 'moi', nom: p.nom, look: p.look, pv: p.pv, pvMax: p.pvMax, res: p.res, obj: p.obj, eq: p.eq, exc: p.exc, met: p.met, drap: p.drap, lev: p.lev, quete: p.quete, village: p.village, honneur: p.honneur, faction: p.faction, terre: p.terre, sauve: p.sauve ? 1 : 0, comp: p.comp, av: p.av, enLigne: J.length }); }
+        if (p.sale) { p.sale = false; p.envoyer({ k: 'moi', nom: p.nom, look: p.look, pv: p.pv, pvMax: p.pvMax, res: p.res, obj: p.obj, eq: p.eq, exc: p.exc, met: p.met, drap: p.drap, lev: p.lev, quete: p.quete, village: p.village, honneur: p.honneur, faction: p.faction, terre: p.terre, sauve: p.sauve ? 1 : 0, comp: p.comp, av: p.av, mon: p.mon, selle: p.selle, enLigne: J.length }); }
         if (p.saleV) { p.saleV = false; const v = this.vil(p); p.envoyer({ k: 'monvil', v: v && { ...this.vPublic(v), stock: v.stock, savoirs: v.savoirs, humeur: Math.round(v.humeur), impot: v.impot, besoins: v.besoins, nb: this.nbBats(v), ...this.detail(p, v) } }); }
       }
       for (const o of M) o.lig = null; this.fx = [];
@@ -618,7 +621,7 @@
         if (V.eclats(p.hist) >= V.NB_ECLATS && !p.drap.aube) { p.drap.aube = 1; p.pvMax += 4; p.pv = p.pvMax; p.sale = true; return p.envoyer({ k: 'dlg', nom: n.nom, txt: 'Les dix éclats de l’Aube… Je croyais que c’était un conte. Regarde, ils se réchauffent dans ta main. Tu gagnes deux cœurs. Et si les vieux récits disent vrai, d’autres portes que celles des cartes vont bientôt s’ouvrir.' }); }
         if (!p.drap.maelle) { p.drap.maelle = 1; p.sale = true; txt = 'Bienvenue à Valombre ! Le royaume est vaste et presque vide. Coupe du bois, casse des rochers, pose tes propres murs avec le bouton Blocs. Un puits de mine s’ouvre à l’ouest de la cité. Puis va fonder ton village où tu veux, loin de nos murs. D’autres voyageurs font pareil : aidez-vous.'; }
         else txt = ['', 'Les arbres et les rochers sont juste derrière la place. Mets-toi en face et garde le bouton rouge appuyé.', 'Éloigne-toi d’au moins trente pas, trouve un terrain dégagé, puis ouvre Menu, Bâtir et choisis le Foyer.', 'Il faut un toit pour chaque villageois. Bâtis une maison.', 'Bâtis un camp, une ferme ou une carrière, puis confie-les à tes villageois dans Menu, Village.', 'Réunis du bois, de la pierre et des vivres. Ton village est prêt à grandir.', 'Il y a une forge ici, à l’ouest de la place. Le minerai se trouve dans la roche, au nord.', 'Suis le chemin du nord jusqu’à la falaise. La crypte s’y trouve. Emporte des repas.', 'On dit que le Gardien ne craint l’épée qu’après avoir heurté un mur.', 'La Relique ! Avec elle, ton village peut entrer dans l’âge des Châteaux.', 'Il ne te manque plus qu’un château.', 'Quel chemin parcouru ! Merci, ' + p.nom + '.'][p.quete] || 'Bonne route.';
-        const r = p.quete > 1 && Object.entries(V.RECITS).filter(([k]) => p.hist[k] === undefined).sort((a, b) => V.niveau(a[1].m) - V.niveau(b[1].m)); if (r && r.length) { const q = r[ent(Math.min(4, r.length))][1], [a, b] = V.region(q.m); txt += ' Au fait, on demande de l’aide à ' + V.hameau(q.m).nom + ', ' + ({ 1: 'à l’est', '-1': 'à l’ouest', 2: 'loin à l’est', '-2': 'loin à l’ouest' }[a] || '') + (a && b ? ' et ' : '') + ({ 1: 'au sud', '-1': 'au nord' }[b] || '') + ', au-delà des portes.'; }
+        const r = p.quete > 1 && Object.entries(V.RECITS).filter(([k, q]) => !q.loin && p.hist[k] === undefined).sort((a, b) => V.niveau(a[1].m) - V.niveau(b[1].m)); if (r && r.length) { const q = r[ent(Math.min(4, r.length))][1], [a, b] = V.region(q.m); txt += ' Au fait, on demande de l’aide à ' + V.hameau(q.m).nom + ', ' + ({ 1: 'à l’est', '-1': 'à l’ouest', 2: 'loin à l’est', '-2': 'loin à l’ouest' }[a] || '') + (a && b ? ' et ' : '') + ({ 1: 'au sud', '-1': 'au nord' }[b] || '') + ', au-delà des portes.'; }
         if (p.quete > 1 && !r.length) { const d = Object.entries(V.DONJONS).find(([k]) => !p.drap['b' + k]); if (d) txt += ' On murmure aussi qu’un gardien dort sous ' + V.nomCarte(d[1].m) + '. Ouvre ton Journal, je t’ai marqué la route.'; }
         this.quetes(p);
       } else if (n.id === 'osric') { if (!p.drap.osric) { p.drap.osric = 1; p.pvMax += 2; p.pv = p.pvMax; p.sale = true; txt = 'Personne ne vient jamais jusqu’ici ! Bois cette infusion, elle rend le cœur solide. (Tu gagnes un cœur.)'; } else txt = 'Les herbes poussent dans les marais. Trois herbes font une bonne potion.'; }
@@ -717,10 +720,20 @@
       const r = V.RECITS[id], e = V.etape(p.hist, id); delete p.cpt[id]; let txt = e.dit; const n = p.hist[id] + 1;
       if (n < r.etapes.length) p.hist[id] = n;
       else {
-        p.hist[id] = -1; this.honorer(p, V.HONNEUR.recit); for (const [k, q] of Object.entries(r.gain)) if (V.RES[k]) p.res[k] += q; else p.obj[k] += q; const c = V.eclats(p.hist);
+        if (r.loin) return this.finConte(p, id, r, txt, nom); p.hist[id] = -1; this.honorer(p, V.HONNEUR.recit); for (const [k, q] of Object.entries(r.gain)) if (V.RES[k]) p.res[k] += q; else p.obj[k] += q; const c = V.eclats(p.hist);
         txt += ' (Tu reçois un éclat de l’Aube, ' + c + ' sur ' + V.NB_ECLATS + (c === V.NB_ECLATS ? '. Va voir Maëlle, à la cité !)' : ', et ' + Object.entries(r.gain).map(([k, q]) => q + ' ' + (V.RES[k] || V.OBJETS[k]).toLowerCase()).join(', ') + '.)'); p.envoyer({ k: 'fini', r: id }); this.quetes(p);
       }
       this.maj(p, n < r.etapes.length ? id : null); p.envoyer({ k: 'dlg', nom: nom || r.nom, txt });
+    },
+    finConte(p, id, r, txt, nom) {
+      p.hist[id] = -1; this.honorer(p, V.HONNEUR.conte); for (const [k, q] of Object.entries(r.gain)) p.res[k] += q; p.envoyer({ k: 'fini', n: r.nom, d: 'Une histoire de plus' }); const s = V.rumeurs(p.hist, r.m, 1)[0], n = Object.keys(p.hist).filter(k => p.hist[k] < 0 && !V.aEclat(k)).length;
+      if (s) txt += ' Au fait, on raconte de drôles de choses à ' + V.hameau(V.RECITS[s].m).nom + '. C’est dans ton Journal.'; this.maj(p, null); p.envoyer({ k: 'dlg', nom: nom || r.nom, txt: txt + ' (Tu reçois ' + r.gain.or + ' or, ' + r.gain.diamant + ' diamant' + (r.gain.diamant > 1 ? 's' : '') + ' et un objet rare.)' }); this.trouver(p, V.forger(r.m, 0, 2)); this.defi(p, 'conte'); if (n >= 12) this.defi(p, 'conteur'); this.quetes(p);
+    },
+    // Une pierre de mémoire : un morceau de la grande histoire
+    lirePage(p, l) {
+      const n = +l.id.slice(4), neuve = !p.trouv.includes(l.id); if (neuve) { p.trouv.push(l.id); this.honorer(p, V.HONNEUR.page); p.res.savoir += 5; this.fxA(p.m, p.x, p.y, ['soin', p.id]); this.maj(p); } const c = V.pagesLues(p.trouv).length;
+      p.envoyer({ k: 'dlg', nom: 'Pierre de mémoire, ' + (n + 1) + ' sur ' + V.CHRONIQUE.length, txt: '« ' + V.CHRONIQUE[n].replace(/«\u202f?\s?/g, '“').replace(/\s?»/g, '”') + ' »' + (neuve ? ' (Pierres trouvées : ' + c + ')' : '') }); if (!neuve) return;
+      if (c === 8 || c === 16) { this.trouver(p, V.forger(p.m, 0, 3)); this.dire(p, c + ' pierres lues : la mémoire te confie un objet.'); } if (c === V.CHRONIQUE.length) { p.pvMax += 2; p.pv = p.pvMax; this.trouver(p, V.forger(p.m, 0, 4)); this.defi(p, 'chronique'); this.dire(p, 'Toute l’histoire est à toi. Tu gagnes un cœur.'); } this.defi(p, 'pierre');
     },
     choisir(p, m) {
       const id = possede(V.RECITS, m.r) ? m.r : null, e = id && V.etape(p.hist, id); if (!e || e.t !== 'choix') return; const n = V.PNJ.find(q => q.id === e.pnj);
@@ -731,7 +744,7 @@
       for (const id in V.RECITS) { const e = V.etape(p.hist, id); if (!e || e.t !== 'tuer' || V.RECITS[id].m !== m || !e.k.includes(mob.k)) continue; p.cpt[id] = (p.cpt[id] || 0) + 1; if (p.cpt[id] >= e.n) this.avancerRecit(p, id); else { this.maj(p, id); this.dire(p, V.RECITS[id].nom + ' : ' + p.cpt[id] + ' sur ' + e.n); } }
     },
     toucher(p, l) {
-      if (!l) return; if (l.vue === 'stele') return this.lireStele(p, l); if (l.vue === 'menhir') return this.toucherPierre(p, l);
+      if (!l) return; if (l.vue === 'page') return this.lirePage(p, l); if (l.vue === 'stele') return this.lireStele(p, l); if (l.vue === 'menhir') return this.toucherPierre(p, l);
       for (const id in V.RECITS) {
         const e = V.etape(p.hist, id); if (!e || e.t !== 'trouver' || !e.l.includes(l.id) || p.trouv.includes(l.id)) continue;
         p.trouv.push(l.id); this.fxA(p.m, p.x, p.y, ['soin', p.id]); const n = e.l.filter(q => p.trouv.includes(q)).length; if (n >= e.l.length) this.avancerRecit(p, id); else { this.maj(p, id); this.dire(p, V.RECITS[id].nom + ' : ' + n + ' sur ' + e.l.length); } return;

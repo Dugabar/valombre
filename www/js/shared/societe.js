@@ -20,7 +20,7 @@
   V.TITRES = [['Errant', 0], ['Habitant', 40], ['Écuyer', 120], ['Chevalier', 300], ['Baron', 600], ['Comte', 1000], ['Duc', 1600], ['Prince', 2500]];
   V.rangHonneur = h => { let i = 0; while (V.TITRES[i + 1] && h >= V.TITRES[i + 1][1]) i++; return i; };
   V.titreHonneur = h => V.TITRES[V.rangHonneur(h)][0];
-  V.HONNEUR = { recit: 40, stele: 25, gardien: 60, relique: 40, tresor: 4, borne: 3, defi: 5, quete: 5, batir: 4, age: 30, relever: 3 };
+  V.HONNEUR = { recit: 40, conte: 25, page: 8, stele: 25, gardien: 60, relique: 40, tresor: 4, borne: 3, defi: 5, quete: 5, batir: 4, age: 30, relever: 3 };
 
   V.GRADES = ['Recrue', 'Membre', 'Vétéran', 'Officier', 'Capitaine'];
   V.DROITS = { batir: 1, inviter: 2, gerer: 3, admettre: 3, exclure: 3, promouvoir: 3, banniere: 4, ceder: 4 };
@@ -223,7 +223,7 @@
       const j = p.faction ? Math.ceil(7 - (Date.now() - (p.facT || 0)) / 864e5) : 0; return j > 0 ? 'Tu viens de prêter serment ailleurs. Reviens dans ' + j + ' jour' + (j > 1 ? 's' : '') + '.' : null;
     },
     emissaire(p, n) {
-      const f = n.faction, F = V.FACTIONS[f], qui = n.nom + ', émissaire ' + (f === 'ambre' ? 'd’' : 'de ') + F.nom; if (p.faction === f) return p.envoyer({ k: 'dlg', nom: qui, txt: 'Content de te voir ! L’Ombre gagne du terrain aux frontières. Prépare-toi : bientôt, il faudra rallumer les brasiers.' });
+      const f = n.faction, F = V.FACTIONS[f], qui = n.nom + ', émissaire ' + (f === 'ambre' ? 'd’' : 'de ') + F.nom; if (p.faction === f) return p.envoyer({ k: 'dlg', nom: qui, txt: 'Content de te voir ! L’Ombre gagne du terrain aux frontières. Trois territoires attendent qu’on rallume leur brasier. Regarde Menu, Guerre.' });
       const non = this.refusFaction(p); p.envoyer({ k: 'dlg', nom: qui, txt: F.dit + ' ' + (non || F.metier + (p.faction ? ' Quitterais-tu ' + V.FACTIONS[p.faction].nom + ' pour nous ?' : ' Veux-tu nous rejoindre ?')), ...(non ? {} : { choix: ['Rejoindre ' + F.nom], rep: 'fac_' + f }) });
     },
   });
