@@ -8,7 +8,7 @@
   const possede = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
   const propre = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
   const zero = o => Object.fromEntries(Object.keys(o).map(k => [k, 0]));
-  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr', 'arm', 'honneur', 'faction', 'facT', 'vu', 'ret', 'comp', 'av', 'snap', 'rar', 'porte', 'tal', 'mon', 'fam', 'nav', 'epa', 'livre', 'sais', 'tourR', 'ref', 'biens', 'cou', 'mis', 'siege', 'muetJ', 'ban', 'coffre', 'diff', 'epr', 'xp', 'nivC', 'plans', 'esc', 'ord'];
+  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr', 'arm', 'honneur', 'faction', 'facT', 'vu', 'ret', 'comp', 'av', 'snap', 'rar', 'porte', 'tal', 'mon', 'fam', 'nav', 'epa', 'livre', 'sais', 'tourR', 'ref', 'biens', 'cou', 'mis', 'siege', 'muetJ', 'ban', 'coffre', 'diff', 'epr', 'xp', 'nivC', 'plans', 'esc', 'ord', 'recu', 'echT'];
 
   class Monde {
     constructor(sauvegarde, seed = 42) {
@@ -25,7 +25,7 @@
       for (const [k, b] of s.blocs || []) this.esp.blocs.set(k, b);
       for (const [k, c] of s.sols || []) this.esp.sol(k, c);
       for (const v of this.villages.values()) { v.stock = { ...zero(V.RES), ...v.stock }; v.humeur ??= 60; v.impot ??= 1; if (!v.cite) this.bilan(v); }   // anciennes sauvegardes
-      for (const v of this.villages.values()) this.reglerVillage(v); this.equipes = new Map(); this.compas = new Map(); this.gSauve = s.guerre; this.cultS = s.cult; this.creerHameaux(); this.points = this.pointsCrypte(); if (s.fin) this.rattraper(s.fin);
+      for (const v of this.villages.values()) this.reglerVillage(v); this.equipes = new Map(); this.compas = new Map(); this.gSauve = s.guerre; this.cultS = s.cult; this.partS = s.part; this.creerHameaux(); this.points = this.pointsCrypte(); if (s.fin) this.rattraper(s.fin);
     }
     creerCite() {
       const { x, y } = V.CITE;

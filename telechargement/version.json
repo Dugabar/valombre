@@ -1,7 +1,7 @@
 {
-  "code": 23,
-  "nom": "0.21",
-  "nouveautes": "Des cultures à planter, des plans de maison à reposer d’un geste, un style et un bâtiment pour chaque faction, des gardes à commander, et le niveau maximum passe à 99.",
-  "sha256": "c101557f903049227a45879cf0c6be050a41b134393314a94c3bea1713710e3a",
-  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=23"
+  "code": 24,
+  "nom": "0.22",
+  "nouveautes": "Leviers, dalles, herses et pièges à poser, le feu qui se propage, étals pour vendre aux autres joueurs, objets signés, trésors cachés à énigmes, échos et la Merveille à bâtir tous ensemble. Les mises à jour arrivent aussi plus vite.",
+  "sha256": "3dcaf602fee196be9c2eb464a5453d5d3b7915ad1ca5764bbbd4df7c75c3d122",
+  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=24"
 }

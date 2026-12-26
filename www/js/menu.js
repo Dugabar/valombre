@@ -7,6 +7,7 @@
   const QUAND = {
     objets: () => J.rares.rar.length > 0, talents: () => Object.keys(V.TALENTS).some(a => V.placesTalent(J.moi, a) > 0), betes: () => (J.moi.fam && J.moi.fam.a.length > 0) || J.atlas.vus.length > 2, bateaux: () => (J.moi.nav && J.moi.nav.a.length > 0) || J.moi.quete >= 5,
     livre: () => !!J.moi.livre && ['b', 'p', 'l'].reduce((n, c) => n + V.trouvesLivre(J.moi.livre, c), 0) > 2, batir: () => J.moi.quete >= 2 || !!J.vil, village: () => !!J.vil, maison: () => !!J.vil, plans: () => !!J.vil && (J.vil.age > 1 || J.moi.quete >= 5), gardes: () => !!J.vil && (J.vil.age > 1 || J.moi.quete >= 5), ville: () => !!J.vil && J.moi.quete >= 5, savoirs: () => !!J.vil && (J.vil.age > 1 || J.moi.quete >= 5),
+    tresors: () => J.atlas.vus.length > 1 || J.moi.quete >= 4,
     univers: () => J.atlas.vus.length > 1 || J.moi.quete >= 4, guerre: () => !!J.moi.faction || J.moi.quete >= 7, guilde: () => V.rangHonneur(J.moi.honneur) > 1 || !!(J.vil && (J.vil.guilde || J.vil.gens.length > 1)), equipe: () => !J.net.local || !!J.net.hote,
   };
   const cles = Object.keys(QUAND), liste = k => (V.lire(k) || '').split(',').filter(Boolean), garder = () => { V.ecrire(OUVERT, [...ouverts].join()); V.ecrire(LUS, [...lus].join()); };
@@ -40,6 +41,7 @@
     gardes: ['Tes gardes', 'Ils t’accompagnent dehors et sous terre. Un bouton à l’écran leur donne tes ordres : suivre, tenir ou attaquer.'],
     maison: ['Ta maison', 'Entre dans ton Foyer pour la meubler. Pose d’abord un coffre personnel : ce que tu y ranges est à l’abri.'],
     savoirs: ['Savoirs', 'Bâtis une école et envoie des savants : ils rapportent du savoir, à échanger ici contre des progrès pour tout le village.'],
+    tresors: ['Les trésors cachés', 'Chaque énigme mène à un trésor enterré. « Dos à la borne », le soleil levant est à droite, le couchant à gauche, et le midi en bas.'],
     univers: ['L’univers', 'Des portes relient les cartes entre elles. Passe près d’une borne de pierre pour l’éveiller, et tu pourras y voyager d’un coup.'],
     guerre: ['La guerre', 'Choisis d’abord une faction, au sud de la place de Valombre. Va ensuite combattre sur une carte « À prendre » pour gagner des braises : à 100, lance l’assaut depuis son brasier.'],
     guilde: ['Guilde', 'Une guilde donne à ton village un nom, une bannière et de la place pour plus de joueurs.'],

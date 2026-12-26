@@ -285,6 +285,7 @@
       this.meubles = new Map();   // dans les maisons : case -> meuble
       this.gel = new Set();   // cartes dont les lacs sont gelés en ce moment
       this.dursPnj = new Set(V.PNJ.map(p => p.m * 1e6 + Math.floor(p.y) * N + Math.floor(p.x)));
+      if (V.MERV) for (let b = 0; b < V.MERV.h; b++) for (let a = 0; a < V.MERV.l; a++) this.dursPnj.add((V.MERV.y + b) * N + V.MERV.x + a);
     }
     carte(m) {
       if (m === this.md) return this.kd; let k = this.cartes.get(m);

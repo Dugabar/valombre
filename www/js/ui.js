@@ -44,11 +44,14 @@
   V.maj = e => { Object.assign(etatMaj, e); dessinerMaj(); };
   $('bMaj').onclick = () => { if (etatMaj.etat === 'prete') app.installer(); else { V.maj({ etat: 'cherche' }); app.verifier(); } };
   dessinerMaj(); if (app) app.verifier();
-  function quitterVersAccueil() { V.guideFin(); if (J.net) { J.net.fermer(); J.net = null; } J.titre = true; J.invits = []; ui.invitations(); J.moi = J.vil = null; J.brumeM = -1; J.moiPos.m = 0; V.nouvelEspace(monde0.esp); J.villages = new Map(monde0.villages); ui.fermer(); $('hud').hidden = true; J.horsBloc = null; dlg = null; $('dialogue').hidden = true; $('accueil').hidden = false; $('erreur').textContent = ''; J.ents.clear(); accueil(); }
+  // Chaque fois qu'on revient sur l'accueil, on cherche de nouveau
+  ui.chercherMaj = () => { if (app && J.titre && !['prete', 'telecharge', 'installe'].includes(etatMaj.etat)) app.verifier(); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) ui.chercherMaj(); });
+  function quitterVersAccueil() { V.guideFin(); if (J.net) { J.net.fermer(); J.net = null; } J.titre = true; J.invits = []; ui.invitations(); J.moi = J.vil = null; J.brumeM = -1; J.moiPos.m = 0; V.nouvelEspace(monde0.esp); J.villages = new Map(monde0.villages); ui.fermer(); $('hud').hidden = true; J.horsBloc = null; dlg = null; $('dialogue').hidden = true; $('accueil').hidden = false; $('erreur').textContent = ''; J.ents.clear(); accueil(); ui.chercherMaj(); }
   ui.entrer = () => { essais = 0; $('accueil').hidden = true; $('hud').hidden = false; $('erreur').textContent = ''; $('journal').innerHTML = ''; document.activeElement?.blur();  };
 
   // ---- Affichage permanent ----
-  const ORDRE = [0, 1, 2, 3, 4, 11, 5, 10, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20, 24, 28, 32, 36], urls = {}, urlBloc = b => urls[b] || (urls[b] = V.vue(V.imageBloc(b))); let barreH = '';
+  const ORDRE = [0, 1, 2, 3, 4, 11, 5, 10, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18, 19, 40, 42, 43, 45, 47, 20, 24, 28, 32, 36], urls = {}, urlBloc = b => urls[b] || (urls[b] = V.vue(V.imageBloc(b))); let barreH = '';
   let hautSec = 0;
   ui.maj = () => {
     const m = J.moi; if (!m) return; if (V.POTIONS[J.objet] && !m.obj[J.objet]) J.objet = 'potion'; let c = ''; for (let i = 0; i < m.pvMax; i += 2) c += ic(m.pv >= i + 2 ? 'coeur' : m.pv > i ? 'coeurDemi' : 'coeurVide', 24); $('coeurs').innerHTML = c; { const n = V.nivXp(m.xp), a = V.xpPour(n), b = V.xpPour(n + 1); $('niveau').innerHTML = `<b>Niv. ${n}</b><i><u style="width:${n < V.NIV_MAX ? Math.floor((m.xp - a) / (b - a) * 100) : 100}%"></u></i>`; }
@@ -147,8 +150,8 @@
   }
   // ---- Panneaux ----
   let com = false; const av = r => com ? J.avoirC(r) : J.avoir(r);   // les panneaux du village comptent toute la réserve
-  const ONGLETS = { sac: 'Sac', tenue: 'Tenue', objets: 'Objets', talents: 'Talents', journal: 'Journal', livre: 'Grand livre', betes: 'Animaux', bateaux: 'Bateaux', batir: 'Bâtir', village: 'Village', maison: 'Maison', ville: 'Ville', plans: 'Plans', gardes: 'Gardes', reglages: 'Réglages', guerre: 'Guerre', guilde: 'Guilde', equipe: 'Équipe', savoirs: 'Savoirs', carte: 'Carte', univers: 'Univers', moi: 'Moi' };
-  const GROUPES = [['Héros', 'epee', ['sac', 'tenue', 'objets', 'talents', 'moi', 'betes', 'bateaux']], ['Aventure', 'savoir', ['journal', 'livre']], ['Village', 'logis', ['village', 'batir', 'ville', 'plans', 'gardes', 'maison', 'savoirs']], ['Monde', 'pioche', ['carte', 'univers', 'guerre']], ['Groupe', 'parler', ['equipe', 'guilde']], ['Réglages', 'menu', ['reglages']]];
+  const ONGLETS = { sac: 'Sac', tenue: 'Tenue', objets: 'Objets', talents: 'Talents', journal: 'Journal', livre: 'Grand livre', betes: 'Animaux', bateaux: 'Bateaux', batir: 'Bâtir', village: 'Village', maison: 'Maison', ville: 'Ville', plans: 'Plans', gardes: 'Gardes', reglages: 'Réglages', guerre: 'Guerre', tresors: 'Trésors', guilde: 'Guilde', equipe: 'Équipe', savoirs: 'Savoirs', carte: 'Carte', univers: 'Univers', moi: 'Moi' };
+  const GROUPES = [['Héros', 'epee', ['sac', 'tenue', 'objets', 'talents', 'moi', 'betes', 'bateaux']], ['Aventure', 'savoir', ['journal', 'livre']], ['Village', 'logis', ['village', 'batir', 'ville', 'plans', 'gardes', 'maison', 'savoirs']], ['Monde', 'pioche', ['carte', 'univers', 'guerre', 'tresors']], ['Groupe', 'parler', ['equipe', 'guilde']], ['Réglages', 'menu', ['reglages']]];
   ui.ONGLETS = ONGLETS; const visible = k => !V.ouvert || V.ouvert(k), neuf = k => k === 'objets' && J.neufs || k === 'talents' && talentLibre() || !!V.jamaisLu && V.jamaisLu(k);
   let dernier = 'sac'; ui.menu = () => ui.ouvrir(visible(dernier) ? dernier : 'sac');
   const cout = c => '<span class="cout">' + Object.entries(c).map(([r, n]) => `<span class="${av(r) < n ? 'manque' : ''}">${ic(r, 16)}${n}</span>`).join('') + '</span>', assez = c => Object.entries(c).every(([r, n]) => av(r) >= n);
@@ -295,10 +298,10 @@
     nommer() { return '<form id="fNom"><label for="nomV">Nom du village</label><input id="nomV" maxlength="18" autocomplete="off"><button>Fonder</button></form>'; },
     sur() { return `<p>${esc(ui.quest.txt)}</p><div class="rang">${bout(ui.quest.sur, 'Oui')}${bout({ retour: 1 }, 'Non')}</div>`; },
   };
-  V.pan = { recette, puces, PAN, ligne, bout, cout, assez, jauge, ic, esc };
-  const TITRES = { echange: 'Échange', signal: 'Signalements', tour: 'La tour sans fin', epreuves: 'Les Épreuves', etal: 'L’étal de Mirabelle', meuble: 'Meuble',  ecurie: 'Écurie de Bérengère', troc: 'Marché', bat: 'Bâtiment', nommer: 'Nouveau village', membre: 'Membre', creer: 'Guilde', joueur: 'Joueur', habitant: 'Habitant', aventures: 'Petites aventures', sur: 'Es-tu sûr ?' };
+  V.NOMS_EFFET = NOMS_EFFET; V.pan = { recette, puces, PAN, ligne, bout, cout, assez, jauge, ic, esc };
+  const TITRES = { echoppe: 'Étal', cacher: 'Cacher un trésor', merveille: 'La Merveille', echange: 'Échange', signal: 'Signalements', tour: 'La tour sans fin', epreuves: 'Les Épreuves', etal: 'L’étal de Mirabelle', meuble: 'Meuble',  ecurie: 'Écurie de Bérengère', troc: 'Marché', bat: 'Bâtiment', nommer: 'Nouveau village', membre: 'Membre', creer: 'Guilde', joueur: 'Joueur', habitant: 'Habitant', aventures: 'Petites aventures', sur: 'Es-tu sûr ?' };
   function dessinerPanneau(force) {
-    if ((onglet === 'nommer' || onglet === 'creer') && !force) return; com = ['batir', 'village', 'savoirs'].includes(onglet); const s = (V.aide ? V.aide(onglet) : '') + PAN[onglet](); if (s === dernierHtml && !force) return; dernierHtml = s; const z = $('contenu'), y = z.scrollTop;
+    if ((onglet === 'nommer' || onglet === 'creer' || onglet === 'cacher') && !force) return; com = ['batir', 'village', 'savoirs'].includes(onglet); const s = (V.aide ? V.aide(onglet) : '') + PAN[onglet](); if (s === dernierHtml && !force) return; dernierHtml = s; const z = $('contenu'), y = z.scrollTop;
     z.innerHTML = s; z.scrollTop = force ? 0 : y; if (onglet === 'carte') carte($('grande'), 0); if (onglet === 'univers') atlas($('atlas')); if (V.apresPanneau) V.apresPanneau(onglet);
   }
   ui.ouvrir = o => { if (!J.moi) return; if (dlg) return; if (o === 'univers') choix = null; onglet = o; V.tenirA(false); V.manche.id = null; if (o === 'equipe' && !J.net.local) J.net.envoyer({ k: 'liste' }); $('panneau').hidden = false; $('titreP').textContent = TITRES[o] || ONGLETS[o]; const G = !TITRES[o] && GROUPES.find(q => q[2].includes(o)); if (G) { dernier = o; if (V.montrerOnglet) V.montrerOnglet(o); }

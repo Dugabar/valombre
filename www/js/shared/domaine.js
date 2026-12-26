@@ -32,7 +32,7 @@
   V.miroirPlan = l => { const [w] = V.taillePlan(l); return l.map(([x, y, b]) => [w - 1 - x, y, b]); };
   V.coutPlan = l => { const c = {}; for (const [, , b] of l) for (const [r, n] of Object.entries(V.BLOCS[b].cout)) c[r] = (c[r] || 0) + n; return c; };
   // L'état d'une case du plan : 0 à poser, 1 déjà faite, 2 gênée
-  V.etatPlan = (esp, m, x, y, b) => (V.BLOCS[b].sol ? esp.c(m, x, y) === V.BLOCS[b].sol : esp.bloc(m, x, y) === b || V.graine(b) && V.graine(esp.bloc(m, x, y)) === b) ? 1 : esp.refusBloc(b, m, x, y) && !(V.BLOCS[b].sol && esp.sols.has(esp.cle(m, x, y))) ? 2 : 0;
+  V.etatPlan = (esp, m, x, y, b) => (V.BLOCS[b].sol ? esp.c(m, x, y) === V.BLOCS[b].sol : V.blocBase(esp.bloc(m, x, y)) === b || V.graine(b) && V.graine(esp.bloc(m, x, y)) === b) ? 1 : esp.refusBloc(b, m, x, y) && !(V.BLOCS[b].sol && esp.sols.has(esp.cle(m, x, y))) ? 2 : 0;
 
   // ---- Style de faction ----------------------------------------------------
   Object.assign(V.BATIMENTS, {
@@ -137,7 +137,7 @@
     // ---- Plans --------------------------------------------------------------
     planGarder(p, m) {
       const r = m.r | 0; if (r < 2 || r > 5 || V.interieur(p.m)) return; if (p.plans.length >= V.PLANS_MAX) return this.dire(p, 'Tu as déjà ' + V.PLANS_MAX + ' plans. Efface-en un.');
-      const cx = Math.floor(p.x / T), cy = Math.floor(p.y / T), l = []; for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) { if (x < 0 || y < 0 || x >= N || y >= N) continue; const c = this.esp.sols.get(this.esp.cle(p.m, x, y)), b = this.esp.bloc(p.m, x, y); if (c === C.PONT) l.push([x, y, 4]); if (c === C.ROUTE) l.push([x, y, 11]); if (b && b !== 9) l.push([x, y, V.graine(b) || b]); }
+      const cx = Math.floor(p.x / T), cy = Math.floor(p.y / T), l = []; for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) { if (x < 0 || y < 0 || x >= N || y >= N) continue; const c = this.esp.sols.get(this.esp.cle(p.m, x, y)), b = this.esp.bloc(p.m, x, y); if (c === C.PONT) l.push([x, y, 4]); if (c === C.ROUTE) l.push([x, y, 11]); if (b && b !== 9) l.push([x, y, V.graine(b) || V.blocBase(b)]); }
       if (l.length < 3) return this.dire(p, 'Il n’y a presque rien de bâti ici. Place-toi au milieu de ta construction.'); const a = Math.min(...l.map(q => q[0])), b = Math.min(...l.map(q => q[1]));
       p.plans.push(l.map(([x, y, q]) => [x - a, y - b, q])); p.envoyer({ k: 'plans', l: p.plans }); this.dire(p, 'Plan gardé : ' + l.length + ' blocs.');
     },

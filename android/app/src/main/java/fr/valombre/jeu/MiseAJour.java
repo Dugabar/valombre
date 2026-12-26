@@ -31,7 +31,7 @@ import org.json.JSONObject;
  */
 class MiseAJour {
     private static final String TAG = "MiseAJour";
-    private static final long PAUSE = 3 * 3600 * 1000L;
+    private static final long PAUSE = 15 * 60 * 1000L;
     private static final int MAX = 60 * 1024 * 1024;
     private static Activity devant;
     private static MiseAJour courante;
@@ -63,7 +63,7 @@ class MiseAJour {
         });
     }
 
-    /** À chaque retour dans le jeu, au plus toutes les trois heures, ou tout de suite si on le demande. */
+    /** À chaque retour dans le jeu, au plus tous les quarts d'heure, ou tout de suite si on le demande. */
     void verifier(boolean force) {
         if (!force) devant = jeu;
         if (apk != null) { etat("prete", 100); proposer(); return; }
