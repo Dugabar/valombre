@@ -6,7 +6,7 @@
 
   // Ce qu'on lit en haut de l'écran
   V.butIdee = () => {
-    const m = J.moiPos.m, s = String(J.suivi || ''); if (V.chez(m)) return 'Décore ta maison depuis Menu, Maison';
+    const m = J.moiPos.m, s = String(J.suivi || ''); if (V.chez(m)) return 'Décore ta maison depuis Menu, Maison'; if (V.epreuve(m)) { const E = J.epr; return E && E.m === m ? E.b + (E.f || E.o ? '' : ' (' + Math.round(E.p * 100) + ' %)') + (E.f ? '' : '. Chutes permises : ' + E.r) : ''; } if (s === 'pnj:hermance') return 'Rejoins Hermance, à Valombre, pour les Épreuves'; if (s === 'pnj:mirabelle') return 'Rejoins Mirabelle, sur la place de Valombre';
     if (V.tour(m)) return 'Étage ' + V.etageDe(m) + (J.moi.drap['g' + m] ? ' : vaincu ! Monte par l’escalier, au nord' : ' : bats tous les monstres');
     if (V.sombre(m)) { const n = V.souvenirsLus(J.atlas.trouv, m - 2000); return J.moi.ref.includes(m - 2000) ? 'Reflet apaisé. La faille te ramène' : n < 3 ? 'Trouve les souvenirs : ' + n + ' sur 3' : 'Affronte ton reflet, ou touche la faille pour le rappeler'; }
     if (s.startsWith('ge:') && V.GEANTS[s.slice(3)]) return 'Trouve : ' + V.GEANTS[s.slice(3)].nom + ', ' + V.nomCarte(V.geantVu(s.slice(3)).m); if (s.startsWith('rf:') && V.REFLETS[s.slice(3)]) return 'Rejoins la faille, ' + V.nomCarte(+s.slice(3)); if (s === 'pnj:eudes') return 'Rejoins Eudes, à Valombre, pour entrer dans la tour'; if (s === 'pnj:fantine') return 'Rejoins Fantine, à Valombre'; return '';
@@ -39,14 +39,14 @@
   // Le coffre personnel : pasC est la quantité déplacée à chaque appui
   let pasC = 10; V.gestes = V.gestes || {}; V.gestes.pas = a => { pasC = a.n; };
   const coffre = () => {
-    const c = J.coffre, m = J.moi, d = n => Math.floor(n || 0), noms = { potion: 'Potions', repas: 'Repas', fleche: 'Flèches' }; if (!c) return '<p class="note">Le coffre s’ouvre…</p>';
+    const c = J.coffre, m = J.moi, d = n => Math.floor(n || 0), noms = V.OBJETS; if (!c) return '<p class="note">Le coffre s’ouvre…</p>';
     const rang = (q, r, nom, sac, bo) => ligne(ic(r, 32), nom, `Sur toi ${sac}, au coffre ${bo}`, `<div class="deux">${bout({ k: 'coffre', q, r, s: 1, n: pasC }, 'Mettre', !sac)}${bout({ k: 'coffre', q, r, s: -1, n: pasC }, 'Prendre', !bo)}</div>`);
     const rare = (o, met) => `<li class="rare" style="--c:${V.QUALITES[o.q][1]}">${ic(o.t, 32)}<div><b>${V.nomObjet(o)}</b><small>${V.texteEffets(o.e).join('<br>')}</small></div>${bout({ k: 'coffre', q: 'rar', i: o.i, s: met ? 1 : -1 }, met ? 'Mettre' : 'Prendre')}</li>`;
     const recu = Object.entries(c.recu).filter(([, n]) => n >= 1).map(([r, n]) => d(n) + ' ' + V.RES[r].toLowerCase()).join(', '), libres = J.rares.rar.filter(o => J.rares.porte[o.t] !== o.i);
     return `<p class="note">Toi seul peux l’ouvrir. L’or que tu y laisses n’est jamais perdu quand tu tombes.</p>${recu ? `<div class="age"><b>Ta part du village</b><small>Reçu depuis ta dernière visite : ${recu}.</small></div>` : ''}
       <div class="rang">${[[1, 'Par 1'], [10, 'Par 10'], [1e6, 'Tout']].map(([n, t]) => bout({ fait: 'pas', n }, t, n !== pasC)).join('')}${bout({ k: 'coffreTout' }, 'Ranger mes ressources')}</div>
       <h3>Ressources</h3><ul>${Object.keys(V.RES).filter(r => r === 'or' || d(m.res[r]) || d(c.res[r])).map(r => rang('res', r, V.RES[r], d(m.res[r]), d(c.res[r]))).join('')}</ul>
-      <h3>Potions, repas et flèches</h3><ul>${V.OBJETS_COFFRE.map(r => rang('obj', r, noms[r], d(m.obj[r]), d(c.obj[r]))).join('')}</ul>
+      <h3>Potions, repas et flèches</h3><ul>${V.OBJETS_COFFRE.filter((r, i) => i < 3 || d(m.obj[r]) || d(c.obj[r])).map(r => rang('obj', r, noms[r], d(m.obj[r]), d(c.obj[r]))).join('')}</ul>
       <h3>Objets rares au coffre : ${c.rar.length} sur ${V.COFFRE_RARE}</h3>${c.rar.length ? `<ul>${c.rar.map(o => rare(o)).join('')}</ul>` : '<p class="note">Aucun pour l’instant.</p>'}
       ${libres.length ? `<h3>Dans ton sac</h3><ul>${libres.map(o => rare(o, 1)).join('')}</ul>` : ''}`;
   };

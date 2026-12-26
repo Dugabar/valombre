@@ -1,6 +1,6 @@
 // Coffre personnel, part des revenus du village et terrain à dégager. Chargé après entraide.js.
 (function (V) {
-  const { T, O } = V, M = V.Monde.prototype, A = V.ACTIONS, possede = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k), OBJETS = ['potion', 'repas', 'fleche'];
+  const { T, O } = V, M = V.Monde.prototype, A = V.ACTIONS, possede = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k), OBJETS = Object.keys(V.OBJETS);
   V.COFFRE_RARE = 60;                                 // objets rares au plus dans un coffre
   V.PARTS = [['Rien', 0], ['Un dixième', .1], ['Un quart', .25], ['La moitié', .5]];   // ce qui revient aux joueurs, sur ce que le village gagne
   V.OBJETS_COFFRE = OBJETS;

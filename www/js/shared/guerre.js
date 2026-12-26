@@ -120,7 +120,7 @@
       const a = Math.atan2(gy - o.y, gx - o.x), va = z => { if (Math.abs(Math.cos(z)) > .3) o.dir = Math.cos(z) < 0 ? -1 : 1; if (this.esp.c(o.m, Math.floor((o.x + Math.cos(z) * 8) / T), Math.floor((o.y + Math.sin(z) * 8) / T)) === C.LAVE) return false; return this.esp.bouger(o, Math.cos(z) * s.v * dt, Math.sin(z) * s.v * dt, null, s.r - 1, false, s.vole); };
       if (o.det > 0) { o.det -= dt; va(o.da); return; } if (va(a)) return;
       const bx = Math.floor((o.x + Math.cos(a) * 14) / T), by = Math.floor((o.y + Math.sin(a) * 14) / T), b = this.esp.bloc(o.m, bx, by);
-      if (b && b !== 9 && V.BLOCS[b].dur || b === 3) { if (alea() < (b === 2 ? .12 : .3)) this.mettreBloc(this.esp.cle(o.m, bx, by), 0); this.fxA(o.m, (bx + .5) * T, (by + .5) * T, ['d', 'pot']); o.det = .8; o.da = a + Math.PI; } else { o.det = .7; o.da = a + (alea() < .5 ? 1.5 : -1.5); }
+      if (b && b !== 9 && V.BLOCS[b].dur || b === 3) { if (alea() < (b === 2 ? .12 : V.BLOCS[b].solide ? .07 : .3)) this.mettreBloc(this.esp.cle(o.m, bx, by), 0); this.fxA(o.m, (bx + .5) * T, (by + .5) * T, ['d', 'pot']); o.det = .8; o.da = a + Math.PI; } else { o.det = .7; o.da = a + (alea() < .5 ? 1.5 : -1.5); }
     },
     // À la guerre, on se relève au fort, sans rien perdre
     versFoyer(p) { if (p.auFort) { const [x, y] = V.borne(p.auFort), l = this.arrivee(p, p.auFort, x, y); if (l) { p.m = p.auFort; [p.x, p.y] = l; return; } } versFoyer.call(this, p); },

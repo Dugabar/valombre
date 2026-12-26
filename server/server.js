@@ -3,7 +3,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const WWW = [path.join(__dirname, '../www'), path.join(__dirname, 'www')].find(d => fs.existsSync(d));
-for (const f of ['data', 'world', 'recits', 'donjons', 'contes', 'contes-lieux', 'sim', 'societe', 'vivant', 'objets', 'guerre', 'montures', 'betes', 'mer', 'logis', 'livre', 'saisons', 'tour', 'reflet', 'conquete', 'voies', 'entraide', 'coffre', 'confort']) require(path.join(WWW, 'js/shared', f + '.js'));
+for (const f of ['data', 'world', 'recits', 'donjons', 'contes', 'contes-lieux', 'sim', 'societe', 'vivant', 'objets', 'guerre', 'montures', 'betes', 'mer', 'logis', 'livre', 'saisons', 'tour', 'reflet', 'conquete', 'voies', 'entraide', 'coffre', 'confort', 'cite', 'epreuves', 'boutique']) require(path.join(WWW, 'js/shared', f + '.js'));
 
 // MODOS : empreintes sha256 des jetons des modérateurs, séparées par des virgules
 const MODOS = new Set((process.env.MODOS || '').split(',').map(s => s.trim()).filter(Boolean));

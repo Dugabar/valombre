@@ -40,6 +40,8 @@
     univers: ['L’univers', 'Des portes relient les cartes entre elles. Passe près d’une borne de pierre pour l’éveiller, et tu pourras y voyager d’un coup.'],
     guerre: ['La guerre', 'Choisis d’abord une faction, au sud de la place de Valombre. Va ensuite combattre sur une carte « À prendre » pour gagner des braises : à 100, lance l’assaut depuis son brasier.'],
     guilde: ['Guilde', 'Une guilde donne à ton village un nom, une bannière et de la place pour plus de joueurs.'],
+    epreuves: ['Les Épreuves', 'Formez une équipe de 2 à 5, restez près d’Hermance, et l’un de vous choisit l’épreuve. Il faut s’entraider : chacun sa dalle, chacun son cristal. Seul, tu peux t’entraîner, sans étoiles.'],
+    etal: ['L’étal', 'Une potion à effet se boit avec le bouton jaune : change d’objet avec la flèche ronde à côté. Tout peut aussi se fabriquer soi-même, pour moins cher, dans Menu, Sac.'],
     tour: ['La tour sans fin', 'Bats tous les monstres d’un étage pour ouvrir l’escalier. Tu ne perds rien en tombant, alors va aussi loin que tu peux.'],
   };
   V.aide = k => AIDES[k] && pret() && !lus.has(k) ? `<div class="aide"><b>${AIDES[k][0]}</b>${AIDES[k][1]}<br>${bout({ compris: k }, 'Compris')}</div>` : '';
@@ -64,6 +66,7 @@
       const cours = Object.entries(V.RECITS).find(([k]) => V.etape(h, k)), neuf = Object.entries(V.RECITS).filter(([k]) => h[k] === undefined).sort((x, y) => loin(x[1]) - loin(y[1]))[0];
       if (cours) plus(cours[1].nom, V.etape(h, cours[0]).but + '.', suivi(cours[0]) ? null : { suivre: cours[0] }, 'Suivre'); else if (neuf) plus('Va à ' + V.hameau(neuf[1].m).nom, 'Quelqu’un y a une histoire pour toi. ' + V.nomCarte(neuf[1].m) + ', danger ' + V.niveau(neuf[1].m) + '.', suivi('r:' + neuf[0]) ? null : { suivre: 'r:' + neuf[0] }, 'M’y guider');
       const d = m.quete > 8 && Object.entries(V.DONJONS).find(([k, D]) => !m.drap['b' + k] && (!D.besoin || m.drap[D.besoin])); if (d) plus('Explore : ' + d[1].nom, 'Un gardien et un nouvel objet t’y attendent, à ' + V.nomCarte(d[1].m) + '.', suivi(d[0]) ? null : { suivre: d[0] }, 'M’y guider');
+      if (m.quete > 3 && !m.drap.mirabelle) plus('Va voir Mirabelle', 'Elle vend des potions, des repas et des armes sur la place de Valombre.', suivi('pnj:mirabelle') ? null : { suivre: 'pnj:mirabelle' }, 'M’y guider');
       if (!m.faction && m.quete > 5) plus('Choisis une faction', 'Trois émissaires t’attendent au sud de la place de Valombre. C’est le début de la guerre de territoire.', null, '');
       if (G && m.faction) plus('Prends un territoire', 'La page Guerre montre ceux qui sont à ta portée.', { ouvre: 'guerre' }, 'Ouvrir');
     }

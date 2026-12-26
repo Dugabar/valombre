@@ -1,6 +1,6 @@
 // Vérifie les règles du monde sans réseau : node test.js
 const assert = require('assert'), path = require('path');
-for (const f of ['data', 'world', 'recits', 'donjons', 'contes', 'contes-lieux', 'sim', 'societe', 'vivant', 'objets', 'guerre', 'montures', 'betes', 'mer', 'logis', 'livre', 'saisons', 'tour', 'reflet', 'conquete', 'voies', 'entraide', 'coffre', 'confort']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
+for (const f of ['data', 'world', 'recits', 'donjons', 'contes', 'contes-lieux', 'sim', 'societe', 'vivant', 'objets', 'guerre', 'montures', 'betes', 'mer', 'logis', 'livre', 'saisons', 'tour', 'reflet', 'conquete', 'voies', 'entraide', 'coffre', 'confort', 'cite', 'epreuves', 'boutique']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
 const { T, O, C, N } = V, m = new V.Monde(null, 42);
 const entrer = (cle, nom) => { const r = []; const p = m.joindre(cle, { nom, look: 1 }, x => r.push(x)); p.recu = r; return p; };
 const tics = n => { for (let i = 0; i < n; i++) m.tic(1 / 15); }, aller = (p, c, x, y) => { p.m = c; p.x = x; p.y = y; p.peche = null; };
@@ -45,7 +45,8 @@ aller(a, 1, (S.centre.x + 8.5) * T, (S.centre.y + 4.5) * T); m.message(a, { k: '
 aller(a, 1, (S.cle.cx + .5) * T, (S.cle.cy + 1.5) * T); m.message(a, { k: 'use', x: S.cle.cx, y: S.cle.cy }); assert(a.drap.cle, 'clé');
 aller(a, 1, (S.gardien.cx + .5) * T, (S.gardien.y + 7) * T); let k = 0; while (!a.drap.relique && k++ < 3000) { soigner(); const g = [...m.mobs.values()].find(o => o.k === 'golem'); if (g) { a.x = g.x; a.y = g.y + 18; m.message(a, { k: 'atk', a: -Math.PI / 2 }); } tics(1); }
 assert(a.drap.relique, 'relique'); console.log('  Gardien vaincu en', (k / 15).toFixed(0), 's sans esquive');
-a.inv = 0; a.pv = 1; const or = a.res.or; m.blesser(a, 3, 1, 0); assert.equal(a.m, 0); assert.equal(a.pv, a.pvMax); assert(a.res.or <= or);
+a.pvr = null; a.rar = []; a.porte = {}; a.inv = 0; a.pv = 1; const or = a.res.or; m.blesser(a, 3, 1, 0);   // sans l'objet du Gardien, qui peut parer
+assert.equal(a.m, 0); assert.equal(a.pv, a.pvMax); assert(a.res.or <= or);
 Object.assign(v.stock, { bois: 400, pierre: 400, lingot: 40, or: 60 }); m.message(a, { k: 'age' }); assert.equal(v.age, 3); a.res.lingot = 20;
 aller(a, 0, (sx + 1.5) * T, (sy + 8) * T); m.message(a, { k: 'batir', t: 'chateau', x: sx + 4, y: sy + 6 }); assert.equal(m.compter(v, 'chateau'), 1, JSON.stringify(a.recu.at(-1))); assert.equal(a.quete, 11);
 // sauvegarde : tout revient
@@ -150,7 +151,7 @@ const m4 = new V.Monde(JSON.parse(JSON.stringify(m.serialiser()))), g4 = m4.join
   mettre(); o = m.naitre('momie', M, X + 24, Y); q.pv = 2; m.message(p, { k: 'lueur' }); assert(o.lent > m.t && o.pv < o.pvm, 'lanterne'); assert(q.pv > 2, 'soin');
   const orP = p.res.or, orQ = q.res.or; m.frapper(o, 1, 1, 0, q); m.frapper(o, 999, 1, 0, p); assert(p.res.or > orP && q.res.or > orQ, 'butin pour chacun');
   for (const [b, f] of Object.entries(V.FAUNE)) for (const k of [...f.jour, ...f.nuit]) assert(V.MONSTRES[k], b + ' ' + k);
-  for (const k of Object.keys(V.MONSTRES)) if (!V.MONSTRES[k].chef && !V.MONSTRES[k].doux) { mettre(); q.pv = q.pvMax; m.mobs.clear(); o = m.naitre(k, M, X - 40, Y); o.agresse = p.id; const vus = new Set(); let mal = 0; for (let i = 0; i < 15 * 14; i++) { p.pv = p.pvMax; q.x = X + 900; if (!m.mobs.has(o.id)) break; m.tic(1 / 15); if (p.m !== M) break; mal += p.pvMax - p.pv; vus.add(o.st); assert(Number.isFinite(o.x + o.y), k); } if (!['cerf', 'cerfbrume', 'pillard'].includes(k)) assert(mal > 0 || !m.mobs.has(o.id), k + ' inoffensif ' + [...vus]); }
+  for (const k of Object.keys(V.MONSTRES)) if (!V.MONSTRES[k].chef && !V.MONSTRES[k].doux) { mettre(); q.pv = q.pvMax; m.mobs.clear(); o = m.naitre(k, M, X - 40, Y); o.agresse = p.id; const vus = new Set(); let mal = 0; for (let i = 0; i < 15 * 14; i++) { p.pv = p.pvMax; q.x = X + 900; if (!m.mobs.has(o.id)) break; m.tic(1 / 15); if (p.m !== M) break; mal += p.pvMax - p.pv; vus.add(o.st); assert(Number.isFinite(o.x + o.y), k); } if (!['cerf', 'cerfbrume', 'pillard', 'cristal'].includes(k)) assert(mal > 0 || !m.mobs.has(o.id), k + ' inoffensif ' + [...vus]); }
   assert(p.honneur > 0); m.quitter(p); m.quitter(q); }
 console.log('Toutes les règles passent.');
 
@@ -327,7 +328,7 @@ console.log('Toutes les règles passent.');
   for (const [de, vers] of [[521, 523], [399, 401]]) { let ok = false; for (let y = 20; y < 236 && !ok; y += 2) { p.drap.vogue = 1; p.m = de; p.cdMer = 0; p.x = 253.5 * T; p.y = (y + .5) * T; if (m.esp.libre(de, p.x, p.y, p.drap)) ok = m.passerMer(p, 253, y); } assert(ok, 'par la mer ' + de); assert.equal(p.m, vers === 401 ? V.carteDe(0, -1) : vers); assert(m.esp.libre(p.m, p.x, p.y, p.drap)); if (vers === 401) assert(!p.drap.vogue); } p.drap.vogue = 1;
   m.mourir(p); assert(!p.drap.vogue); assert(m.esp.libre(p.m, p.x, p.y));
   // Pêche et livre
-  for (let i = 0; i < 400; i++) m.poisson(p); assert(Object.keys(p.livre.p).length >= 5 && p.livre.n.p >= 1); m.noter1(p, 'b', 'gelee'); assert.equal(p.livre.b.gelee >= 1, true); for (const k of Object.keys(V.MONSTRES)) if (!/^(doux|sol|arc|cap)/.test(k)) assert(V.BETES[k], 'nom de ' + k);
+  for (let i = 0; i < 400; i++) m.poisson(p); assert(Object.keys(p.livre.p).length >= 5 && p.livre.n.p >= 1); m.noter1(p, 'b', 'gelee'); assert.equal(p.livre.b.gelee >= 1, true); for (const k of Object.keys(V.MONSTRES)) if (!/^(doux|sol|arc|cap|cristal)/.test(k)) assert(V.BETES[k], 'nom de ' + k);
   // Village, bétail et maison
   const base = m.joindre('secret-h3', { nom: 'Bo', look: 0 }, () => {}); m.quitter(base); let v; for (let y = 60; y < 200 && !v; y += 3) for (let x = 60; x < 200; x += 3) { p.m = 0; p.x = (x + 1.5) * T; p.y = (y + 4.2) * T; m.message(p, { k: 'fonder', nom: 'Test', x, y }); if (p.village) { v = m.vil(p); break; } } assert(v);
   const b = { id: m.nid++, t: 'bergerie', m: 0, x: v.x + 5, y: v.y, v: v.id }; m.esp.poser(b); const la = v.stock.laine; v.stock.vivres = 100; for (let i = 0; i < 150; i++) { v.stock.vivres = 100; m.economie(); } assert(v.stock.laine > la && b.n > 2, 'troupeau'); p.x = (b.x + 1.5) * T; p.y = (b.y + 2.6) * T; const av = p.res.laine; m.message(p, { k: 'soigner', id: b.id }); m.message(p, { k: 'soigner', id: b.id }); assert.equal(p.res.laine, av + b.n);
@@ -450,4 +451,81 @@ console.log('Toutes les règles passent.');
   // Le choix est gardé, et une ancienne partie démarre en Normale
   p.diff = 2; const s = JSON.parse(JSON.stringify(m.serialiser())); assert.equal(new V.Monde(s).joindre(p.cle, { nom: 'Pia', look: 0 }, () => {}).diff, 2); for (const k in s.joueurs) delete s.joueurs[k].diff; assert.equal(new V.Monde(s).joindre(p.cle, { nom: 'Pia', look: 0 }, () => {}).diff, 1);
   console.log('Difficulté et arcs : tout passe.');
+}
+
+// ---- Déplacer un bâtiment, rempart et décorations ----
+{
+  const m = new V.Monde(), a = m.joindre('a'.repeat(40), { nom: 'Ana', look: 0 }, () => {}), b = m.joindre('b'.repeat(40), { nom: 'Bo', look: 1 }, () => {}), S = m.esp; let s0;
+  for (let y = 60; y < 225 && !s0; y++) for (let x = 40; x < 215 && !s0; x++) if (Math.hypot(x - 127, y - 146) > 36 && !S.refus(0, 'foyer', x, y) && S.libre(0, (x + 1.5) * T, (y + 3.6) * T)) { const e = V.enceinte(S, { m: 0, x, y }); if (!e.trous && e.f.length > 60) s0 = [x, y]; } assert(s0);
+  const va = (p, x, y) => { p.m = 0; p.x = x * T; p.y = y * T; p.bud = 60; }; va(a, s0[0] + 1.5, s0[1] + 3.7); va(b, 20, 20); for (const r in a.res) a.res[r] = 500; m.message(a, { k: 'fonder', x: s0[0], y: s0[1], nom: 'Clos' }); const v = m.vil(a); assert(v);
+  const place = (t, sauf) => { for (let r = 4; r < 12; r++) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (!S.refus(0, t, v.x + x, v.y + y, sauf) && Math.hypot(x, y) < 11) return [v.x + x, v.y + y]; };
+  const [mx, my] = place('maison'); va(a, mx + 1, my + 3.2); m.message(a, { k: 'batir', t: 'maison', x: mx, y: my }); const q = [...S.bats.values()].find(o => o.t === 'maison' && o.v === v.id); assert(q); q.n = 3; const or = JSON.stringify(a.res);
+  // D'une seule case, en chevauchant l'ancienne place ; l'étage est gardé et rien n'est payé
+  const pas = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([i, j]) => !S.refus(0, 'maison', mx + i, my + j, q.id)); assert(pas); assert(S.refus(0, 'maison', mx + pas[0], my + pas[1])); va(a, mx + 1 - pas[0] * 3.5, my + 1 - pas[1] * 3.5); m.message(a, { k: 'deplacer', id: q.id, x: mx + pas[0], y: my + pas[1] });
+  assert.deepEqual([q.x, q.y, q.n], [mx + pas[0], my + pas[1], 3]); assert.equal(a.res.or, JSON.parse(or).or); let occ = 0; for (let y = -2; y < 5; y++) for (let x = -2; x < 5; x++) if (S.bat(0, mx + x, my + y) === q) occ++; assert.equal(occ, 4, 'une seule emprise');
+  const av = [q.x, q.y]; m.message(a, { k: 'deplacer', id: q.id, x: v.x, y: v.y }); m.message(a, { k: 'deplacer', id: q.id, x: v.x + 40, y: v.y }); va(b, q.x + 1, q.y + 3.2); m.message(b, { k: 'deplacer', id: q.id, x: q.x, y: q.y + 1 }); m.message(a, { k: 'deplacer', id: [...S.bats.values()].find(o => o.t === 'foyer' && o.v === v.id).id, x: mx, y: my }); assert.deepEqual([q.x, q.y], av);
+  // Rempart : par morceaux quand la pierre manque, puis fermé ; une brèche l'ouvre
+  va(b, 20, 20); va(a, v.x + 1.5, v.y + 3.7); a.res.pierre = 30; a.res.bois = 30; v.stock.pierre = 0; m.message(a, { k: 'enceinte' }); assert(!v.clos); const n1 = V.enceinte(S, v).f.length; a.res.pierre = a.res.bois = 900; m.t += 2; m.mobs.clear(); m.message(a, { k: 'enceinte' }); const e = V.enceinte(S, v); assert(e.f.length < n1); assert.equal(e.f.length, 0); assert(v.clos, 'fermé'); assert.equal(v.besoins.securite, 100);
+  const po = [...S.blocs.de(0)].find(([, k]) => k === V.HERSE); assert(po); assert(!S.dur(0, po[0] % 256, Math.floor(po[0] / 256), a.drap) && S.dur(0, po[0] % 256, Math.floor(po[0] / 256), null), 'la porte laisse passer les joueurs seulement');
+  const mu = [...S.blocs.de(0)].find(([, k]) => k === V.REMPART); m.mettreBloc(mu[0], 0); m.bilan(v); assert(!v.clos); m.mettreBloc(mu[0], V.REMPART); m.bilan(v); assert(v.clos);
+  // Personne d'un autre village n'y touche
+  const [wx, wy] = [mu[0] % 256, Math.floor(mu[0] / 256)]; va(b, wx + .5, wy + 1.8); b.cdU = 0; m.message(b, { k: 'bloc', b: 0, x: wx, y: wy }); assert.equal(S.bloc(0, wx, wy), V.REMPART); va(b, 20, 20);
+  // Décorations : l'envie de rester monte, une fois par sorte
+  const but = v.but; let n = 0; for (const d of V.DECOS) for (let i = 0; i < 2; i++) { const c = (() => { for (let y = -12; y < 12; y++) for (let x = -12; x < 12; x++) if (!S.refusBloc(d, 0, v.x + x, v.y + y) && Math.hypot(x, y) > 5) return [v.x + x, v.y + y]; })(); m.mettreBloc(S.cle(0, ...c), d); n++; } m.bilan(v); assert.equal(v.beaute, 12); assert(v.but >= Math.min(100, but + 11)); assert(V.DECOS.every(d => V.BLOCS[d]));
+  const pi = a.res.pierre; va(a, v.x + 1.5, v.y + 3.7); m.message(a, { k: 'demonter' }); assert(a.res.pierre > pi + 100); assert(!v.clos); assert.equal([...S.blocs.de(0)].filter(([, k]) => k === V.REMPART).length, 0); const w = new V.Monde(JSON.parse(JSON.stringify(m.serialiser()))); assert.deepEqual([w.esp.bats.get(q.id).x, w.esp.bats.get(q.id).n], [q.x, 3]);
+  console.log('Déplacer, rempart et décorations : tout passe.');
+}
+
+// ---- Les Épreuves ----
+{
+  for (let k = 0; k < 3; k++) for (let s = 0; s < V.EPREUVES[k].salles.length; s++) { const c = 9e9 + 100 + k * 10 + s; assert(V.epreuve(c) && !V.tour(c) && V.interieur(c) && V.carteValable(c)); assert(V.nomCarte(c)); } assert(!V.carteValable(9e9 + 100 + 30)); assert(!V.carteValable(9e9 + 100 + 4)); assert(V.tour(1e9 + 1001) && !V.epreuve(1e9 + 1001));
+  // Des joueurs qui s'entraident : chacun sa dalle, chacun son cristal
+  const partie = (n, k) => {
+    const m = new V.Monde(), R = [], J = [...Array(n)].map((_, i) => m.joindre(String(i).repeat(40), { nom: 'J' + i, look: i }, x => R.push([i, x]))); const ys = V.PNJ.find(q => q.id === 'hermance'); J.forEach((p, i) => { p.m = 0; p.x = ys.x * T + i * 5 - 10; p.y = (ys.y + 1.5) * T; p.pvMax = p.pv = 60; p.eq.epee = 4; });
+    if (n > 1) { const e = { id: 9999, chef: J[0].cle, m: J.map(p => p.cle), abs: new Map() }; m.equipes.set(e.id, e); for (const p of J) p.equipe = e.id; } m.message(J[0], { k: 'epreuve', n: k }); assert(J.every(p => V.epreuve(p.m)), 'le groupe entre ensemble'); const E = m.eprEn(J[0].m), vues = new Set();
+    for (let t = 0; t < 6000 && m.eprs.size; t++) {
+      const V0 = R.filter(([, x]) => x.k === 'epr').at(-1), d = V0 && V0[1].m === E.m ? V0[1].d : []; vues.add(E.sorte);
+      J.forEach((p, i) => {
+        if (!V.epreuve(p.m)) return; p.pv = p.pvMax; p.inv = m.t + 1; let but = null; const c = V.sorteSalle(p.m);
+        if (E.fait) { if (i === 0) but = [22.5 * T, (22 - (c === 'chef' ? 4 : 6) + (Math.abs(p.x - 22.5 * T) > 3 ? 1.5 : -1.4)) * T]; } else if (d.length) { const l = c === 'lune' ? d.filter(q => q[2]) : d; const q = l[i % l.length]; if (c === 'lune' || i < d.length) but = [(22 + q[0] + .5) * T, (22 + q[1] + .5) * T]; }
+        const cible = [...m.mobs.values()].filter(o => o.m === p.m && !o.sceau).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[c === 'cristaux' ? 0 : 0]; let o = cible; if (c === 'cristaux' && E.crs) { const vis = E.crs.filter(q => !q.t); o = vis.length && m.mobs.get(vis[i % vis.length].id) || o; }
+        if (!but && o) but = [o.x, o.y + 8]; if (but) { const L = Math.hypot(but[0] - p.x, but[1] - p.y); if (L > 3) { const x0 = p.x, y0 = p.y, a = p.det > t ? p.detA : Math.atan2(but[1] - p.y, but[0] - p.x); m.esp.bouger(p, Math.cos(a) * Math.min(L, 9), Math.sin(a) * Math.min(L, 9), p.drap, 5, true); if (L > 9 && Math.hypot(p.x - x0, p.y - y0) < 4) { p.det = t + 5 + Math.random() * 8; p.detA = Math.random() * 6.28; } } } p.bud = 60;
+        const f = cible && Math.hypot(cible.x - p.x, cible.y - p.y) < 34 ? cible : null; if (f && t % 4 === 0) { p.cdA = 0; m.message(p, { k: 'atk', a: Math.atan2(f.y - p.y, f.x - p.x) }); }
+        const kx = Math.floor(p.x / T), ky = Math.floor(p.y / T); if (E.fait && i === 0 && m.esp.o(p.m, kx, ky) === V.O.SORTIE) m.sortirPiece(p);
+      });
+      m.tic(.1); if (E.fini) break;
+    }
+    return { m, J, R, E, vues };
+  };
+  for (const [n, k] of [[2, 0], [3, 1], [5, 2], [1, 0]]) {
+    const { m, J, R, E, vues } = partie(n, k); assert(E.fini, n + ' joueurs, épreuve ' + k + ' : bloqués en ' + E.sorte + ' ' + E.prog); assert.equal(vues.size, V.EPREUVES[k].salles.length); if (n > 1) { for (const p of J) { assert(p.epr[k].e & 1); assert(p.rar.length >= 1); assert(p.res.or > 0); } } else assert(!J[0].epr[k], 'seul, pas d’étoile');
+    const f = m.fiche(J[0]); assert.equal(f.m, 0); m.sortirPiece(J[0]); assert.equal(J[0].m, 0); assert(m.esp.libre(0, J[0].x, J[0].y, J[0].drap)); if (n > 1) { const w = new V.Monde(JSON.parse(JSON.stringify(m.serialiser()))); assert.equal(w.joindre(J[0].cle, { nom: 'J0', look: 0 }, () => {}).epr[k].n, 1); } for (const p of J) m.quitter(p); m.tic(.3); assert(!m.eprs.size); assert(![...m.mobs.values()].some(o => V.epreuve(o.m)));
+  }
+  // Trop de chutes : tout le monde ressort, sans rien perdre. Le sceau arrête les coups.
+  const m = new V.Monde(), a = m.joindre('a'.repeat(40), { nom: 'A', look: 0 }, () => {}), ys = V.PNJ.find(q => q.id === 'hermance'); a.m = 0; a.x = ys.x * T; a.y = (ys.y + 1.3) * T; a.res.or = 200; m.message(a, { k: 'epreuve', n: 9 }); assert.equal(a.m, 0); m.message(a, { k: 'epreuve', n: 0 }); assert(V.epreuve(a.m)); const E = m.eprEn(a.m); m.mourir(a); m.mourir(a); assert(V.epreuve(a.m)); m.mourir(a); assert.equal(a.m, 0); assert.equal(a.res.or, 200); assert.equal(m.eprs.size, 0);
+  a.x = ys.x * T; a.y = (ys.y + 1.3) * T; m.message(a, { k: 'epreuve', n: 0 }); const F = m.eprEn(a.m); while (F.sorte !== 'chef') m.salleSuivante(F, [a]); const o = m.mobs.get(F.chef), pv = o.pv; m.frapper(o, 5, 0, 0, a); assert.equal(o.pv, pv); m.quitter(a); m.tic(.3); assert.equal(m.eprs.size, 0);
+  console.log('Épreuves : tout passe.');
+}
+// ---- Marchande, potions, armes et allure des montures ----
+{
+  const m = new V.Monde(null, 42), r = [], p = m.joindre('b'.repeat(40), { nom: 'Bo', look: 1 }, x => r.push(x)), n = V.PNJ.find(q => q.id === 'mirabelle');
+  assert(m.esp.libre(0, n.x * T, (n.y + 1) * T)); { const ids = V.PNJ.map(q => q.id); assert.equal(new Set(ids).size, ids.length, 'deux personnages ont le même identifiant'); } for (const q of V.PNJ) if (q !== n && q.m === 0) assert(Math.hypot(q.x - n.x, q.y - n.y) > 1.7, 'Mirabelle trop près de ' + q.nom);
+  p.m = 0; p.x = n.x * T; p.y = (n.y + 1) * T; m.message(p, { k: 'parler', id: 'mirabelle' }); m.message(p, { k: 'parler', id: 'mirabelle' }); assert(r.some(x => x.k === 'panneau' && x.p === 'etal'));
+  for (const k in V.ETAL) assert(V.RECETTES[k], k);
+  // Acheter coûte plus que fabriquer, au prix du marché
+  const val = { bois: .4, pierre: .5, vivres: .4, minerai: 1.6, lingot: 3.6, or: 1, herbe: 3, charbon: .7, diamant: 15, laine: 1.2 }; for (const k in V.ETAL) { const c = Object.entries(V.RECETTES[k].cout).reduce((s, [a, q]) => s + val[a] * q, 0); assert(V.ETAL[k] > c, `${k} : ${V.ETAL[k]} contre ${c}`); }
+  p.res.or = 0; m.message(p, { k: 'acheter', r: 'force' }); assert.equal(p.obj.force, 0); p.res.or = 1000; m.message(p, { k: 'acheter', r: 'force', n: 3 }); assert.equal(p.obj.force, 3); assert(p.res.or <= 1000 - 3 * V.ETAL.force + 20);
+  m.message(p, { k: 'acheter', r: 'epee5' }); m.message(p, { k: 'acheter', r: '__proto__' }); m.message(p, { k: 'acheter', r: 'arc2' }); assert.equal(p.eq.epee, 1); assert.equal(p.eq.arc, 0);
+  m.message(p, { k: 'acheter', r: 'lance2' }); assert.equal(p.eq.lance, 2); const or = p.res.or; m.message(p, { k: 'acheter', r: 'lance' }); assert.equal(p.res.or, or); assert.equal(p.eq.lance, 2);
+  // Effets : durée, sauvegarde, dégâts
+  m.message(p, { k: 'manger', o: 'force' }); assert.equal(p.obj.force, 2); m.message(p, { k: 'manger', o: 'force' }); assert.equal(p.obj.force, 2, 'pas de gaspillage'); assert(m.moiPlus(p).eff.force > 55);
+  const essai = (w, dist) => { let s = 0; for (let i = 0; i < 1500; i++) { p.cdA = 0; p.combo = 0; p.tCombo = m.t + 9; p.rip = 0; const id = m.naitre('gelee', 0, p.x + dist, p.y), o = m.mobs.get(id && id.id || id) || [...m.mobs.values()].at(-1); o.pv = o.pvm = 1e6; m.message(p, { k: 'atk', a: 0, w }); s += 1e6 - o.pv; m.mobs.delete(o.id); } return s / 1500; };
+  const f = essai('lance', 40); assert(f > 0); assert.equal(essai('epee', 40), 0); p.eff = {}; const s = essai('lance', 40); assert(f / s > 1.2 && f / s < 1.5, 'force ' + f / s); p.eq.masse = 2; p.eq.epee = 2; assert(essai('masse', 20) > essai('epee', 20) * 1.5); p.eq.masse = 0; assert(essai('masse', 40) === 0, 'sans masse, c’est l’épée');
+  let h = 0; for (let i = 0; i < 300; i++) { p.eff = { ecorce: m.t + 9 }; p.eq.bouclier = 0; p.pvMax = p.pv = 40; p.inv = 0; p.esq = 0; m.blesser(p, 4, 1, 0); h += 40 - p.pv; } assert(h / 300 > 1.5 && h / 300 < 2.6, 'écorce ' + h / 300);
+  p.eff = {}; p.pv = 4; p.inv = 1e9; p.obj.seve = 1; for (const o of [...m.mobs.values()]) m.mobs.delete(o.id); m.message(p, { k: 'manger', o: 'seve' }); for (let i = 0; i < 330; i++) m.tic(.1); assert(p.pv >= 17 && p.pv <= 40, 'sève ' + p.pv); assert.equal(Object.keys(p.eff).length, 0);
+  // Une ancienne partie : objets et armes en plus, monture gardée, jamais plus lente
+  p.mon = { a: ['noir'], c: 'noir' }; const sv = JSON.parse(JSON.stringify(m.serialiser())); for (const q of Object.values(sv.fiches || sv.joueurs || {})) { if (q.obj) for (const k of ['force', 'vent', 'ecorce', 'seve', 'lynx', 'elixir']) delete q.obj[k]; if (q.eq) { delete q.eq.lance; delete q.eq.masse; } }
+  const w = new V.Monde(sv).joindre(p.cle, { nom: 'Bo', look: 1 }, () => {}); assert.equal(w.mon.c, 'noir'); assert.equal(w.obj.elixir, 0); assert.equal(typeof w.eq.lance, 'number');
+  for (const k of ['bai', 'blanc', 'noir', 'renne', 'cerf', 'dromadaire', 'ombrel']) assert(V.MONTURES[k].v >= 1.7); assert(new Set(Object.values(V.MONTURES).map(q => q.v)).size >= 6);
+  for (const a in V.NIV_ARME) for (let i = 1; i <= V.NIV_ARME[a]; i++) assert(V.NOMS_ARME[a][i], a + i); console.log('Marchande, potions, armes et montures : tout passe.');
 }

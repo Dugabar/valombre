@@ -1,13 +1,15 @@
 // Les montures : aller plus vite d'une carte à l'autre, jamais se battre mieux. Chargé après guerre.js.
 (function (V) {
   const { T, C } = V, M = V.Monde.prototype, A = V.ACTIONS;
-  V.ALLURE = 1.7;   // une monture va 1,7 fois plus vite qu'à pied
-  // Toutes vont à la même vitesse : on choisit celle qui plaît
+  // v : combien de fois plus vite qu'à pied. Les plus lentes sont bon marché, les plus rapides se méritent.
   V.MONTURES = {
-    bai: { nom: 'Cheval bai', cout: { vivres: 20, or: 15 } }, blanc: { nom: 'Cheval blanc', cout: { vivres: 20, or: 30 } }, noir: { nom: 'Cheval noir', cout: { vivres: 20, or: 30 } },
-    renne: { nom: 'Renne des neiges', cout: { vivres: 25, or: 40 }, faction: 'givrefer' }, cerf: { nom: 'Grand cerf', cout: { vivres: 25, or: 40 }, faction: 'vertebrume' }, dromadaire: { nom: 'Dromadaire', cout: { vivres: 25, or: 40 }, faction: 'ambre' },
-    ombrel: { nom: 'Coursier d’ombre', cout: { vivres: 25, or: 60 }, drap: 'corbeau', dit: 'Pour qui a chassé le Corbeau' },
+    ane: { nom: 'Âne têtu', v: 1.4, cout: { vivres: 10, or: 6 } }, poney: { nom: 'Poney pie', v: 1.55, cout: { vivres: 15, or: 10 } }, bai: { nom: 'Cheval bai', v: 1.7, cout: { vivres: 20, or: 15 } },
+    blanc: { nom: 'Cheval blanc', v: 1.75, cout: { vivres: 20, or: 30 } }, noir: { nom: 'Cheval noir', v: 1.75, cout: { vivres: 20, or: 30 } }, alezan: { nom: 'Alezan de course', v: 1.85, cout: { vivres: 30, or: 80 } }, autruche: { nom: 'Grande autruche', v: 1.95, cout: { vivres: 40, or: 130 } },
+    renne: { nom: 'Renne des neiges', v: 1.8, cout: { vivres: 25, or: 40 }, faction: 'givrefer' }, cerf: { nom: 'Grand cerf', v: 1.8, cout: { vivres: 25, or: 40 }, faction: 'vertebrume' }, dromadaire: { nom: 'Dromadaire', v: 1.8, cout: { vivres: 25, or: 40 }, faction: 'ambre' },
+    ombrel: { nom: 'Coursier d’ombre', v: 1.95, cout: { vivres: 25, or: 60 }, drap: 'corbeau', dit: 'Pour qui a chassé le Corbeau' },
+    louve: { nom: 'Louve géante', v: 2, cout: { vivres: 60, or: 180 } }, aurore: { nom: 'Coursier de l’Aube', v: 2.1, cout: { vivres: 60, or: 250, diamant: 3 }, drap: 'aube', dit: 'Pour qui a réuni les éclats de l’Aube' },
   };
+  V.allure = p => (V.MONTURES[p.mon && p.mon.c] || V.MONTURES.bai).v;
   V.PNJ.push({ id: 'berengere', nom: 'Bérengère', x: 138.5, y: 153.6, look: 15, m: 0, objet: undefined });
   V.montureOuverte = (p, k) => { const q = V.MONTURES[k]; return !!q && (!q.faction || p.faction === q.faction) && (!q.drap || !!p.drap[q.drap]); };
   Object.assign(V.DEFIS, { monture: 'Monter en selle' });
@@ -26,7 +28,7 @@
     mv(p, m) { mv.call(this, p, m); if (p.selle && !this.selleOk(p)) this.descendre(p); },
     parler(p, m) {
       const n = m.id === 'berengere' && V.PNJ.find(q => q.id === m.id); if (!n) return parler.call(this, p, m); if (p.m !== n.m || Math.hypot(n.x * T - p.x, n.y * T - p.y) > 3 * T) return;
-      if (!p.drap.ecurie) { p.drap.ecurie = 1; p.sale = true; return p.envoyer({ k: 'dlg', nom: n.nom, txt: 'Doucement, elles ont l’oreille fine. Avec une bonne monture, tu traverseras une carte presque deux fois plus vite. On met pied à terre pour se battre, et elle attend tout près. Reviens me parler pour en choisir une.' }); }
+      if (!p.drap.ecurie) { p.drap.ecurie = 1; p.sale = true; return p.envoyer({ k: 'dlg', nom: n.nom, txt: 'Doucement, elles ont l’oreille fine. Avec une bonne monture, tu traverseras une carte presque deux fois plus vite. L’âne est lent mais ne coûte presque rien, la louve file comme le vent. On met pied à terre pour se battre, et elle attend tout près. Reviens me parler pour en choisir une.' }); }
       p.envoyer({ k: 'panneau', p: 'ecurie' });
     },
     acheterMonture(p, m) {

@@ -20,7 +20,7 @@
 
   V.peindreBloc = function (esp, m, bx, by) {
     const cv = V.toile(S, S), g = cv.getContext('2d'), X0 = bx * B, Y0 = by * B;
-    if (V.interieur(m)) { for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) V.peindreCase(g, esp, m, X0 + x, Y0 + y, x * T, y * T); if (V.chez(m)) for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) if (esp.c(m, X0 + x, Y0 + y) === C.DALLE && !esp.o(m, X0 + x, Y0 + y)) g.drawImage(V.S.blocs[4], x * T, y * T); if (m > 1000) { g.globalCompositeOperation = 'multiply'; g.fillStyle = V.chez(m) ? '#ffe6c4' : V.tour(m) ? '#c4b6ec' : V.DONJONS[m].teinte; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'source-over'; } return cv; }
+    if (V.interieur(m)) { for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) V.peindreCase(g, esp, m, X0 + x, Y0 + y, x * T, y * T); if (V.chez(m)) for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) if (esp.c(m, X0 + x, Y0 + y) === C.DALLE && !esp.o(m, X0 + x, Y0 + y)) g.drawImage(V.S.blocs[4], x * T, y * T); if (m > 1000) { g.globalCompositeOperation = 'multiply'; g.fillStyle = V.chez(m) ? '#ffe6c4' : V.tour(m) ? '#c4b6ec' : V.epreuve(m) ? V.EPREUVES[V.eprDe(m)].teinte : V.DONJONS[m].teinte; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'source-over'; } return cv; }
     // 1. Type de sol de chaque pixel, avec une marge de 6 pixels au-dessus et 1 autour
     const M = 6, W = S + M * 2, t = new Uint8Array(W * W), n = B + 4, cases = new Uint8Array(n * n);
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) cases[y * n + x] = mou(esp, m, X0 + x - 2, Y0 + y - 2);

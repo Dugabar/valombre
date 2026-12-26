@@ -8,7 +8,7 @@
   const possede = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
   const propre = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
   const zero = o => Object.fromEntries(Object.keys(o).map(k => [k, 0]));
-  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr', 'arm', 'honneur', 'faction', 'facT', 'vu', 'ret', 'comp', 'av', 'snap', 'rar', 'porte', 'tal', 'mon', 'fam', 'nav', 'epa', 'livre', 'sais', 'tourR', 'ref', 'biens', 'siege', 'muetJ', 'ban', 'coffre', 'diff'];
+  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr', 'arm', 'honneur', 'faction', 'facT', 'vu', 'ret', 'comp', 'av', 'snap', 'rar', 'porte', 'tal', 'mon', 'fam', 'nav', 'epa', 'livre', 'sais', 'tourR', 'ref', 'biens', 'siege', 'muetJ', 'ban', 'coffre', 'diff', 'epr'];
 
   class Monde {
     constructor(sauvegarde, seed = 42) {
@@ -61,7 +61,7 @@
         f = { nom: n, look: Math.abs(msg.look | 0) % V.COULEURS.length, m: 0, x: (V.CITE.x + .5) * T, y: (V.CITE.y + 3.5) * T, vus: [0], bornes: [0], tres: [], pv: 8, pvMax: 8, res: zero(V.RES), obj: { potion: 1, repas: 2, fleche: 0 }, eq: { epee: 1, hache: 1, pioche: 1, bouclier: 0, arc: 0 }, exc: {}, met: zero(V.METIERS), drap: {}, village: 0, quete: 0 };
       } else f = JSON.parse(JSON.stringify(f));
       f.vus = f.vus || [0]; f.bornes = f.bornes || [0]; f.tres = f.tres || []; f.hist = f.hist || {}; f.cpt = f.cpt || {}; f.trouv = f.trouv || []; f.dons = f.dons || []; f.secr = f.secr || []; if (!V.carteValable(f.m)) f.m = 0;
-      f.res = { ...zero(V.RES), ...f.res }; f.eq = { armure: 0, baton: 0, lanterne: 0, ...f.eq }; f.arm = f.arm || []; f.honneur = f.honneur || 0; f.faction = f.faction || ''; f.comp = f.comp || 0; const avant = f.vu, snap = f.snap; f.vu = Date.now(); f.met = { ...zero(V.METIERS), ...f.met };
+      f.res = { ...zero(V.RES), ...f.res }; f.eq = { armure: 0, baton: 0, lanterne: 0, lance: 0, masse: 0, ...f.eq }; f.obj = { ...zero(V.OBJETS), ...f.obj }; f.arm = f.arm || []; f.honneur = f.honneur || 0; f.faction = f.faction || ''; f.comp = f.comp || 0; const avant = f.vu, snap = f.snap; f.vu = Date.now(); f.met = { ...zero(V.METIERS), ...f.met };
       if (f.village && !(this.villages.has(f.village) && this.villages.get(f.village).membres.includes(cle))) f.village = 0; if (!f.drap.hon) { f.drap.hon = 1; f.honneur += this.honneurAcquis(f); } const tombe = !(f.pv > 0); if (tombe) f.pv = f.pvMax;
       const p = { ...f, cle, id: this.nid++, envoyer, dir: 1, marche: 0, bud: 60, inv: 0, cdA: 0, cdU: 0, connus: new Set(), sale: true, saleV: true, peche: null, mord: 0, cdC: 0, dort: 0, surP: false, repos: this.t, ordre: [], stele: 0, cdE: 0, esq: 0, rip: 0, combo: 0, tCombo: 0, soinL: 0, lev: V.DONJONS[f.m] ? V.DONJONS[f.m].depart : 0, levT: 0, levN: [] };
       p.terre = 0; p.rel = 0; p.cdI = 0; if (V.gele(p.m, this.t)) this.esp.gel.add(p.m); if (tombe || !this.esp.libre(p.m, p.x, p.y, p.drap)) this.versFoyer(p); this.retrouverEquipe(p);
@@ -117,7 +117,7 @@
     mettreBloc(cle, b) { if (b) this.esp.blocs.set(cle, b); else this.esp.blocs.delete(cle); this.pour(Math.floor(cle / 1e6), { k: 'bloc', c: cle, b }); }
     mettreSol(cle, v) { this.esp.sol(cle, v); this.pour(Math.floor(cle / 1e6), { k: 'sol', c: cle, v }); }
     eclaire(m, x, y) { for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) if (this.esp.bloc(m, x + i, y + j) === 5) return true; return false; }
-    aDroit(p, x, y) { const s = V.surf(p.m) ? p.m : V.jumelle(p.m), a = this.vil(p); if (a && a.m === s && Math.hypot(a.x + 1 - x, a.y + 1 - y) < 14) return this.droit(p, 'batir', true); for (const v of this.villages.values()) if (v.m === s && v.id !== p.village && Math.hypot(v.x + 1 - x, v.y + 1 - y) < (v.cite ? 19 : 14)) return false; return true; }
+    aDroit(p, x, y) { const s = V.surf(p.m) ? p.m : V.jumelle(p.m), a = this.vil(p); if (a && a.m === s && Math.hypot(a.x + 1 - x, a.y + 1 - y) < 17) return this.droit(p, 'batir', true); for (const v of this.villages.values()) if (v.m === s && v.id !== p.village && Math.hypot(v.x + 1 - x, v.y + 1 - y) < (v.cite ? 19 : 17)) return false; return true; }
     exploser(o) {
       const s = this.esp, tx = Math.floor(o.x / T), ty = Math.floor(o.y / T); this.mobs.delete(o.id); this.fxA(o.m, o.x, o.y, ['boum']);
       for (const p of this.joueurs.values()) if (p.m === o.m) { const d = dist(p, o); if (d < 48) this.blesser(p, d < 26 ? 5 : 3, p.x - o.x, p.y - o.y); }
@@ -327,13 +327,13 @@
     bilan(v) {
       const B = [...this.esp.bats.values()].filter(b => b.v === v.id), net = this.reseau(v), D = V.BATIMENTS, centre = b => [b.x + D[b.t].l / 2, b.y + D[b.t].h / 2];
       const relie = b => { const d = D[b.t]; for (let i = 0; i < d.l; i++) if (net.has((b.y - 1) * N + b.x + i) || net.has((b.y + d.h) * N + b.x + i)) return true; for (let j = 0; j < d.h; j++) if (net.has((b.y + j) * N + b.x - 1) || net.has((b.y + j) * N + b.x + d.l)) return true; return false; };
-      const sert = (m, s) => B.some(b => { const d = D[b.t]; if (d.service !== s) return false; const [x, y] = centre(b), [a, c] = centre(m); return Math.hypot(x - a, y - c) <= (d.rayon || 9); });
+      this.embellir(v); const sert = (m, s) => s === 'securite' && v.clos || B.some(b => { const d = D[b.t]; if (d.service !== s) return false; const [x, y] = centre(b), [a, c] = centre(m); return Math.hypot(x - a, y - c) <= (d.rayon || 9); });
       const M = B.filter(b => b.t === 'maison'), util = B.filter(b => b.t !== 'foyer' && !D[b.t].service), part = f => M.length ? Math.round(M.filter(f).length / M.length * 100) : 0;
       v.relies = new Set(util.filter(relie).map(b => b.id));
       const postes = B.reduce((n, b) => n + (D[b.t].poste ? 2 : 0), 0), emplois = Object.values(v.postes).reduce((a, b) => a + b, 0), cap = this.logis(v);
       v.besoins = { vivres: Math.min(100, Math.round(v.stock.vivres / v.pop * 50)), logis: v.pop < cap ? 100 : 45, travail: Math.round(Math.min(1, (emplois + (postes > emplois ? .5 : 0)) / Math.max(1, v.pop - 1)) * 100), route: util.length ? Math.round(v.relies.size / util.length * 100) : 0, eau: part(m => sert(m, 'eau')), loisirs: part(m => sert(m, 'loisirs')), securite: part(m => sert(m, 'securite')) };
       let s = 0, p = 0; for (const [k, [, w]] of Object.entries(V.BESOINS)) { s += v.besoins[k] * w; p += w; }
-      v.but = Math.max(0, Math.min(100, 22 + s / p * .85 - v.impot * 7));
+      v.but = Math.max(0, Math.min(100, 22 + s / p * .85 - v.impot * 7 + v.beaute));
       return { M, voulu: m => { let n = 1; if (relie(m) && sert(m, 'eau')) { n = 2; if (v.age >= 2 && sert(m, 'loisirs') && sert(m, 'securite')) n = 3; } return n; } };
     }
     grandir(v, f) {
@@ -377,7 +377,7 @@
     tic(dt) {
       this.t += dt;
       for (const p of this.joueurs.values()) {
-        p.bud = Math.min(60, p.bud + V.VITESSE * (p.dons.includes('bottes') ? 1.4 : 1.25) * (p.drap.vogue ? 1.8 : p.selle ? V.ALLURE : 1) * (1 + (this.pouvoir(p).vitesse || 0) / 100) * dt); if (p.stele) this.veille(p); if (p.levT && p.levT < this.t) { p.levT = 0; if (p.lev) { p.lev = 0; p.sale = true; this.dire(p, 'Les leviers remontent. Il faut aller plus vite.'); } }
+        p.bud = Math.min(60, p.bud + V.VITESSE * (p.dons.includes('bottes') ? 1.4 : 1.25) * (p.drap.vogue ? 1.8 : p.selle ? V.allure(p) : p.eff && p.eff.vent > this.t ? V.VENT : 1) * (1 + (this.pouvoir(p).vitesse || 0) / 100) * dt); if (p.stele) this.veille(p); if (p.levT && p.levT < this.t) { p.levT = 0; if (p.lev) { p.lev = 0; p.sale = true; this.dire(p, 'Les leviers remontent. Il faut aller plus vite.'); } }
         if (!p.drap.manteau && !V.interieur(p.m) && this.esp.c(p.m, Math.floor(p.x / T), Math.floor(p.y / T)) === C.LAVE) this.blesser(p, 3, 0, 0);
         if (p.peche) { if (!p.mord && this.t > p.peche) { p.mord = this.t + 1.2; p.envoyer({ k: 'peche', e: 2 }); } else if (p.mord && this.t > p.mord) { p.peche = null; p.mord = 0; p.envoyer({ k: 'peche', e: 0, txt: 'Le poisson s’est échappé.' }); } }
       }
@@ -446,13 +446,13 @@
     atk(p, m) {
       if (!fini(m.a) || p.cdA > this.t) return; this.fouiller(p, m.a);
       // Trois coups qui s'enchaînent ; le dernier balaie large
-      p.combo = this.t < p.tCombo ? (p.combo + 1) % 3 : 0; p.tCombo = this.t + .85; const gros = p.combo === 2, rip = this.riposte(p);
-      p.cdA = this.t + (gros ? .4 : .27); this.fxA(p.m, p.x, p.y, ['s', p.id, Math.round(m.a * 100) / 100, gros ? 'gros' : 'epee']);
-      const d = Math.ceil((p.eq.epee + (p.exc.epee ? 1 : 0) + (alea() < p.met.epee / 100 ? 1 : 0)) * (gros ? 1.5 : 1) * rip); let touche = false;
+      p.combo = this.t < p.tCombo ? (p.combo + 1) % 3 : 0; p.tCombo = this.t + .85; const gros = p.combo === 2, rip = this.riposte(p), w = (m.w === 'lance' || m.w === 'masse') && p.eq[m.w] ? m.w : 'epee', K = V.CORPS[w], z = gros ? 1 : 0;
+      p.cdA = this.t + K.t[z]; this.fxA(p.m, p.x, p.y, ['s', p.id, Math.round(m.a * 100) / 100, w === 'epee' ? gros ? 'gros' : 'epee' : w]);
+      const d = Math.ceil((p.eq[w] + (p.exc[w] ? 1 : 0) + (alea() < p.met.epee / 100 ? 1 : 0)) * (gros ? 1.5 : 1) * K.d * rip); let touche = false;
       for (const o of [...this.mobs.values()]) if (o.m === p.m) {
-        const e = Math.hypot(o.x - p.x, o.y - p.y); if (e > (gros ? 30 : 24) + V.MONSTRES[o.k].r) continue;
+        const e = Math.hypot(o.x - p.x, o.y - p.y); if (e > K.r[z] + V.MONSTRES[o.k].r) continue;
         let da = Math.abs(Math.atan2(o.y - p.y, o.x - p.x) - m.a) % TAU; if (da > Math.PI) da = TAU - da;
-        if (da < (gros ? 1.9 : 1.25) || e < 9) { this.frapper(o, d, Math.cos(m.a), Math.sin(m.a), p, 'epee', gros || rip > 1 ? 1.7 : 1); touche = true; }
+        if (da < K.a[z] || e < 9) { this.frapper(o, d, Math.cos(m.a), Math.sin(m.a), p, 'epee', rip > 1 ? Math.max(1.7, K.f[z]) : K.f[z]); touche = true; }
       }
       if (touche) this.pratiquer(p, 'epee');
       const x = Math.floor((p.x + Math.cos(m.a) * 15) / T), y = Math.floor((p.y - 2 + Math.sin(m.a) * 15) / T);
@@ -537,7 +537,7 @@
       this.tirer(p.m, p.x, p.y - 6, m.a, 150, (1 + p.eq.baton + (p.exc.baton ? 1 : 0) + (alea() < p.met.magie / 100 ? 1 : 0)) * this.riposte(p), p.id, 'boule', .95); this.pratiquer(p, 'magie');
     },
     lueur(p) {
-      if (!p.eq.lanterne || p.cdA > this.t) return; const w = this.pouvoir(p, 'lanterne'), r = Math.round((p.eq.lanterne > 1 ? 58 : 46) * (1 + (w.ample || 0) / 100)); p.cdA = this.t + .7; this.fxA(p.m, p.x, p.y, ['l', p.id, r]); const d = (p.eq.lanterne + (p.exc.lanterne ? 1 : 0)) * this.riposte(p); let n = 0;
+      if (!p.eq.lanterne || p.cdA > this.t) return; const w = this.pouvoir(p, 'lanterne'), r = Math.round([46, 46, 58, 66][p.eq.lanterne] * (1 + (w.ample || 0) / 100)); p.cdA = this.t + .7; this.fxA(p.m, p.x, p.y, ['l', p.id, r]); const d = (p.eq.lanterne + (p.exc.lanterne ? 1 : 0)) * this.riposte(p); let n = 0;
       for (const o of [...this.mobs.values()]) if (o.m === p.m && !V.MONSTRES[o.k].fuit && dist(o, p) < r + V.MONSTRES[o.k].r) { n++; o.lent = this.t + 1.6; const L = dist(o, p) || 1; this.frapper(o, d, (o.x - p.x) / L, (o.y - p.y) / L, p, 'lanterne', .5); }
       if (p.soinL < this.t) { let s = 0; for (const q of this.joueurs.values()) if (q.m === p.m && q.pv > 0 && q.pv < q.pvMax && dist(q, p) < r + 8 && (q !== p || n)) { q.pv = Math.min(q.pvMax, q.pv + (q === p ? 1 : 1 + p.eq.lanterne) + (w.soin || 0)); q.sale = true; this.fxA(q.m, q.x, q.y, ['soin', q.id]); s++; } if (s) p.soinL = this.t + 3 - (w.hate || 0); }
       if (n) this.pratiquer(p, 'lumiere');
@@ -648,7 +648,7 @@
     // Après une esquive au bon moment, le coup suivant frappe deux fois plus fort
     riposte(p) { if (p.rip < this.t) return 1; p.rip = 0; return 2; },
     eclater(f) {
-      const p = this.joueurs.get(f.de), r = (p && p.eq.baton > 1 ? 34 : 26) * (p ? 1 + (this.pouvoir(p, 'baton').ample || 0) / 100 : 1); this.fxA(f.m, f.x, f.y + 4, ['x', r]);
+      const p = this.joueurs.get(f.de), r = [26, 26, 34, 40][p ? p.eq.baton : 1] * (p ? 1 + (this.pouvoir(p, 'baton').ample || 0) / 100 : 1); this.fxA(f.m, f.x, f.y + 4, ['x', r]);
       for (const o of [...this.mobs.values()]) if (o.m === f.m) { const L = Math.hypot(o.x - f.x, o.y - 4 - f.y) || 1; if (L < r + V.MONSTRES[o.k].r) this.frapper(o, f.deg, (o.x - f.x) / L, (o.y - 4 - f.y) / L, p, 'baton'); }
     },
   });

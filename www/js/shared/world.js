@@ -150,7 +150,7 @@
   // Terrain naturel, gardé en mémoire pour quelques cartes seulement
   const naturels = new Map(), chantiers = new Map();
   function* fabrique(seed, m) {
-    if (m === 1) return crypte(); if (V.chez(m)) return V.planMaison(m); if (V.tour(m)) return V.planTour(m); if (V.sombre(m)) return V.planReflet(yield* lointaine(seed, m - 2000), m); if (m > 1000) return V.planDonjon(m); if (m === 0) return royaume(seed); if (V.surf(m)) return yield* lointaine(seed, m);
+    if (m === 1) return crypte(); if (V.chez(m)) return V.planMaison(m); if (V.tour(m)) return V.planTour(m); if (V.epreuve(m)) return V.planEpreuve(m); if (V.sombre(m)) return V.planReflet(yield* lointaine(seed, m - 2000), m); if (m > 1000) return V.planDonjon(m); if (m === 0) return royaume(seed); if (V.surf(m)) return yield* lointaine(seed, m);
     const h = V.jumelle(m), k = seed + ':' + h; let s = naturels.get(k); if (!s) { s = yield* fabrique(seed, h); ranger(k, s); } yield; return yield* souterrain(s, seed, m);
   }
   const ranger = (k, s) => { naturels.delete(k); naturels.set(k, s); if (naturels.size > 5) naturels.delete(naturels.keys().next().value); chantiers.delete(k); };
@@ -345,14 +345,14 @@
       return ok;
     }
     // Peut-on poser le bâtiment t ici ? Renvoie null si oui, sinon la raison.
-    refus(m, t, x, y) {
+    refus(m, t, x, y, sauf) {   // sauf : le bâtiment qu'on déplace, dont la place compte comme libre
       if (V.sombre(m)) return 'Rien ne tient dans ce reflet.';
       const d = V.BATIMENTS[t];
       for (let b = 0; b < d.h; b++) for (let a = 0; a < d.l; a++) {
         const c = this.c(m, x + a, y + b), o = this.o(m, x + a, y + b);
         if (this.reserve(m, x + a, y + b)) return 'Ce passage doit rester libre.';
         if (casesDures.has(c) || c === C.LAVE || c === C.PONT || c === C.PLACE || c === C.ROUTE) return 'Le terrain ne convient pas.';
-        if (this.bat(m, x + a, y + b) || this.bloc(m, x + a, y + b) || this.dursPnj.has(m * 1e6 + (y + b) * N + x + a)) return 'La place est déjà prise.';
+        const q = this.bat(m, x + a, y + b); if (q && q.id !== sauf || this.bloc(m, x + a, y + b) || this.dursPnj.has(m * 1e6 + (y + b) * N + x + a)) return 'La place est déjà prise.';
         if (o && !V.DEGAGE.has(o)) return V.MINERAIS.has(o) ? 'Il y a un filon ici. Mine-le d’abord.' : 'La place est déjà prise.';
       }
       return null;
