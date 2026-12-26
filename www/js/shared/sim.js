@@ -8,7 +8,7 @@
   const possede = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
   const propre = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
   const zero = o => Object.fromEntries(Object.keys(o).map(k => [k, 0]));
-  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr', 'arm', 'honneur', 'faction', 'facT', 'vu', 'ret', 'comp', 'av', 'snap', 'rar', 'porte', 'tal', 'mon', 'fam', 'nav', 'epa', 'livre', 'sais', 'tourR', 'ref', 'biens', 'cou', 'mis', 'siege', 'muetJ', 'ban', 'coffre', 'diff', 'epr'];
+  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr', 'arm', 'honneur', 'faction', 'facT', 'vu', 'ret', 'comp', 'av', 'snap', 'rar', 'porte', 'tal', 'mon', 'fam', 'nav', 'epa', 'livre', 'sais', 'tourR', 'ref', 'biens', 'cou', 'mis', 'siege', 'muetJ', 'ban', 'coffre', 'diff', 'epr', 'xp', 'nivC'];
 
   class Monde {
     constructor(sauvegarde, seed = 42) {
@@ -412,11 +412,11 @@
       for (const p of J) {
         const vu = q => q.m === p.m && Math.abs(q.x - p.x) < VUE_X && Math.abs(q.y - p.y) < VUE_Y, e = [], qui = [];
         for (const q of J) if (q !== p && vu(q)) { e.push([q.id, 'j', r(q.x), r(q.y), q.dir, q.terre ? 2 : q.marche + (q.drap.vogue ? q.nav && q.nav.c === 'voilier' ? 8 : 6 : q.selle ? 3 : 0), r(q.pv / q.pvMax)]); if (!p.connus.has(q.id)) { p.connus.add(q.id); qui.push(this.carteVisite(q)); } }
-        for (const o of M) if (vu(o)) e.push(lig(o));
+        const niv = []; for (const o of M) if (vu(o)) { e.push(lig(o)); if (!p.connus.has(o.id)) { p.connus.add(o.id); niv.push(o.id, o.niv); } }
         for (const c of [...this.compas.values(), ...(this.gardes ? this.gardes.values() : [])]) if (vu(c)) { e.push([c.id, 'c', r(c.x), r(c.y), c.dir, c.marche, 1]); if (!p.connus.has(c.id)) { p.connus.add(c.id); qui.push([c.id, c.nom, c.look, 1, 0, '', '']); } }
         for (const c of this.suiveurs()) if (vu(c)) e.push([c.id, c.k, r(c.x), r(c.y), c.dir, c.marche, 1]);
         for (const f of F) if (vu(f)) e.push([f.id, f.froid ? 'boulegivre' : f.k, r(f.x), r(f.y), r(f.a), 0, 1]);
-        const s = { k: 's', t: r(this.t), e }; if (qui.length) s.qui = qui;
+        const s = { k: 's', t: r(this.t), e }; if (qui.length) s.qui = qui; if (niv.length) s.niv = niv;
         const fx = this.fx.filter(vu); if (fx.length) s.fx = fx.map(q => [r(q.x), r(q.y), ...q.o]);
         p.envoyer(s);
         if (p.sale) { p.sale = false; p.envoyer({ k: 'moi', nom: p.nom, look: p.look, pv: p.pv, pvMax: p.pvMax, res: p.res, obj: p.obj, eq: p.eq, exc: p.exc, met: p.met, drap: p.drap, lev: p.lev, quete: p.quete, village: p.village, honneur: p.honneur, faction: p.faction, terre: p.terre, sauve: p.sauve ? 1 : 0, comp: p.comp, av: p.av, mon: p.mon, selle: p.selle, ...this.moiPlus(p), enLigne: J.length }); }

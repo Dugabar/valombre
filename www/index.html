@@ -33,6 +33,8 @@ h1{font-size:clamp(58px,19vw,120px);line-height:.95;color:#fff;text-shadow:0 .05
 #manche{position:absolute;left:0;top:0;width:116px;height:116px;border-radius:50%;background:#1c243055;box-shadow:inset 0 0 0 3px #fff6}#manche i{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:#fffc;box-shadow:0 0 0 3px var(--nuit)}
 #haut{position:absolute;left:10px;top:10px;right:112px;display:grid;gap:6px;justify-items:start;pointer-events:none}
 #coeurs{display:flex;flex-wrap:wrap}#coeurs.mal{animation:sec .1s 3}@keyframes sec{50%{transform:translateX(5px)}}
+#niveau{display:flex;align-items:center;gap:7px;font:800 15px Alegreya,sans-serif;color:#bfe9ff;text-shadow:0 0 3px #1c2430,0 1px 2px #1c2430}#niveau i{width:92px;height:7px;border-radius:4px;background:#1c2430cc;overflow:hidden}#niveau u{display:block;height:100%;background:#5cc4f0;border-radius:4px}
+.age+.age{margin-top:9px}
 #ressources{display:flex;flex-wrap:wrap;gap:3px 9px;font:800 16px Alegreya,sans-serif}#ressources span{display:flex;align-items:center;gap:2px;text-shadow:0 0 3px #1c2430,0 1px 2px #1c2430,0 0 5px #1c2430}
 #quete{max-width:340px;padding:4px 9px;background:#1c2430c8;border-radius:3px;font-size:15px;line-height:1.25}#quete.neuf{animation:neuf 1.6s}@keyframes neuf{0%,60%{background:var(--tuile)}}
 #equipe{display:grid;gap:3px}#equipe p{margin:0;display:flex;align-items:center;gap:7px;font-size:14px;text-shadow:0 0 3px #1c2430,0 1px 2px #1c2430,0 0 5px #1c2430}#equipe b{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#a5f0a0}#equipe .bas b,#equipe .bas span{color:#ff9a8a}.vie{display:block;width:64px;height:9px;background:#1c2430;padding:2px}.vie u{display:block;height:100%;background:#e2384a}li .vie{width:100%;margin-top:4px}
@@ -102,7 +104,7 @@ body.gaucher #bA{right:auto;left:18px}body.gaucher #bB{right:auto;left:118px}bod
 </main>
 <div id="hud" hidden>
   <div id="zone"></div><div id="manche" hidden><i></i></div>
-  <div id="haut"><div id="coeurs"></div><div id="ressources"></div><div id="quete"></div><div id="effets"></div><div id="engins"></div><div id="equipe"></div></div>
+  <div id="haut"><div id="coeurs"></div><div id="niveau"></div><div id="ressources"></div><div id="quete"></div><div id="effets"></div><div id="engins"></div><div id="equipe"></div></div>
   <canvas id="mini" width="160" height="160"></canvas>
   <div id="cote"><button type="button" id="bChat" aria-label="Parler"></button><button type="button" id="bMenu" aria-label="Menu"></button><button type="button" id="bBloc" aria-label="Blocs" aria-pressed="false"></button></div>
   <div id="journal"></div><div id="pose" hidden></div><div id="barre" hidden></div><div id="infos" role="status"></div>
@@ -146,7 +148,7 @@ body.gaucher #bA{right:auto;left:18px}body.gaucher #bB{right:auto;left:118px}bod
 <script src="js/shared/voies.js"></script>
 <script src="js/shared/entraide.js"></script>
 <script src="js/shared/coffre.js"></script>
-<script src="js/shared/confort.js"></script><script src="js/shared/cite.js"></script><script src="js/shared/epreuves.js"></script><script src="js/shared/boutique.js"></script><script src="js/shared/equipement.js"></script><script src="js/shared/variete.js"></script>
+<script src="js/shared/confort.js"></script><script src="js/shared/cite.js"></script><script src="js/shared/epreuves.js"></script><script src="js/shared/boutique.js"></script><script src="js/shared/equipement.js"></script><script src="js/shared/variete.js"></script><script src="js/shared/niveaux.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/dessins.js"></script>
 <script src="js/audio.js"></script>

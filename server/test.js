@@ -1,6 +1,6 @@
 // Vérifie les règles du monde sans réseau : node test.js
 const assert = require('assert'), path = require('path');
-for (const f of ['data', 'world', 'recits', 'donjons', 'contes', 'contes-lieux', 'sim', 'societe', 'vivant', 'objets', 'guerre', 'montures', 'betes', 'mer', 'logis', 'livre', 'saisons', 'tour', 'reflet', 'conquete', 'voies', 'entraide', 'coffre', 'confort', 'cite', 'epreuves', 'boutique', 'equipement', 'variete']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
+for (const f of ['data', 'world', 'recits', 'donjons', 'contes', 'contes-lieux', 'sim', 'societe', 'vivant', 'objets', 'guerre', 'montures', 'betes', 'mer', 'logis', 'livre', 'saisons', 'tour', 'reflet', 'conquete', 'voies', 'entraide', 'coffre', 'confort', 'cite', 'epreuves', 'boutique', 'equipement', 'variete', 'niveaux']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
 const { T, O, C, N } = V, m = new V.Monde(null, 42);
 const entrer = (cle, nom) => { const r = []; const p = m.joindre(cle, { nom, look: 1 }, x => r.push(x)); p.recu = r; return p; };
 const tics = n => { for (let i = 0; i < n; i++) m.tic(1 / 15); }, aller = (p, c, x, y) => { p.m = c; p.x = x; p.y = y; p.peche = null; };
@@ -544,7 +544,7 @@ console.log('Toutes les règles passent.');
   const n = V.PNJ.find(q => q.id === 'mirabelle'); p.x = n.x * T; p.y = (n.y + 1) * T; for (const r in p.res) p.res[r] = 999;
   m.message(p, { k: 'acheter', r: 'gants2' }); assert.equal(p.eq.gants, 2); assert.equal(m.pouvoir(p, 'epee').force, 7); m.message(p, { k: 'acheter', r: 'gants1' }); assert.equal(p.eq.gants, 2);
   m.message(p, { k: 'acheter', r: 'bottes2' }); assert.equal(m.pouvoir(p).vitesse, 3); m.message(p, { k: 'acheter', r: 'bottes4' }); assert.equal(p.eq.bottes, 2, 'les plus belles pièces ne se vendent pas');
-  for (const r of ['casque2', 'tunique', 'bouclier']) m.message(p, { k: 'acheter', r }); assert(p.drap.d_tenue); assert.equal(p.eq.armure, .5); assert.deepEqual(m.carteVisite(p).slice(-2), [2, .5]);
+  for (const r of ['casque2', 'tunique', 'bouclier']) m.message(p, { k: 'acheter', r }); assert(p.drap.d_tenue); assert.equal(p.eq.armure, .5); assert.deepEqual(m.carteVisite(p).slice(-3, -1), [2, .5]);
   for (const [k, q] of Object.entries(V.ETAL)) { const r = V.RECETTES[k]; if (V.TENUE[r.equip]) { const c = Object.entries(r.cout).reduce((a, [x, z]) => a + z * ({ laine: 1.8, lingot: 4, bois: .6, or: 1 })[x], 0); assert(q > c, k + ' ' + q + ' ' + c); } }
   p.exc.bouclier = 1; m.message(p, { k: 'acheter', r: 'bouclier2' }); assert.equal(V.tenueDe(p).parade, 49, 'une tenue exceptionnelle le reste');
   // les dégâts annoncés sont ceux qui sont portés
@@ -562,7 +562,7 @@ console.log('Toutes les règles passent.');
   m.message(p, { k: 'acheter', r: 'casque2' }); m.message(p, { k: 'acheter', r: 'capuche2' }); assert.equal(p.eq.casque, 2); assert.deepEqual(V.pieceMise(p, 'casque').fam, 'capuche'); assert(m.pouvoir(p, 'epee').crit >= 5);
   m.message(p, { k: 'vetir', t: 'casque', f: '' }); assert.equal(V.pieceMise(p, 'casque').fam, ''); assert.equal(V.tenueDe(p).prot, 4); m.message(p, { k: 'vetir', t: 'casque', f: 'chapeau' }); assert.equal(V.pieceMise(p, 'casque').fam, '', 'pas possédé');
   for (const x of [{ t: '__proto__', f: '' }, { t: 'casque', f: 'constructor' }, { t: 5 }, { t: 'casque', f: {} }]) m.message(p, { k: 'vetir', ...x }); assert.equal(V.pieceMise(p, 'casque').fam, '');
-  const or = p.res.or; m.message(p, { k: 'acheter', r: 'capuche1' }); assert.equal(p.res.or, or, 'pas de niveau plus bas'); m.message(p, { k: 'vetir', t: 'casque', f: 'capuche' }); assert.equal(m.carteVisite(p).at(-2), 12);
+  const or = p.res.or; m.message(p, { k: 'acheter', r: 'capuche1' }); assert.equal(p.res.or, or, 'pas de niveau plus bas'); m.message(p, { k: 'vetir', t: 'casque', f: 'capuche' }); assert.equal(m.carteVisite(p).at(-3), 12);
   // Sauvegarde, puis une partie sans ces champs
   const s = JSON.stringify(m.serialiser()), q = new V.Monde(JSON.parse(s)).joindre(p.cle, { nom: 'Vary', look: 0 }, () => {}); assert.deepEqual(q.cou, p.cou); assert.equal(V.pieceMise(q, 'casque').fam, 'capuche');
   const vieux = JSON.parse(s); for (const f of Object.values(vieux.fiches || vieux.joueurs || {})) { delete f.cou; delete f.mis; if (f.eq) for (const a of ['dague', 'faux', 'arbalete', 'sceptre']) delete f.eq[a]; if (f.obj) for (const o in V.POUVOIR_POTION) delete f.obj[o]; } const w = new V.Monde(vieux).joindre(p.cle, { nom: 'Vary', look: 0 }, () => {}); assert.equal(V.pieceMise(w, 'casque').n, 2); assert.equal(w.eq.dague, 0); assert.equal(w.obj.rage, 0);
@@ -579,4 +579,17 @@ console.log('Toutes les règles passent.');
   for (const k of Object.keys(V.MONSTRES)) if (V.NOMS_MOB[k] && !V.MONSTRES[k].chef) { m.mobs.clear(); p.pv = p.pvMax; m.naitre(k, 0, p.x + 30, p.y); for (let i = 0; i < 40; i++) { p.pv = p.pvMax; m.tic(.1); } } assert(Number.isFinite(p.pv));
   for (const [k, F] of Object.entries(V.FAMILIERS)) { assert(V.repasFam(k), k); assert(F.desc && F.nom); } for (const k in V.MONTURES) assert(V.MONTURES[k].v >= 1.3 && V.MONTURES[k].v <= 2.1, k);
   assert(Object.keys(V.ARMES).length === 10 && Object.keys(V.FAMILIERS).length === 7); console.log('Variété : tout passe.');
+}
+{ // Niveaux : courbe, gains, reprise d'une ancienne partie, monstres
+  for (let n = 1; n < V.NIV_MAX; n++) { assert(V.xpPour(n + 1) > V.xpPour(n)); assert.equal(V.nivXp(V.xpPour(n + 1)), n + 1); assert.equal(V.nivXp(V.xpPour(n + 1) - 1), n); } assert.equal(V.nivXp(1e9), V.NIV_MAX);
+  const m = new V.Monde(null, 42), r = [], p = m.joindre('n'.repeat(40), { nom: 'Niv', look: 0 }, x => r.push(typeof x === 'string' ? JSON.parse(x) : x)); assert.equal(p.niv, 1); assert.equal(p.pvMax, 8); assert(!r.some(x => x.k === 'niveau'));
+  // Chacun apprend de ce qu'il combat, moins si c'est trop facile
+  m.mobs.clear(); const o = m.naitre('gelee', 0, p.x + 20, p.y); assert(o.niv >= 1 && o.niv < 5); m.frapper(o, 99, 1, 0, p); assert(p.xp > 0); assert(V.xpMob({ k: 'gelee', niv: 2 }, 20) < V.xpMob({ k: 'gelee', niv: 2 }, 2)); assert(V.nivMob('gelee', 10) > V.nivMob('gelee', 0) + 25); assert.equal(V.xpMob({ k: 'doux_loup', niv: 5 }, 1), 0);
+  m.apprendre(p, V.xpPour(10) - p.xp); assert.equal(p.niv, 10); assert.equal(p.pvMax, 10); assert.equal(p.pv, 10); assert.equal(r.filter(x => x.k === 'niveau').at(-1).n, 10); assert.equal(m.pouvoir(p, 'epee').force, 9);
+  // Le cœur du niveau n'est donné qu'une fois
+  const s = JSON.stringify(m.serialiser()), q = new V.Monde(JSON.parse(s)).joindre(p.cle, { nom: 'Niv', look: 0 }, () => {}); assert.equal(q.niv, 10); assert.equal(q.pvMax, 10); assert.equal(q.xp, p.xp);
+  // Une partie d'avant : le niveau vient de ses exploits
+  const v = JSON.parse(s); for (const f of Object.values(v.fiches || v.joueurs)) { const g = Array.isArray(f) ? f[1] : f; delete g.xp; delete g.nivC; g.honneur = 1500; g.pvMax = 16; } const l = [], w = new V.Monde(v).joindre(p.cle, { nom: 'Niv', look: 0 }, x => l.push(typeof x === 'string' ? JSON.parse(x) : x)); assert(w.niv >= 12 && w.niv < 20, 'niveau ' + w.niv); assert.equal(w.pvMax, 18); assert(l.some(x => x.k === 'niveau' && x.n === w.niv));
+  // Le niveau des monstres n'est envoyé qu'une fois
+  m.mobs.clear(); r.length = 0; const z = m.naitre('gelee', p.m, p.x + 60, p.y); for (let i = 0; i < 6; i++) m.tic(.1); const e = r.filter(x => x.k === 's' && x.niv && x.niv.includes(z.id)); assert.equal(e.length, 1); assert.equal(e[0].niv[e[0].niv.indexOf(z.id) + 1], z.niv); console.log('Niveaux : tout passe.');
 }

@@ -1,7 +1,7 @@
 {
-  "code": 21,
-  "nom": "0.19",
-  "nouveautes": "Trois familles de casques, armures, gants, bottes et boucliers dans la nouvelle page Tenue, quatre armes, six potions, cinq animaux, quatre montures et seize monstres de plus.",
-  "sha256": "3637e8805fc635da94d61a2309e47ca7023462f081660823050869c15dfaa026",
-  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=21"
+  "code": 22,
+  "nom": "0.20",
+  "nouveautes": "Ton personnage gagne des niveaux, et chaque monstre affiche le sien. Ta partie reçoit un niveau de départ selon ce que tu as déjà accompli.",
+  "sha256": "3f85ce78232eb48ff3cb17c438b8894fb7f306eef4a3ea5d562a2070125a032a",
+  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=22"
 }

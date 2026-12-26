@@ -6,7 +6,7 @@
   // Tout dessin passe par sa version adoucie ; les images déjà fines sont marquées « brut »
   const peindre = g.drawImage.bind(g), brut = c => { c.brut = true; return c; }, net = v => Math.round(v * K) / K;
   g.drawImage = (s, ...a) => { if (s.brut) return peindre(s, ...a); const f = V.lisse(s); if (a.length === 8) return peindre(f, a[0] * 4, a[1] * 4, a[2] * 4, a[3] * 4, a[4], a[5], a[6], a[7]); peindre(f, a[0], a[1], a.length === 4 ? a[2] : s.width, a.length === 4 ? a[3] : s.height); };
-  const J = V.J = { rares: { rar: [], porte: {}, tal: {} }, net: null, esp: null, t: 60, id: 0, moi: null, vil: null, villages: new Map(), moiPos: { m: 0, x: 0, y: 0 }, dir: 1, angle: Math.PI / 2, marche: 0, ents: new Map(), qui: new Map(), pose: null, objet: 'arc', peche: null, titre: true, bulles: new Map(), brume: new Uint8Array(64 * 64), brumeM: -1, atlas: { vus: [0], bornes: [0], tres: [], hist: {}, cpt: {}, trouv: [], dons: [], secr: [] }, suivi: null, bloc: 0, horsBloc: null };
+  const J = V.J = { rares: { rar: [], porte: {}, tal: {} }, net: null, esp: null, t: 60, id: 0, moi: null, vil: null, villages: new Map(), moiPos: { m: 0, x: 0, y: 0 }, dir: 1, angle: Math.PI / 2, marche: 0, ents: new Map(), qui: new Map(), nivs: new Map(), pose: null, objet: 'arc', peche: null, titre: true, bulles: new Map(), brume: new Uint8Array(64 * 64), brumeM: -1, atlas: { vus: [0], bornes: [0], tres: [], hist: {}, cpt: {}, trouv: [], dons: [], secr: [] }, suivi: null, bloc: 0, horsBloc: null };
   Object.assign(J, { eq: [], chefEq: 0, invits: [], enLigne: [], canal: '', muets: new Set((V.lire('valombre-muets') || '').split('\n').filter(Boolean)) });
   V.effets = V.lire('valombre-effets') !== 'reduits';
   // Confort de jeu, réglé dans Menu, Réglages
@@ -74,7 +74,7 @@
       case 'atlas': J.atlas = m; if (m.suivi !== undefined) V.suivre(m.suivi); V.ui.maj(); break;
       case 'fini': V.son('age'); poussiere(J.moiPos.x, J.moiPos.y - 10, '#ffe08a', 24); if (m.r) V.ui.annoncer('Éclat de l’Aube', V.RECITS[m.r].nom); if (m.n) V.ui.annoncer(m.n, m.d || 'Gardien vaincu'); break;
       case 's': {
-        J.t = m.t; if (m.qui) for (const [id, nom, look, epee, titre, fac, grp, mon, casque, armure] of m.qui) J.qui.set(id, { nom, look, epee, titre, fac, grp, mon, casque, armure }); const vus = new Set();
+        J.t = m.t; if (m.qui) for (const [id, nom, look, epee, titre, fac, grp, mon, casque, armure, niv] of m.qui) J.qui.set(id, { nom, look, epee, titre, fac, grp, mon, casque, armure, niv }); if (m.niv) for (let i = 0; i < m.niv.length; i += 2) J.nivs.set(m.niv[i], m.niv[i + 1]); const vus = new Set();
         for (const [id, k, x, y, d, st, pv] of m.e) { vus.add(id); let e = J.ents.get(id); if (!e) J.ents.set(id, e = { id, x, y, vu: horloge }); if (Math.abs(x - e.x) + Math.abs(y - e.y) > 80) { e.x = x; e.y = y; } Object.assign(e, { k, cx: x, cy: y, d, st, pv }); }
         for (const id of J.ents.keys()) if (!vus.has(id)) J.ents.delete(id); if (m.fx) m.fx.forEach(effet); break;
       }
@@ -83,7 +83,8 @@
       case 'invite': if (!J.muets.has(m.nom)) { V.son('quete'); J.invits.push({ ...m, fin: horloge + 58 }); V.ui.invitations(); } break;
       case 'avpris': J.avantAv = J.suivi === 'av' ? J.avantAv : J.suivi; V.suivre('av'); V.ui.fermer(); V.ui.maj(); break;
       case 'avfin': if (J.suivi === 'av') V.suivre(J.avantAv || null); V.ui.maj(); break;
-      case 'liste': J.enLigne = m.l.map(([id, nom, look, , titre, fac, grp, , casque, armure, eq, vil]) => ({ id, nom, look, titre, fac, grp, casque, armure, eq, vil })); V.ui.maj(); break;
+      case 'liste': J.enLigne = m.l.map(([id, nom, look, , titre, fac, grp, , casque, armure, niv, eq, vil]) => ({ id, nom, look, titre, fac, grp, casque, armure, niv, eq, vil })); V.ui.maj(); break;
+      case 'niveau': V.son('age'); V.ui.annoncer('Niveau ' + m.n, m.d); poussiere(J.moiPos.x, J.moiPos.y - 10, '#8fe3ff', 24); break;
       case 'titre': V.son('age'); V.ui.annoncer(V.TITRES[m.t][0], 'Nouveau titre'); poussiere(J.moiPos.x, J.moiPos.y - 10, '#ffe08a', 24); break;
       case 'monvil': J.vil = m.v; V.ui.maj(); break;
       case 'vil': J.villages.set(m.v.id, m.v); V.ui.maj(); break;
@@ -492,9 +493,11 @@
       for (const v of J.villages.values()) if (v.m === p.m) { const x = X((v.x + 1.5) * T), y = Y(v.y * T - 28); if (x > -100 && x < sur.width + 100 && y > 0 && y < sur.height) { texte(v.nom, x, y, 15, '#fff'); if (v.guilde) texte(v.guilde.nom, x, y + 15 * dpr, 12, V.FACTIONS[v.guilde.fac].col); } } }
     if (V.chez(p.m) && J.vil) texte('Charme ' + (J.vil.charme || 0), X((V.PIECE.x + 6.5) * T), Y((V.PIECE.y - .6) * T), 14, '#ffe08a');
     let pres = null, dp = 46; for (const o of passants) { const d = Math.hypot(o.x - p.x, o.y - p.y); if (d < dp) { dp = d; pres = o; } } if (pres) texte(pres.h.nom, X(pres.x), Y(pres.y - 21), 13, '#ffe08a');
+    // Niveau des monstres : vert s'il est facile, blanc s'il est à ta mesure, orange puis rouge s'il est dangereux
+    if (J.moi) { const moi = V.nivXp(J.moi.xp); for (const e of J.ents.values()) { const s = V.MONSTRES[e.k], n = J.nivs.get(e.id); if (!s || !n || !s.deg || s.doux || e.st === 5 || s.cache && !e.st) continue; const f = S[e.k], d = n - moi, grand = s.geant || s.chef; if (!grand && Math.hypot(e.x - p.x, e.y - p.y) > 150) continue; texte((grand ? 'Niveau ' : 'Niv. ') + n, X(e.x), Y(e.y - (f ? f.length === 4 ? 22 : f[1][0].height : 16) - (s.vole ? 10 : 4)), grand ? 16 : 11, d > 8 ? '#ff7a6a' : d > 3 ? '#ffb765' : d < -5 ? '#a5f0a0' : '#fff'); } }
     for (const e of J.ents.values()) if (e.k === 'c') { const q = J.qui.get(e.id); if (q && Math.hypot(e.x - p.x, e.y - p.y) < 70) texte(q.nom, X(e.x), Y(e.y - 21), 13, '#c9f0a8'); }
     for (const e of J.ents.values()) if (e.k === 'j') {
-      const q = J.qui.get(e.id); if (!q) continue; const ami = J.eq.some(o => o.id === e.id); texte((q.titre > 1 ? V.TITRES[q.titre][0] + ' ' : '') + q.nom, X(e.x), Y(e.y - 21), 14, ami ? '#a5f0a0' : '#bfe3ff');
+      const q = J.qui.get(e.id); if (!q) continue; const ami = J.eq.some(o => o.id === e.id); texte((q.titre > 1 ? V.TITRES[q.titre][0] + ' ' : '') + q.nom + (q.niv ? ' · ' + q.niv : ''), X(e.x), Y(e.y - 21), 14, ami ? '#a5f0a0' : '#bfe3ff');
       if (q.grp && Math.hypot(e.x - p.x, e.y - p.y) < 70) texte(q.grp, X(e.x), Y(e.y - 21) + 14 * dpr, 11, q.fac ? V.FACTIONS[q.fac].col : '#dfe8f0'); if (e.st === 2 && ami) texte('À terre', X(e.x), Y(e.y - 30), 16, '#ff9a8a');
     }
     for (const [id, b] of J.bulles) { if (horloge - b.t > 5) { J.bulles.delete(id); continue; } const e = id === J.id ? p : J.ents.get(id); if (e) texte(b.txt, Math.max(90 * dpr, Math.min(sur.width - 90 * dpr, X(e.x))), Y(e.y - 30), 16, '#fff', sur.width * .9); }

@@ -6,7 +6,7 @@ if (fichierCle.exists()) fichierCle.withInputStream { cle.load(it) }
 android {
     namespace 'fr.valombre.jeu'
     compileSdk 35
-    defaultConfig { applicationId 'fr.valombre.jeu'; minSdk 26; targetSdk 35; versionCode 21; versionName '0.19' }
+    defaultConfig { applicationId 'fr.valombre.jeu'; minSdk 26; targetSdk 35; versionCode 22; versionName '0.20' }
     signingConfigs { if (cle.storeFile) publication { storeFile file(cle.storeFile); storePassword cle.storePassword; keyAlias cle.keyAlias; keyPassword cle.keyPassword } }
     buildTypes { release { signingConfig cle.storeFile ? signingConfigs.publication : signingConfigs.debug; minifyEnabled false } }
     buildFeatures { buildConfig true }
