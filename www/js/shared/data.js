@@ -9,7 +9,7 @@
 
   V.RES = {
     bois: 'Bois', pierre: 'Pierre', vivres: 'Vivres', minerai: 'Minerai',
-    lingot: 'Lingots', or: 'Or', savoir: 'Savoir', herbe: 'Herbes', charbon: 'Charbon', diamant: 'Diamants',
+    lingot: 'Lingots', or: 'Or', savoir: 'Savoir', herbe: 'Herbes', charbon: 'Charbon', diamant: 'Diamants', laine: 'Laine',
   };
   V.OBJETS = { potion: 'Potion', repas: 'Repas', fleche: 'Flèches' };
 
@@ -39,6 +39,8 @@
     fontaine: { nom: 'Fontaine', l: 1, h: 1, age: 1, cout: { pierre: 10 }, service: 'eau', desc: 'Donne de l’eau aux maisons à 9 pas.' },
     parc: { nom: 'Parc', l: 2, h: 2, age: 1, cout: { bois: 10, herbe: 2 }, service: 'loisirs', desc: 'Loisirs pour les maisons à 9 pas.' },
     taverne: { nom: 'Taverne', l: 2, h: 2, age: 2, cout: { bois: 30, pierre: 15 }, service: 'loisirs', rayon: 14, desc: 'Loisirs pour les maisons à 14 pas.' },
+    poulailler: { nom: 'Poulailler', l: 2, h: 2, age: 1, cout: { bois: 25, vivres: 10 }, betail: 'vivres', desc: 'Des poules qui se multiplient et donnent des vivres.' },
+    bergerie: { nom: 'Bergerie', l: 3, h: 2, age: 1, cout: { bois: 35, vivres: 20 }, betail: 'laine', desc: 'Des moutons qui se multiplient et donnent de la laine.' },
     chateau: { nom: 'Château', l: 4, h: 3, age: 3, cout: { bois: 150, pierre: 200, lingot: 15 }, desc: 'La fierté de tout le royaume.' },
   };
   V.POSTES = { bois: 'Bûcherons', vivres: 'Fermiers', pierre: 'Carriers', savoir: 'Savants' };
@@ -109,7 +111,7 @@
   V.TROCS = [
     [['bois', 10], ['or', 4]], [['pierre', 10], ['or', 5]], [['vivres', 10], ['or', 4]], [['minerai', 5], ['or', 8]],
     [['or', 6], ['bois', 10]], [['or', 7], ['pierre', 10]], [['or', 6], ['vivres', 10]], [['or', 9], ['herbe', 3]],
-    [['charbon', 6], ['or', 4]], [['diamant', 1], ['or', 15]],
+    [['charbon', 6], ['or', 4]], [['diamant', 1], ['or', 15]], [['laine', 5], ['or', 6]], [['or', 9], ['laine', 5]],
   ];
 
   // Vendre souvent la même chose au même marché fait baisser son prix ; il remonte d'un cran toutes les 40 secondes
