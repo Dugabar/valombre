@@ -27,9 +27,10 @@
 
   // ---- Une explication, la première fois ----
   const AIDES = {
+    tenue: ['Ta tenue', 'Chaque emplacement a trois familles de pièces, avec chacune son point fort. Essaie, compare, et change selon l’aventure.'],
     objets: ['Objets rares', 'Un anneau, une cape et un talisman se portent en même temps. Touche « Porter » pour choisir le meilleur, et vends les autres.'],
     talents: ['Talents', 'Plus tu te sers d’une arme, plus tu progresses avec elle. À 20, 45 et 70, tu choisis un pouvoir sur deux.'],
-    betes: ['Animaux', 'Certains animaux sauvages ont un petit cœur au-dessus d’eux. Nourris-les trois fois sans les frapper, et ils te suivront.'],
+    betes: ['Animaux', 'Certains animaux sauvages ont un petit cœur au-dessus d’eux. Nourris-les quatre fois sans les frapper, et ils te suivront.'],
     bateaux: ['Bateaux', 'Va au bord d’un lac ou de la mer avec du bois, et construis une barque ici. Un bouton en forme d’ancre apparaîtra près de l’eau.'],
     livre: ['Le grand livre', 'Il se remplit tout seul quand tu croises des créatures, pêches ou trouves des légendes. Chaque quart de chapitre donne une récompense.'],
     batir: ['Bâtir', 'Choisis un bâtiment, place-toi, puis touche le bouton rouge. Commence par le Foyer, puis une maison, puis un lieu de travail.'],

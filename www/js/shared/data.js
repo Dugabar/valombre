@@ -1,7 +1,7 @@
 // Données du jeu, communes au serveur et au client. Tout l'équilibrage est ici.
 (function (V) {
-  V.VERSION = 12;        // protocole entre le jeu et le serveur
-  V.NOM_VERSION = '0.18';
+  V.VERSION = 13;        // protocole entre le jeu et le serveur
+  V.NOM_VERSION = '0.19';
   V.T = 16;            // taille d'une case en pixels
   V.VITESSE = 82;      // vitesse du joueur, pixels par seconde
   V.JOUR = 480;        // durée d'un cycle jour + nuit, en secondes
@@ -13,6 +13,7 @@
   };
   V.OBJETS = {
     potion: 'Potion', repas: 'Repas', fleche: 'Flèches', force: 'Potion de force', vent: 'Potion de vent', ecorce: 'Potion d’écorce', seve: 'Potion de sève', lynx: 'Potion de lynx', elixir: 'Élixir de l’Aube',
+    rage: 'Potion de rage', roc: 'Potion de roc', frimas: 'Potion de frimas', fortune: 'Potion de fortune', moisson: 'Potion de moisson', discret: 'Potion de discrétion',
   };
 
   V.METIERS = {
@@ -59,7 +60,7 @@
   V.RECETTES = {
     repas: { nom: 'Repas chaud', cout: { vivres: 6 }, objet: 'repas', n: 1, desc: 'Rend 3 cœurs.' },
     potion: { nom: 'Potion de soin', cout: { herbe: 3 }, objet: 'potion', n: 1, desc: 'Rend tous les cœurs.' },
-    fleche: { nom: '10 flèches', cout: { bois: 5 }, objet: 'fleche', n: 10, besoin: 'arc', desc: 'Il te faut un arc.' },
+    fleche: { nom: '10 flèches', cout: { bois: 5 }, objet: 'fleche', n: 10, besoin: 'tir', desc: 'Il te faut un arc ou une arbalète.' },
     seve: { nom: 'Potion de sève', cout: { herbe: 2, vivres: 6 }, objet: 'seve', n: 1, desc: 'Rend un demi-cœur toutes les 2 secondes, pendant 30 secondes.' },
     vent: { nom: 'Potion de vent', cout: { herbe: 3, vivres: 4 }, objet: 'vent', n: 1, desc: 'Tu cours plus vite pendant une minute.' },
     ecorce: { nom: 'Potion d’écorce', cout: { herbe: 3, bois: 10 }, objet: 'ecorce', n: 1, desc: 'Les coups font moitié moins mal pendant une minute.' },
@@ -192,6 +193,8 @@
     iles: { jour: ['crabe', 'crabe', 'gelee', 'cerf', 'gobelin'], nuit: ['crabe', 'feufollet', 'gelee', 'chauve', 'vesse'] },
     volcan: { jour: ['salamandre', 'salamandre', 'squelette', 'vesse', 'chauve'], nuit: ['salamandre', 'vesse', 'squelette', 'momie', 'chauve'] },
   };
+  // Les histoires des villages lointains se tirent de cette liste : elle ne doit plus changer, des parties en dépendent
+  V.FAUNE_CONTES = JSON.parse(JSON.stringify(V.FAUNE));
   /* Le rôle vient de l'arme en main. portee : jusqu'où le bouton rouge vise tout seul. */
   V.ARMES = {
     epee: { nom: 'Épée', role: 'Guerrier', portee: 34, desc: 'Trois coups de suite : le dernier est large et repousse.' },

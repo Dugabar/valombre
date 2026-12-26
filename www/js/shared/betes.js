@@ -5,12 +5,18 @@
 
   // ---- Familiers ----
   V.FAMILIERS = {
-    loup: { nom: 'Loup gris', bio: ['neige', 'foret', 'monts', 'royaume'], mange: { vivres: 4 }, desc: 'Mord les monstres qui t’approchent.' },
-    faucon: { nom: 'Faucon', bio: ['plaine', 'desert', 'monts', 'iles', 'royaume'], mange: { vivres: 4 }, desc: 'Repère les trésors, fond sur les monstres et rapporte des trouvailles.' },
+    loup: { nom: 'Loup gris', bio: ['neige', 'foret', 'monts', 'royaume'], deg: 1, cd: 1.4, mange: { vivres: 4 }, desc: 'Mord les monstres qui t’approchent.' },
+    faucon: { nom: 'Faucon', bio: ['plaine', 'desert', 'monts', 'iles', 'royaume'], vole: true, repere: true, deg: 2, cd: 4, don: [['or', 4], ['herbe', 1], ['vivres', 3], ['fleche', 4]], mange: { vivres: 4 }, desc: 'Repère les trésors, fond sur les monstres et rapporte des trouvailles.' },
+    renard: { nom: 'Renard roux', bio: ['plaine', 'foret', 'neige', 'royaume'], deg: 1, cd: 1.2, don: [['or', 5], ['herbe', 1], ['charbon', 2]], e: { flair: 15 }, mange: { vivres: 4 }, desc: 'Déniche des trouvailles, et les objets rares se montrent plus souvent.' },
+    ours: { nom: 'Ours brun', bio: ['foret', 'monts'], deg: 3, cd: 2.2, e: { garde: 5 }, mange: { vivres: 8 }, desc: 'Lent mais très fort. Il encaisse parfois un coup à ta place.' },
+    hibou: { nom: 'Grand hibou', bio: ['foret', 'marais', 'neige'], vole: true, repere: true, deg: 1, cd: 2.4, e: { crit: 4 }, mange: { vivres: 4 }, desc: 'Repère les trésors, et ses yeux perçants rendent tes coups plus précis.' },
+    loutre: { nom: 'Loutre', bio: ['marais', 'iles'], deg: 1, cd: 1.6, don: [['vivres', 5], ['vivres', 4], ['or', 3]], e: { recolte: 10 }, mange: { vivres: 4 }, desc: 'Rapporte du poisson, et t’aide à récolter davantage.' },
+    lezard: { nom: 'Lézard de feu', bio: ['volcan', 'desert'], deg: 2, cd: 1.5, e: { force: 6 }, mange: { charbon: 3 }, desc: 'Mord et brûle. Sa chaleur renforce tes coups.' },
   };
   V.CONFIANCE = 4;   // repas à donner pour gagner sa confiance
-  for (const k in V.FAMILIERS) V.MONSTRES['doux_' + k] = { pv: 9, v: 34, vue: 0, deg: 0, r: 7, or: 0, fuit: true, doux: k, vole: k === 'faucon' };
-  Object.assign(V.DEFIS, { ami: 'Apprivoiser un animal', amis: 'Apprivoiser le loup et le faucon', troupeau: 'Soigner ses animaux', geant: 'Vaincre un colosse', geants: 'Vaincre les trois colosses' });
+  V.repasFam = k => Object.entries(V.FAMILIERS[k].mange).map(([r, n]) => n + ' ' + V.RES[r].toLowerCase()).join(' et ');
+  for (const k in V.FAMILIERS) V.MONSTRES['doux_' + k] = { pv: 9, v: 34, vue: 0, deg: 0, r: 7, or: 0, fuit: true, doux: k, vole: !!V.FAMILIERS[k].vole };
+  Object.assign(V.DEFIS, { ami: 'Apprivoiser un animal', amis: 'Apprivoiser le loup et le faucon', menagerie: 'Apprivoiser sept animaux différents', troupeau: 'Soigner ses animaux', geant: 'Vaincre un colosse', geants: 'Vaincre les trois colosses' });
   Object.assign(V.HONNEUR, { ami: 15, geant: 60 });
 
   // ---- Colosses : ils changent de carte au fil du temps, et tout le monde les voit au même endroit ----
@@ -37,37 +43,37 @@
     moiPlus(p) { return { ...moiPlus.call(this, p), fam: p.fam }; },
     suiveurs() { return [...suiveurs.call(this), ...(this.fams ? this.fams.values() : [])]; },
     creatureRare(m) {
-      const r = creatureRare.call(this, m); if (r || alea() > .07 || V.sombre(m)) return r; const b = V.biome(m), l = Object.keys(V.FAMILIERS).filter(k => V.FAMILIERS[k].bio.includes(b)), k = l[Math.floor(alea() * l.length)];
-      return k && [...this.joueurs.values()].some(p => p.m === m && p.fam && !p.fam.a.includes(k)) && ![...this.mobs.values()].some(o => o.m === m && V.MONSTRES[o.k].doux) ? 'doux_' + k : r;
+      const r = creatureRare.call(this, m); if (r || alea() > .07 || V.sombre(m)) return r; const b = V.biome(m), l = Object.keys(V.FAMILIERS).filter(k => V.FAMILIERS[k].bio.includes(b) && [...this.joueurs.values()].some(p => p.m === m && p.fam && !p.fam.a.includes(k))), k = l[Math.floor(alea() * l.length)];
+      return k && ![...this.mobs.values()].some(o => o.m === m && V.MONSTRES[o.k].doux) ? 'doux_' + k : r;
     },
     frapper(mob, d, ax, ay, p, arme, force) {
       const s = V.MONSTRES[mob.k];
       if (s.doux) { if (!p) return; this.mobs.delete(mob.id); this.fxA(mob.m, mob.x, mob.y, ['d', mob.k]); return this.dire(p, V.FAMILIERS[s.doux].nom + ' : tu lui as fait peur, il s’enfuit.'); }
-      if (s.geant) { if (p && V.GEANTS[mob.k].craint === arme) { d *= 2; if (!mob.dit) { mob.dit = 1; this.dire(p, 'Touché ! Il craint cette arme.'); } } const par = mob.par; frapper.call(this, mob, d, ax, ay, p, arme, force); if (mob.pv <= 0 && !this.mobs.has(mob.id)) this.geantVaincu(mob, mob.par || par); return; }
+      if (s.geant) { if (p && V.GEANTS[mob.k].craint === arme && !this.froid) { d *= 2; if (!mob.dit) { mob.dit = 1; this.dire(p, 'Touché ! Il craint cette arme.'); } } const par = mob.par; frapper.call(this, mob, d, ax, ay, p, arme, force); if (mob.pv <= 0 && !this.mobs.has(mob.id)) this.geantVaincu(mob, mob.par || par); return; }
       frapper.call(this, mob, d, ax, ay, p, arme, force);
     },
     // ---- Familier : suit, aide, jamais blessé ----
     ticFamiliers(dt) {
       const F = this.fams || (this.fams = new Map());
       for (const p of this.joueurs.values()) {
-        const k = p.fam && p.fam.c; let c = F.get(p.id); if (!k || p.drap.vogue && k === 'loup') { F.delete(p.id); continue; }
+        const k = p.fam && p.fam.c, F1 = V.FAMILIERS[k], sol = F1 && !F1.vole; let c = F.get(p.id); if (!k || p.drap.vogue && sol) { F.delete(p.id); continue; }
         if (!c || c.fk !== k) F.set(p.id, c = { id: this.nid++, k: 'fam_' + k, fk: k, m: -1, x: 0, y: 0, dir: 1, marche: 0, cd: this.t + 2, don: this.t + 60, a: 0 });
-        if (c.m !== p.m || dist(c, p) > 170) { c.m = p.m; c.x = p.x - 12; c.y = p.y + 4; if (k === 'loup') { const l = this.arrivee(p, p.m, Math.floor(p.x / T), Math.floor(p.y / T)); if (l) [c.x, c.y] = l; } if (k === 'faucon') this.reperer(p); }
-        let bx = p.x, by = p.y, arret = k === 'loup' ? 30 : 8, proie = null, d = k === 'loup' ? 80 : 110; if (k === 'faucon') { c.a += dt * 1.6; bx += Math.cos(c.a) * 26; by += Math.sin(c.a) * 16 - 6; }
+        if (c.m !== p.m || dist(c, p) > 170) { c.m = p.m; c.x = p.x - 12; c.y = p.y + 4; if (sol) { const l = this.arrivee(p, p.m, Math.floor(p.x / T), Math.floor(p.y / T)); if (l) [c.x, c.y] = l; } if (F1.repere) this.reperer(p); }
+        let bx = p.x, by = p.y, arret = sol ? 30 : 8, proie = null, d = sol ? 80 : 110; if (!sol) { c.a += dt * 1.6; bx += Math.cos(c.a) * 26; by += Math.sin(c.a) * 16 - 6; }
         for (const o of this.mobs.values()) { const s = V.MONSTRES[o.k]; if (o.m !== p.m || s.fuit || s.cache && o.st === 'erre' || o.st === 'terre' || o.st === 'saut') continue; const e = dist(o, p); if (e < d) { d = e; proie = o; } }
-        if (proie && (k === 'loup' || c.cd < this.t)) {
+        if (proie && (sol || c.cd < this.t)) {
           bx = proie.x; by = proie.y; arret = V.MONSTRES[proie.k].r + 8;
-          if (c.cd < this.t && dist(c, proie) < arret + 6) { c.cd = this.t + (k === 'loup' ? 1.4 : 4); const a = Math.atan2(proie.y - c.y, proie.x - c.x); this.frapper(proie, (k === 'loup' ? 1 : 2) + Math.floor(V.niveau(p.m) / 3), Math.cos(a), Math.sin(a), p, 'croc', .5); }
+          if (c.cd < this.t && dist(c, proie) < arret + 6) { c.cd = this.t + F1.cd; const a = Math.atan2(proie.y - c.y, proie.x - c.x); this.frapper(proie, F1.deg + Math.floor(V.niveau(p.m) / 3), Math.cos(a), Math.sin(a), p, 'croc', .5); }
         }
         const dx = bx - c.x, dy = by - c.y, L = Math.hypot(dx, dy); c.marche = 0;
-        if (L > arret) { const v = Math.min(L - arret + 1, (L > 70 ? 165 : proie ? 110 : 92) * dt), ox = c.x; if (k === 'faucon') { c.x += dx / L * v; c.y += dy / L * v; } else this.esp.bouger(c, dx / L * v, dy / L * v, p.drap, 4, true); c.marche = 1; if (Math.abs(dx) > 3) c.dir = dx < 0 ? -1 : 1; if (k === 'loup' && Math.abs(c.x - ox) < .05 && L > 90) c.m = -1; }
-        if (c.don < this.t && V.surf(p.m) && k === 'faucon') { c.don = this.t + 90 + alea() * 60; const [r, n] = [['or', 4], ['herbe', 1], ['vivres', 3], ['fleche', 4]][Math.floor(alea() * 4)]; this.gagner(p, r === 'fleche' && !p.eq.arc ? 'or' : r, n, c.x, c.y - 10); }
+        if (L > arret) { const v = Math.min(L - arret + 1, (L > 70 ? 165 : proie ? 110 : 92) * dt), ox = c.x; if (!sol) { c.x += dx / L * v; c.y += dy / L * v; } else this.esp.bouger(c, dx / L * v, dy / L * v, p.drap, 4, true); c.marche = 1; if (Math.abs(dx) > 3) c.dir = dx < 0 ? -1 : 1; if (sol && Math.abs(c.x - ox) < .05 && L > 90) c.m = -1; }
+        if (c.don < this.t && V.surf(p.m) && F1.don) { c.don = this.t + 90 + alea() * 60; const [r, n] = F1.don[Math.floor(alea() * F1.don.length)]; this.gagner(p, r === 'fleche' && !V.tireur(p) ? 'or' : r, n, c.x, c.y - 10); }
       }
       for (const id of [...F.keys()]) if (!this.joueurs.has(id)) F.delete(id);
     },
     reperer(p) {
       const l = V.surf(p.m) ? V.tresors(p.m).filter((q, i) => !p.tres.includes(p.m * 2 + i)) : []; if (!l.length || p.vuF === p.m) return; p.vuF = p.m;
-      const [x, y] = l.sort((a, b) => Math.hypot(a[0] * T - p.x, a[1] * T - p.y) - Math.hypot(b[0] * T - p.x, b[1] * T - p.y))[0]; p.envoyer({ k: 'repere', m: p.m, x, y }); this.dire(p, 'Ton faucon a repéré un trésor : il est marqué sur ta carte.');
+      const [x, y] = l.sort((a, b) => Math.hypot(a[0] * T - p.x, a[1] * T - p.y) - Math.hypot(b[0] * T - p.x, b[1] * T - p.y))[0]; p.envoyer({ k: 'repere', m: p.m, x, y }); this.dire(p, V.FAMILIERS[p.fam.c].nom + ' : il a repéré un trésor : il est marqué sur ta carte.');
     },
     // ---- Bétail ----
     economie() {
@@ -116,9 +122,9 @@
   Object.assign(A, {
     apprivoiser(p, m) {
       const o = this.mobs.get(m.id), k = o && V.MONSTRES[o.k].doux; if (!k || o.m !== p.m || dist(o, p) > 40 || p.cdU > this.t) return; p.cdU = this.t + .9; const F = V.FAMILIERS[k];
-      if (p.fam.a.includes(k)) return this.dire(p, 'Tu as déjà un ami de cette espèce.'); if (!this.payer(p, F.mange)) return this.dire(p, 'Il a faim. Il te faut ' + F.mange.vivres + ' vivres.');
+      if (p.fam.a.includes(k)) return this.dire(p, 'Tu as déjà un ami de cette espèce.'); if (!this.payer(p, F.mange)) return this.dire(p, 'Il a faim. Il te faut ' + V.repasFam(k) + '.');
       const f = o.conf || (o.conf = {}); f[p.id] = (f[p.id] || 0) + 1; o.pause = true; o.st_t = 4; this.fxA(o.m, o.x, o.y, ['soin', o.id]); if (f[p.id] < V.CONFIANCE) return this.dire(p, F.nom + ' : ' + ['il renifle, méfiant.', 'il avance d’un pas.', 'il mange presque dans ta main.'][f[p.id] - 1]);
-      this.mobs.delete(o.id); p.fam.a.push(k); p.fam.c = k; p.sale = true; this.honorer(p, V.HONNEUR.ami); this.defi(p, 'ami'); if (p.fam.a.length === Object.keys(V.FAMILIERS).length) this.defi(p, 'amis'); p.envoyer({ k: 'fini', n: F.nom, d: 'Un nouvel ami' }); this.dire(p, F.nom + ' te suit. ' + F.desc);
+      this.mobs.delete(o.id); p.fam.a.push(k); p.fam.c = k; p.sale = true; this.honorer(p, V.HONNEUR.ami); this.defi(p, 'ami'); if (['loup', 'faucon'].every(q => p.fam.a.includes(q))) this.defi(p, 'amis'); if (p.fam.a.length >= 7) this.defi(p, 'menagerie'); p.envoyer({ k: 'fini', n: F.nom, d: 'Un nouvel ami' }); this.dire(p, F.nom + ' te suit. ' + F.desc);
     },
     familier(p, m) { const k = m.t || ''; if (k && !p.fam.a.includes(k)) return; p.fam.c = k; p.sale = true; this.redire(p); },
     soigner(p, m) {

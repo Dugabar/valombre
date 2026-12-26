@@ -100,7 +100,7 @@
     villages.forEach(([m, k, v, lieux], i) => {
       const c = V.CONTES[k], id = 'c' + m, [bx, by] = V.borne(m), qui = l => l[0].split('|')[v], A = qui(c.a), B = qui(c.b); let nom, h = i * 7; do nom = DEBUTS[h % DEBUTS.length] + SUITES[Math.floor(h / DEBUTS.length + h) % SUITES.length]; while (pris.has(nom) && ++h); pris.add(nom);
       const dire = s => s.replaceAll('{A}', A).replaceAll('{B}', B).replaceAll('{V}', nom).replaceAll('{mobs}', 'monstres'), look = (l, n) => { const t = TENUES[/^la /.test(l[1]) || FEMMES.includes(l[1]) ? 1 : 0]; return t[(i + n) % t.length]; };
-      const faune = V.FAUNE[V.biome(m)], betes = [...new Set([...faune.jour, ...faune.nuit])].filter(q => q !== 'cerf'), P = { a: id + 'a', b: id + 'b' }; let suite = 0;
+      const faune = V.FAUNE_CONTES[V.biome(m)], betes = [...new Set([...faune.jour, ...faune.nuit])].filter(q => q !== 'cerf'), P = { a: id + 'a', b: id + 'b' }; let suite = 0;
       V.HAMEAUX.push({ m, nom, loin: true, age: 1 + i % 3, bats: V.PLANS_HAMEAU[i % V.PLANS_HAMEAU.length], x: bx - 1, y: by - 1 });
       V.PNJ.push({ id: P.a, nom: A + ', ' + c.a[1], look: look(c.a, 0), m, x: bx - 2.5, y: by + 2.6, bla: dire(c.a[2]), fin: dire(c.a[3]) }, { id: P.b, nom: B + ', ' + c.b[1], look: look(c.b, 1), m, x: bx + 3.5, y: by + 1.6, bla: dire(c.b[2]), fin: dire(c.b[3]) });
       const etapes = c.e.map(e => {

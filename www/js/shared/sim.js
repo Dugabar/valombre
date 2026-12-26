@@ -8,7 +8,7 @@
   const possede = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
   const propre = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
   const zero = o => Object.fromEntries(Object.keys(o).map(k => [k, 0]));
-  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr', 'arm', 'honneur', 'faction', 'facT', 'vu', 'ret', 'comp', 'av', 'snap', 'rar', 'porte', 'tal', 'mon', 'fam', 'nav', 'epa', 'livre', 'sais', 'tourR', 'ref', 'biens', 'siege', 'muetJ', 'ban', 'coffre', 'diff', 'epr'];
+  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr', 'arm', 'honneur', 'faction', 'facT', 'vu', 'ret', 'comp', 'av', 'snap', 'rar', 'porte', 'tal', 'mon', 'fam', 'nav', 'epa', 'livre', 'sais', 'tourR', 'ref', 'biens', 'cou', 'mis', 'siege', 'muetJ', 'ban', 'coffre', 'diff', 'epr'];
 
   class Monde {
     constructor(sauvegarde, seed = 42) {
@@ -204,7 +204,7 @@
       p.envoyer({ k: 'mort', txt: 'Tu es tombé. Tu reviens à toi en lieu sûr' + (perte ? ', avec ' + perte + ' pièces d’or en moins.' : '.') });
     }
     zone(m, x, y, r, t) { this.fxA(m, x, y, ['z', r, t]); }
-    tirer(m, x, y, a, v, deg, de, k, ttl) { if ((k === 'boule' || k === 'flamme') && deg > 1 && this.mouille(m) && alea() < .6) deg--; const id = this.nid++; this.tirs.set(id, { id, k, m, x, y, a, vx: Math.cos(a) * v, vy: Math.sin(a) * v, deg, de, fin: this.t + ttl }); }
+    tirer(m, x, y, a, v, deg, de, k, ttl, froid = false) { if ((k === 'boule' && !froid || k === 'flamme') && deg > 1 && this.mouille(m) && alea() < .6) deg--; const id = this.nid++; this.tirs.set(id, { id, k, m, x, y, a, vx: Math.cos(a) * v, vy: Math.sin(a) * v, deg, de, froid, fin: this.t + ttl }); }
 
     // ---- Apparitions ------------------------------------------------------
     naitre(k, m, x, y, plus) { const id = this.nid++, s = V.MONSTRES[k], niv = V.niveau(m), pv = Math.round(s.pv * (1 + niv * .3)), o = { id, k, m, x, y, pv, pvm: pv, plus: s.deg ? Math.floor(niv / 3) : 0, dir: 1, st: 'erre', st_t: 0, a: alea() * TAU, ox: x, oy: y, ...plus }; this.mobs.set(id, o); return o; }
@@ -226,7 +226,7 @@
         if (!this.esp.libre(p.m, x, y, null, 7) || this.eclaire(p.m, tx, ty)) continue;
         if (sous) {
           if (this.esp.c(m, tx, ty) !== C.GROTTE || [...this.joueurs.values()].some(q => q.m === m && Math.hypot(q.x - x, q.y - y) < 12 * T)) continue;
-          const r = alea(); this.naitre(r < .3 ? 'araignee' : r < .5 ? 'chauve' : r < .68 ? 'gelee' : r < .86 ? 'squelette' : 'vesse', m, x, y); continue;
+          const r = alea(); this.naitre(alea() < .28 ? V.SOUTERRAINS[ent(V.SOUTERRAINS.length)] : r < .3 ? 'araignee' : r < .5 ? 'chauve' : r < .68 ? 'gelee' : r < .86 ? 'squelette' : 'vesse', m, x, y); continue;
         }
         if ([...this.villages.values()].some(v => v.m === m && Math.hypot(v.x + 1 - tx, v.y + 1 - ty) < (v.cite ? 18 : 11))) continue;
         if ([...this.joueurs.values()].some(q => q.m === m && Math.hypot(q.x - x, q.y - y) < 12 * T)) continue;
@@ -236,6 +236,7 @@
         if (c === C.ROCHE && r > .4) k = loin > 60 ? 'squelette' : 'gobelin';
         const fa = V.FAUNE[V.sombre(m) ? 'ombre' : bio], faune = fa && fa[nuit ? 'nuit' : 'jour'];
         if (faune) k = faune[ent(faune.length)];
+        else if (loin > 32 && alea() < .18) k = nuit ? 'epouvantail' : 'taupe';
         else if (nuit && r > .6) k = r > .9 ? 'vesse' : r > .77 ? 'squelette' : r > .68 ? 'araignee' : 'chauve';
         k = this.creatureRare(m) || k; for (let i = V.MONSTRES[k].meute ? 2 + ent(V.MONSTRES[k].meute - 1) : 1; i--;) this.naitre(k, m, x + i * 9, y + (i & 1) * 9);
       }
@@ -289,7 +290,7 @@
       if (o.st === 'terre') { if (c && d > 6) aller(vers, s.v); if (o.st_t <= 0) { o.st = 'perce'; o.st_t = .5; this.zone(o.m, o.x, o.y, 18, .5); } return; }
       if (o.st === 'perce') { if (o.st_t <= 0) { this.heurt(o, 18, s.deg + o.plus); o.st = 'sonne'; o.st_t = 1.2; } return; }
       if (o.st === 'dash') { if (!aller(o.ca, s.v * 3.4) && s.charge) { o.st = 'sonne'; o.st_t = 1.6; this.fxA(o.m, o.x, o.y, ['d', 'pot']); return; } if (o.st_t <= 0) { o.st = 'cherche'; o.st_t = .9; } return; }
-      if (c && !abri && (d < s.vue * this.flou(o.m) || o.agresse && d < 200)) {
+      if (c && !abri && (d < s.vue * this.flou(o.m) * (c.eff && c.eff.discret > this.t ? .4 : 1) || o.agresse && d < 200)) {
         if (s.tir && d > s.tir[2] && d < s.tir[3] && o.st_t <= 0) { this.tirer(o.m, o.x, o.y - 5, vers, s.tir[1], 1 + o.plus, 0, s.tir[0], 1.6); o.st_t = s.tir[4]; return; }
         if (s.elan && d < s.elan && o.st_t <= 0) { o.st = 'elan'; o.st_t = s.elanT; return; }
         if (s.saute && d < s.saute && o.st_t <= 0) { o.st = 'saut'; o.st_t = .7; o.bx = c.x; o.by = c.y; this.zone(o.m, c.x, c.y, 18, .7); return; }
@@ -414,7 +415,7 @@
         for (const o of M) if (vu(o)) e.push(lig(o));
         for (const c of [...this.compas.values(), ...(this.gardes ? this.gardes.values() : [])]) if (vu(c)) { e.push([c.id, 'c', r(c.x), r(c.y), c.dir, c.marche, 1]); if (!p.connus.has(c.id)) { p.connus.add(c.id); qui.push([c.id, c.nom, c.look, 1, 0, '', '']); } }
         for (const c of this.suiveurs()) if (vu(c)) e.push([c.id, c.k, r(c.x), r(c.y), c.dir, c.marche, 1]);
-        for (const f of F) if (vu(f)) e.push([f.id, f.k, r(f.x), r(f.y), r(f.a), 0, 1]);
+        for (const f of F) if (vu(f)) e.push([f.id, f.froid ? 'boulegivre' : f.k, r(f.x), r(f.y), r(f.a), 0, 1]);
         const s = { k: 's', t: r(this.t), e }; if (qui.length) s.qui = qui;
         const fx = this.fx.filter(vu); if (fx.length) s.fx = fx.map(q => [r(q.x), r(q.y), ...q.o]);
         p.envoyer(s);
@@ -446,9 +447,9 @@
     atk(p, m) {
       if (!fini(m.a) || p.cdA > this.t) return; this.fouiller(p, m.a);
       // Trois coups qui s'enchaînent ; le dernier balaie large
-      p.combo = this.t < p.tCombo ? (p.combo + 1) % 3 : 0; p.tCombo = this.t + .85; const gros = p.combo === 2, rip = this.riposte(p), w = (m.w === 'lance' || m.w === 'masse') && p.eq[m.w] ? m.w : 'epee', K = V.CORPS[w], z = gros ? 1 : 0;
+      p.combo = this.t < p.tCombo ? (p.combo + 1) % 3 : 0; p.tCombo = this.t + .85; const gros = p.combo === 2, rip = this.riposte(p), w = possede(V.CORPS, m.w) && p.eq[m.w] ? m.w : 'epee', K = V.CORPS[w], z = gros ? 1 : 0;
       p.cdA = this.t + K.t[z]; this.fxA(p.m, p.x, p.y, ['s', p.id, Math.round(m.a * 100) / 100, w === 'epee' ? gros ? 'gros' : 'epee' : w]);
-      const d = Math.ceil((p.eq[w] + (p.exc[w] ? 1 : 0) + (alea() < p.met.epee / 100 ? 1 : 0)) * (gros ? 1.5 : 1) * K.d * rip); let touche = false;
+      const d = Math.ceil((p.eq[w] + (p.exc[w] ? 1 : 0) + (alea() < p.met.epee / 100 ? 1 : 0)) * (gros ? 1.5 : 1) * K.d * rip) * (K.crit && alea() * 100 < K.crit ? 2 : 1); let touche = false;
       for (const o of [...this.mobs.values()]) if (o.m === p.m) {
         const e = Math.hypot(o.x - p.x, o.y - p.y); if (e > K.r[z] + V.MONSTRES[o.k].r) continue;
         let da = Math.abs(Math.atan2(o.y - p.y, o.x - p.x) - m.a) % TAU; if (da > Math.PI) da = TAU - da;
@@ -458,7 +459,7 @@
       const x = Math.floor((p.x + Math.cos(m.a) * 15) / T), y = Math.floor((p.y - 2 + Math.sin(m.a) * 15) / T);
       if (this.esp.o(p.m, x, y) === O.POT) {
         this.couper(this.esp.cle(p.m, x, y), 90); this.fxA(p.m, (x + .5) * T, (y + .5) * T, ['d', 'pot']);
-        const r = alea(); if (p.eq.arc && (p.obj.fleche < 5 || r < .4)) this.gagner(p, 'fleche', 5); else if (r < .5) this.gagner(p, 'or', 1 + ent(3)); else if (p.pv < p.pvMax) { p.pv = Math.min(p.pvMax, p.pv + 2); p.sale = true; this.dire(p, 'Tu trouves un cœur.'); }
+        const r = alea(); if (V.tireur(p) && (p.obj.fleche < 5 || r < .4)) this.gagner(p, 'fleche', 5); else if (r < .5) this.gagner(p, 'or', 1 + ent(3)); else if (p.pv < p.pvMax) { p.pv = Math.min(p.pvMax, p.pv + 2); p.sale = true; this.dire(p, 'Tu trouves un cœur.'); }
       }
     },
     use(p, m) {
@@ -525,16 +526,16 @@
       for (const q of J) { q.dort = 0; q.pv = q.pvMax; q.sale = true; q.envoyer({ k: 'matin' }); this.defi(q, 'lit'); }
     },
     tir(p, m) {
-      if (!fini(m.a) || !p.eq.arc || p.cdA > this.t) return;
+      const z = m.w === 'arbalete' ? m.w : 'arc'; if (!fini(m.a) || !p.eq[z] || p.cdA > this.t) return;
       if (p.obj.fleche < 1) return this.dire(p, 'Plus de flèches. Fabriques-en dans le menu.');
-      p.cdA = this.t + V.CADENCE.arc; p.obj.fleche--; p.sale = true; this.tirer(p.m, p.x, p.y - 5, m.a, 210, (1 + p.eq.arc + (p.exc.arc ? 1 : 0) + (alea() < p.met.arc / 100 ? 1 : 0)) * this.riposte(p), p.id, 'fleche', .9); this.pratiquer(p, 'arc');
+      p.cdA = this.t + V.CADENCE[z]; p.obj.fleche--; p.sale = true; this.tirer(p.m, p.x, p.y - 5, m.a, z === 'arc' ? 210 : 270, (1 + p.eq[z] + (p.exc[z] ? 1 : 0) + (alea() < p.met.arc / 100 ? 1 : 0)) * (z === 'arc' ? 1 : 2) * this.riposte(p), p.id, 'fleche', .9); this.pratiquer(p, 'arc');
     },
     esquive(p, m) {
       if (!fini(m.a) || p.cdE > this.t || p.pv <= 0) return; p.cdE = this.t + .7; p.esq = this.t + .32; p.inv = Math.max(p.inv, this.t + .32); p.bud = Math.min(130, p.bud + 60); p.dort = 0; this.fxA(p.m, p.x, p.y, ['r', p.id, Math.round(m.a * 100) / 100]);
     },
     sort(p, m) {
-      if (!fini(m.a) || !p.eq.baton || p.cdA > this.t) return; p.cdA = this.t + V.CADENCE.baton; this.fxA(p.m, p.x, p.y, ['s', p.id, Math.round(m.a * 100) / 100, 'baton']);
-      this.tirer(p.m, p.x, p.y - 6, m.a, 150, (1 + p.eq.baton + (p.exc.baton ? 1 : 0) + (alea() < p.met.magie / 100 ? 1 : 0)) * this.riposte(p), p.id, 'boule', .95); this.pratiquer(p, 'magie');
+      const z = m.w === 'sceptre' ? m.w : 'baton'; if (!fini(m.a) || !p.eq[z] || p.cdA > this.t) return; p.cdA = this.t + V.CADENCE[z]; this.fxA(p.m, p.x, p.y, ['s', p.id, Math.round(m.a * 100) / 100, z]);
+      this.tirer(p.m, p.x, p.y - 6, m.a, 150, ((z === 'baton' ? 1 : 0) + p.eq[z] + (p.exc[z] ? 1 : 0) + (alea() < p.met.magie / 100 ? 1 : 0)) * this.riposte(p), p.id, 'boule', .95, z === 'sceptre'); this.pratiquer(p, 'magie');
     },
     lueur(p) {
       if (!p.eq.lanterne || p.cdA > this.t) return; const w = this.pouvoir(p, 'lanterne'), r = Math.round(V.CERCLE[p.eq.lanterne] * (1 + (w.ample || 0) / 100)); p.cdA = this.t + V.CADENCE.lanterne; this.fxA(p.m, p.x, p.y, ['l', p.id, r]); const d = (p.eq.lanterne + (p.exc.lanterne ? 1 : 0)) * this.riposte(p); let n = 0;
@@ -552,7 +553,7 @@
       if (r.forge && !this.batProche(p, 'forge')) return this.dire(p, 'Approche-toi d’une forge.');
       if (r.four && !this.batProche(p, 'forge') && !this.blocProche(p, 7)) return this.dire(p, 'Il te faut un fourneau ou une forge à côté.');
       if (r.etabli && !this.batProche(p, 'forge') && !this.blocProche(p, 6)) return this.dire(p, 'Il te faut un établi ou une forge à côté.');
-      if (r.besoin && !p.eq[r.besoin]) return this.dire(p, r.desc);
+      if (r.besoin && !(r.besoin === 'tir' ? V.tireur(p) : p.eq[r.besoin])) return this.dire(p, r.desc);
       if (r.savoir && !this.savoir(p, r.savoir)) return this.dire(p, 'Ton village doit d’abord étudier : ' + V.SAVOIRS[r.savoir].nom + '.');
       if (r.equip && p.eq[r.equip] >= r.niv) return this.dire(p, 'Tu as déjà aussi bien.');
       const cout = m.r === 'potion' && this.savoir(p, 'herboristerie') ? { herbe: 2 } : r.cout; let fois = r.equip ? 1 : Math.min(10, Math.max(1, m.n | 0));
@@ -648,8 +649,8 @@
     // Après une esquive au bon moment, le coup suivant frappe deux fois plus fort
     riposte(p) { if (p.rip < this.t) return 1; p.rip = 0; return 2; },
     eclater(f) {
-      const p = this.joueurs.get(f.de), r = V.ECLAT[p ? p.eq.baton : 1] * (p ? 1 + (this.pouvoir(p, 'baton').ample || 0) / 100 : 1); this.fxA(f.m, f.x, f.y + 4, ['x', r]);
-      for (const o of [...this.mobs.values()]) if (o.m === f.m) { const L = Math.hypot(o.x - f.x, o.y - 4 - f.y) || 1; if (L < r + V.MONSTRES[o.k].r) this.frapper(o, f.deg, (o.x - f.x) / L, (o.y - 4 - f.y) / L, p, 'baton'); }
+      const p = this.joueurs.get(f.de), r = f.froid ? V.ECLAT_FROID[p ? p.eq.sceptre : 1] : V.ECLAT[p ? p.eq.baton : 1] * (p ? 1 + (this.pouvoir(p, 'baton').ample || 0) / 100 : 1); this.fxA(f.m, f.x, f.y + 4, ['x', r, f.froid ? 1 : 0]);
+      for (const o of [...this.mobs.values()]) if (o.m === f.m) { const L = Math.hypot(o.x - f.x, o.y - 4 - f.y) || 1; if (L < r + V.MONSTRES[o.k].r) { if (f.froid) o.lent = Math.max(o.lent || 0, this.t + (V.MONSTRES[o.k].chef ? 1 : 3)); this.froid = f.froid; this.frapper(o, f.deg, (o.x - f.x) / L, (o.y - 4 - f.y) / L, p, 'baton'); this.froid = false; } }
     },
   });
   // ---- Donjons, décrits dans donjons.js ----

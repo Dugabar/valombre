@@ -58,7 +58,7 @@
     acheter(p, m) {
       if (!possede(V.ETAL, m.r)) return; if (!this.presMarchande(p)) return this.dire(p, 'Va voir Mirabelle, sur la place de Valombre.');
       const r = V.RECETTES[m.r], prix = V.ETAL[m.r];
-      if (r.equip) { if (p.eq[r.equip] >= r.niv) return this.dire(p, 'Tu as déjà aussi bien.'); if (r.besoin && !p.eq[r.besoin]) return this.dire(p, r.desc); }
+      if (r.equip) { if (p.eq[r.equip] >= r.niv) return this.dire(p, 'Tu as déjà aussi bien.'); if (r.besoin && !(r.besoin === 'tir' ? V.tireur(p) : p.eq[r.besoin])) return this.dire(p, r.desc); }
       const n = r.equip ? 1 : Math.max(1, Math.min(10, m.n | 0, Math.floor(p.res.or / prix))); if (!this.payer(p, { or: prix * n })) return;
       if (r.equip) { p.eq[r.equip] = r.niv; p.exc[r.equip] = 0; p.sale = true; this.dire(p, r.nom + ' : à toi !'); this.quetes(p); } else this.gagner(p, r.objet, r.n * n); this.defi(p, 'marchande');
     },

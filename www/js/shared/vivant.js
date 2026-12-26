@@ -153,7 +153,7 @@
       return bons.length ? pris(bons) : null;
     },
     finirAventure(p) {
-      const c = p.av.cours; p.av.cours = null; p.av.faits++; p.av.offres = []; p.res.or += c.or; const d = pris([['potion', 1], ['repas', 2], ['fleche', 8]]); if (d[0] !== 'fleche' || p.eq.arc) p.obj[d[0]] += d[1]; else p.obj.repas += 2;
+      const c = p.av.cours; p.av.cours = null; p.av.faits++; p.av.offres = []; p.res.or += c.or; const d = pris([['potion', 1], ['repas', 2], ['fleche', 8]]); if (d[0] !== 'fleche' || V.tireur(p)) p.obj[d[0]] += d[1]; else p.obj.repas += 2;
       const q = this.duJour(p); if ((q.av = (q.av || 0) + 1) <= 10) this.honorer(p, 3); p.sale = true; p.envoyer({ k: 'fini', n: c.titre, d: 'Aventure réussie, ' + c.or + ' or' }); this.defi(p, 'aventure'); if (p.av.faits >= 10) this.defi(p, 'dixav'); p.envoyer({ k: 'avfin' });
     },
     ticAventures() {

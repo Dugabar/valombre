@@ -1,7 +1,7 @@
 {
-  "code": 20,
-  "nom": "0.18",
-  "nouveautes": "Les caractéristiques de tes armes et de ta tenue en chiffres, avec comparaison à l'achat. Casques, gants et bottes, et plus de niveaux de bouclier et d'armure.",
-  "sha256": "e30a9062daa2f8d8f0f066980cd1f75d1b705f9e5b9dafd5e9122a208e77e471",
-  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=20"
+  "code": 21,
+  "nom": "0.19",
+  "nouveautes": "Trois familles de casques, armures, gants, bottes et boucliers dans la nouvelle page Tenue, quatre armes, six potions, cinq animaux, quatre montures et seize monstres de plus.",
+  "sha256": "3637e8805fc635da94d61a2309e47ca7023462f081660823050869c15dfaa026",
+  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=21"
 }

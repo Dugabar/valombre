@@ -51,7 +51,7 @@
       else { P(o.oeil || '#1c2430', 7, 7, 1, 2); P(o.oeil || '#1c2430', 10, 7, 1, 2); }
       if (o.armure) { P(o.armure, 5, 11, 8, 3); P(teinte(o.armure, .35), 5, 11, 3, 1); P(teinte(o.armure, -.3), 5, 15, 8, 1); P(o.armure, 4, 12, 1, 2); P(o.armure, 13, 12, 1, 2); }
       if (o.echarpe) { P(o.echarpe, 5, 10, 8, 2); P(teinte(o.echarpe, -.25), 11, 12, 2, 2); }
-      if (o.casque) { P(o.casque, 4, 1, 10, 4); P(teinte(o.casque, .35), 5, 1, 4, 1); P(teinte(o.casque, -.3), 4, 5, 10, 1); P(o.casque, 4, 5, 1, 4); P(o.casque, 13, 5, 1, 4); if (o.plumet) { P(o.plumet, 8, 0, 2, 3); } }
+      if (o.casque) { P(o.casque, 4, 1, 10, 4); P(teinte(o.casque, .35), 5, 1, 4, 1); P(teinte(o.casque, -.3), 4, 5, 10, 1); P(o.casque, 4, 5, 1, 4); P(o.casque, 13, 5, 1, 4); if (o.bord) { P(o.casque, 2, 4, 14, 1); P(teinte(o.casque, -.3), 2, 5, 14, 1); } if (o.plumet) { P(o.plumet, 8, 0, 2, 3); } }
     });
     const dos = pas => dessin(18, 22, P => {
       const g = pas === 1 ? 1 : 0, d = pas === 2 ? 1 : 0;
@@ -60,7 +60,7 @@
       P(chev || peau, 4, 2, 10, 8); P(teinte(chev || peau, .2), 6, 2, 4, 1); P(peau, 6, 10, 6, 1);
       if (oreilles) { P(peau, 2, 5, 3, 2); P(peau, 13, 5, 3, 2); }
       if (o.armure) { P(o.armure, 5, 11, 8, 3); P(teinte(o.armure, -.3), 5, 15, 8, 1); P(o.armure, 4, 12, 1, 2); P(o.armure, 13, 12, 1, 2); }
-      if (o.casque) { P(o.casque, 4, 1, 10, 7); P(teinte(o.casque, .35), 6, 1, 4, 1); P(teinte(o.casque, -.3), 4, 8, 10, 1); if (o.plumet) P(o.plumet, 8, 0, 2, 5); }
+      if (o.casque) { P(o.casque, 4, 1, 10, 7); P(teinte(o.casque, .35), 6, 1, 4, 1); P(teinte(o.casque, -.3), 4, 8, 10, 1); if (o.bord) P(o.casque, 2, 5, 14, 1); if (o.plumet) P(o.plumet, 8, 0, 2, 5); }
       if (o.echarpe) { P(o.echarpe, 5, 10, 8, 2); P(teinte(o.echarpe, -.2), 8, 12, 2, 3); }
     });
     const cote = pas => dessin(18, 22, P => {
@@ -72,7 +72,7 @@
       if (chev) { P(chev, 4, 2, 9, 3); P(chev, 4, 5, 4, 4); P(teinte(chev, .25), 6, 2, 4, 1); }
       if (os) { P('#1c2430', 9, 6, 3, 3); P('#1c2430', 11, 10, 1, 1); } else P(o.oeil || '#1c2430', 11, 7, 1, 2);
       if (o.armure) { P(o.armure, 6, 11, 6, 3); P(teinte(o.armure, .35), 9, 11, 3, 1); P(teinte(o.armure, -.3), 6, 15, 6, 1); }
-      if (o.casque) { P(o.casque, 4, 1, 9, 4); P(teinte(o.casque, .35), 8, 1, 4, 1); P(teinte(o.casque, -.3), 4, 5, 9, 1); P(o.casque, 4, 5, 4, 4); if (o.plumet) P(o.plumet, 6, 0, 4, 2); }
+      if (o.casque) { P(o.casque, 4, 1, 9, 4); P(teinte(o.casque, .35), 8, 1, 4, 1); P(teinte(o.casque, -.3), 4, 5, 9, 1); P(o.casque, 4, 5, 4, 4); if (o.bord) P(o.casque, 2, 4, 14, 1); if (o.plumet) P(o.plumet, 6, 0, 4, 2); }
       if (o.echarpe) { P(o.echarpe, 5, 10, 8, 2); P(teinte(o.echarpe, -.2), 3, 11 + (pas === 1 ? 1 : 0), 3, 2); }
     });
     const c = [0, 1, 2].map(cote); return [c, [0, 1, 2].map(face), c.map(miroir), [0, 1, 2].map(dos)];
@@ -84,9 +84,12 @@
   S.joueurs = V.COULEURS.map((c, i) => joueur(i));
   // Le casque et l'armure se voient sur le personnage ; chaque tenue n'est dessinée qu'une fois
   const METAUX = { laine: '#cdb08c', fer: '#aeb9c2', diamant: '#5fd6e6', aurore: '#ffc65a' }, CASQUES = [null, 'laine', 'fer', 'diamant', 'aurore'], ARMURES = { .5: 'laine', 1: 'fer', 2: 'diamant', 3: 'aurore' }, tenues = new Map();
+  const TISSUS = { 1: '#5f8a4a', 2: '#d9b45a' }, COTTES = { 1: '#7a5238', 2: '#7a5fb0' }, melange = (a, b) => { const n = i => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0'); return '#' + n(1) + n(3) + n(5); };
+  // Les autres familles mêlent leur teinte à celle du matériau : le chiffre des dizaines donne la famille
+  V.teinteTenue = (t, code) => { const f = Math.floor(code / 10), n = code - f * 10; if (!n) return null; const m = METAUX[t === 'armure' && !f ? ARMURES[n] : CASQUES[n]]; return f ? melange(m, (t === 'armure' ? COTTES : TISSUS)[f]) : m; };
   V.vetir = ({ look, casque, armure }) => {
     if (!casque && !armure) return S.joueurs[look]; const k = look + ':' + (casque || 0) + ':' + (armure || 0); let f = tenues.get(k);
-    if (!f) tenues.set(k, f = joueur(look, { casque: METAUX[CASQUES[casque]], armure: METAUX[ARMURES[armure]], plumet: casque > 3 ? '#d8503a' : null })); return f;
+    if (!f) tenues.set(k, f = joueur(look, { casque: V.teinteTenue('casque', casque || 0), armure: V.teinteTenue('armure', armure || 0), bord: casque > 20, plumet: casque === 4 ? '#d8503a' : null })); return f;
   };
   S.villageois = ['#a08a5a', '#7d8f6a', '#8a6f86'].map((c, i) => humain({ peau: i === 1 ? '#a8714c' : '#ecbd92', chev: cheveux[(i * 2 + 2) % 6], habit: c }));
   S.gobelin = humain({ peau: '#7fae4a', habit: '#7a4a2e', bas: '#4d3524', oreilles: true, oeil: '#a01818' });
@@ -129,12 +132,12 @@
     const cote = [0, 1].map(e => dessin(34, 28, P => {
       for (const [x, d] of [[8, 1], [12, -1], [21, -1], [25, 1]]) { P(d > 0 ? s : c, x + (e ? d * 2 : 0), 18, 3, 8); P('#2d2230', x + (e ? d * 2 : 0), 25, 3, 2); }
       P(c, 6, 11, 21, 8); P(l, 7, 11, 18, 2); P(s, 7, 18, 19, 1); P(cr, 3, 11 + e, 3, 9); P(c, 22, 5, 6, 9); P(c, 25, 3, 7, 5); P(l, 26, 3, 4, 1); P(s, 30, 6, 2, 2); P('#1c2430', 27, 4, 1, 2); P(cr, 21, 3, 3, 9); P(c, 25, 1, 2, 3);
-      if (o.oreilles) { P(o.oreilles, 23, 0, 2, 5); P(o.oreilles, 27, 0, 2, 4); } if (o.tache) { P(o.tache, 9, 13, 4, 4); P(o.tache, 17, 12, 5, 3); } if (o.bosse) { P(c, 11, 6, 9, 6); P(l, 12, 6, 6, 1); } if (o.bois) for (const [x, y, w, h] of [[24, 0, 1, 4], [21, 0, 4, 1], [28, 0, 1, 3], [28, 0, 4, 1]]) P(o.bois, x, y, w, h); if (o.oeil) P(o.oeil, 27, 4, 1, 2);
+      if (o.corne) { P(o.corne, 30, 1, 2, 2); P(o.corne, 31, 0, 2, 1); } if (o.oreilles) { P(o.oreilles, 23, 0, 2, 5); P(o.oreilles, 27, 0, 2, 4); } if (o.tache) { P(o.tache, 9, 13, 4, 4); P(o.tache, 17, 12, 5, 3); } if (o.bosse) { P(c, 11, 6, 9, 6); P(l, 12, 6, 6, 1); } if (o.bois) for (const [x, y, w, h] of [[24, 0, 1, 4], [21, 0, 4, 1], [28, 0, 1, 3], [28, 0, 4, 1]]) P(o.bois, x, y, w, h); if (o.oeil) P(o.oeil, 27, 4, 1, 2);
       P(selle, 12, o.bosse ? 5 : 10, 8, 3); P('#d9a441', 12, o.bosse ? 8 : 13, 8, 1); }));
     const axe = dos => [0, 1].map(e => dessin(20, 30, P => {
       P(s, 5, 20 + e, 3, 7 - e); P(s, 12, 21 - e, 3, 6 + e); P('#2d2230', 5, 27, 3, 1); P('#2d2230', 12, 27, 3, 1); P(c, 4, 11, 12, 11); P(l, 5, 11, 3, 9); if (o.bosse) P(c, 6, 7, 8, 5); P(selle, 5, o.bosse ? 7 : 10, 10, 3);
       if (dos) { P(cr, 8, 13, 4, 10 + e); P(c, 7, 4, 6, 7); P(cr, 8, 4, 4, 6); } else { P(c, 7, 9, 6, 13); P(l, 8, 10, 2, 10); P(s, 7, 20, 6, 3); P('#1c2430', 7, 12, 1, 2); P('#1c2430', 12, 12, 1, 2); P(cr, 8, 7, 4, 5); P(c, 6, 7, 2, 3); P(c, 12, 7, 2, 3); if (o.oeil) { P(o.oeil, 7, 12, 1, 2); P(o.oeil, 12, 12, 1, 2); } }
-      if (o.bois) for (const [x, y, w, h] of [[4, 1, 1, 6], [15, 1, 1, 6], [2, 3, 3, 1], [15, 3, 3, 1]]) P(o.bois, x, y, w, h); }));
+      if (o.corne) P(o.corne, 9, 1, 2, 5); if (o.bois) for (const [x, y, w, h] of [[4, 1, 1, 6], [15, 1, 1, 6], [2, 3, 3, 1], [15, 3, 3, 1]]) P(o.bois, x, y, w, h); }));
     return [cote, axe(false), cote.map(miroir), axe(true)];
   };
   S.montures = { bai: monture({ c: '#9a5f34', cr: '#3b2a22' }), blanc: monture({ c: '#e4e0d6', cr: '#b9b2a4' }), noir: monture({ c: '#443c48', cr: '#1f1b26' }), renne: monture({ c: '#a89a8c', cr: '#eee8dc', bois: '#d9c39a' }), cerf: monture({ c: '#b9793f', cr: '#e9d2a8', bois: '#8a6a44' }), dromadaire: monture({ c: '#d9ac62', cr: '#a87a3c', bosse: 1 }), ombrel: monture({ c: '#3b3150', cr: '#8a5fc0', oeil: '#ff5a78' }),
@@ -286,7 +289,7 @@
     savoir: P => { P('#3f73b5', 2, 3, 10, 9); P('#f5ead2', 3, 3, 4, 8); P('#fff', 8, 3, 3, 8); P('#8aa', 4, 5, 2, 1); P('#8aa', 9, 5, 1, 1); },
     herbe: P => { P('#4c9a4a', 6, 4, 2, 9); P('#62ab55', 2, 6, 4, 2); P('#62ab55', 8, 8, 4, 2); P('#b08ae0', 5, 1, 4, 3); },
     potion: P => { P('#d2a873', 5, 1, 4, 2); P('#cfe8f0', 5, 3, 4, 2); disque(P, '#d8384a', 7, 9, 5, 4); P('#ff9aa0', 4, 7, 2, 2); },
-    ...Object.fromEntries([['force', '#ff7a2c', '#ffd0a0'], ['vent', '#5cc4f0', '#d4f4ff'], ['ecorce', '#8a6a44', '#d8b88a'], ['seve', '#4fb04a', '#b8f0a0'], ['lynx', '#7a5fc8', '#ffe08a']].map(([k, a, b]) => [k, P => { P('#d2a873', 5, 1, 4, 2); P('#cfe8f0', 5, 3, 4, 3); P(a, 3, 6, 8, 7); P(a, 2, 8, 10, 4); P(b, 4, 7, 2, 4); }])),
+    ...Object.fromEntries([['force', '#ff7a2c', '#ffd0a0'], ['vent', '#5cc4f0', '#d4f4ff'], ['ecorce', '#8a6a44', '#d8b88a'], ['seve', '#4fb04a', '#b8f0a0'], ['lynx', '#7a5fc8', '#ffe08a'], ['rage', '#c81f3a', '#ff9a5a'], ['roc', '#8d8795', '#e0dce6'], ['frimas', '#7fc4e8', '#f1fbff'], ['fortune', '#e0a020', '#fff2b0'], ['moisson', '#b8c840', '#f4f8b8'], ['discret', '#3f4658', '#a8b4d0']].map(([k, a, b]) => [k, P => { P('#d2a873', 5, 1, 4, 2); P('#cfe8f0', 5, 3, 4, 3); P(a, 3, 6, 8, 7); P(a, 2, 8, 10, 4); P(b, 4, 7, 2, 4); }])),
     elixir: P => { P('#f0b429', 5, 0, 4, 2); P('#fff', 6, 2, 2, 3); disque(P, '#ffd34d', 7, 9, 6, 4.5); P('#fff7d0', 4, 6, 3, 3); P('#ff8fa8', 8, 10, 3, 2); },
     lance: P => { for (let i = 0; i < 9; i++) P('#8a5a38', 1 + i, 12 - i, 2, 1); P('#d5dee5', 9, 2, 4, 2); P('#d5dee5', 10, 1, 3, 5); P('#fff', 11, 1, 2, 1); P('#d8503a', 7, 5, 3, 2); },
     masse: P => { for (let i = 0; i < 7; i++) P('#8a5a38', 1 + i, 12 - i, 2, 1); disque(P, '#8d979f', 9, 4, 4, 4); P('#d5dee5', 7, 2, 3, 2); P('#5b646f', 12, 3, 2, 2); P('#5b646f', 8, 0, 2, 1); P('#5b646f', 5, 4, 1, 2); },
@@ -337,7 +340,7 @@
   };
   S.renardgivre = palir(S.loup, '#d8f3ff', .58);
   S.tableau = V.toile(30, 30); { const x = S.tableau.getContext('2d'), P = (c, a, b, l, h) => { x.fillStyle = c; x.fillRect(a, b, l, h); }; P('#1c2430', 3, 4, 4, 26); P('#1c2430', 23, 4, 4, 26); P('#7a4d30', 4, 5, 2, 24); P('#7a4d30', 24, 5, 2, 24); P('#1c2430', 0, 5, 30, 18); P('#a9743f', 1, 6, 28, 16); P('#c98f55', 1, 6, 28, 2); P('#1c2430', 0, 1, 30, 5); P('#c4412f', 1, 2, 28, 3); P('#f3ead2', 4, 9, 7, 9); P('#fff', 13, 10, 6, 7); P('#f3ead2', 21, 9, 6, 8); P('#c4412f', 7, 9, 1, 1); P('#c4412f', 16, 10, 1, 1); P('#c4412f', 24, 9, 1, 1); for (const [a, b] of [[5, 12], [5, 14], [14, 13], [14, 15], [22, 12], [22, 14]]) P('#8a7a62', a, b, 4, 1); }
-  V.icones = {}; V.url = {}; V.outils = { dessin, disque, miroir, teinte, humain, bete, feuillage };
+  V.icones = {}; V.url = {}; V.outils = { monture, palir, dessin, disque, miroir, teinte, humain, bete, feuillage };
   for (const k in I) { V.icones[k] = dessin(14, 14, I[k]); V.url[k] = V.vue(V.icones[k]); }
 
   // Sol : une case peinte selon son type et ses voisines

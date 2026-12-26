@@ -8,6 +8,7 @@
     renne: { nom: 'Renne des neiges', v: 1.8, cout: { vivres: 25, or: 40 }, faction: 'givrefer' }, cerf: { nom: 'Grand cerf', v: 1.8, cout: { vivres: 25, or: 40 }, faction: 'vertebrume' }, dromadaire: { nom: 'Dromadaire', v: 1.8, cout: { vivres: 25, or: 40 }, faction: 'ambre' },
     ombrel: { nom: 'Coursier d’ombre', v: 1.95, cout: { vivres: 25, or: 60 }, drap: 'corbeau', dit: 'Pour qui a chassé le Corbeau' },
     louve: { nom: 'Louve géante', v: 2, cout: { vivres: 60, or: 180 } }, aurore: { nom: 'Coursier de l’Aube', v: 2.1, cout: { vivres: 60, or: 250, diamant: 3 }, drap: 'aube', dit: 'Pour qui a réuni les éclats de l’Aube' },
+    lama: { nom: 'Lama laineux', v: 1.5, cout: { vivres: 12, or: 8 } }, laie: { nom: 'Grand sanglier', v: 1.65, cout: { vivres: 20, or: 14 } }, panthere: { nom: 'Panthère noire', v: 1.9, cout: { vivres: 45, or: 110 } }, licorne: { nom: 'Licorne', v: 2.05, cout: { vivres: 60, or: 220, diamant: 2 } },
   };
   V.allure = p => (V.MONTURES[p.mon && p.mon.c] || V.MONTURES.bai).v;
   V.PNJ.push({ id: 'berengere', nom: 'Bérengère', x: 138.5, y: 153.6, look: 15, m: 0, objet: undefined });

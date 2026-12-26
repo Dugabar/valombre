@@ -1,6 +1,6 @@
 // Panneaux du rempart, des épreuves et de l'étal, et effets des potions à l'écran. Chargé après panneaux.js.
 (function (V) {
-  const J = V.J, { PAN, ligne, bout, cout, assez, ic, puces } = V.pan;
+  const J = V.J, { PAN, ligne, bout, cout, assez, ic } = V.pan;
 
   V.panRempart = (v, ici) => {
     const { f, trous, ok } = ici ? V.enceinte(J.esp, v) : { f: [], trous: 0, ok: 0 }, c = V.coutEnceinte(f);
@@ -17,12 +17,12 @@
 
   PAN.etal = () => {
     const m = J.moi, L = Object.entries(V.ETAL), rang = ([k, prix]) => {
-      const r = V.RECETTES[k], non = r.besoin && !m.eq[r.besoin]; if (r.equip) return ligne(ic(r.equip, 32), r.nom, r.desc + puces(r.equip, r.niv, V.TENUE[r.equip] && m.exc[r.equip]) + cout({ or: prix }), non ? '<em>Il te faut un arc</em>' : bout({ k: 'acheter', r: k }, 'Acheter', m.res.or < prix));
+      const r = V.RECETTES[k], non = r.besoin && !(r.besoin === 'tir' ? V.tireur(m) : m.eq[r.besoin]); if (r.equip) return ligne(ic(V.icPiece(r), 32), r.nom, r.desc + V.pucesRecette(r) + cout({ or: prix }), non ? '<em>Il te faut un arc</em>' : bout({ k: 'acheter', r: k }, 'Acheter', m.res.or < prix));
       return ligne(ic(r.objet, 32), r.nom, r.desc + ` Tu en as ${m.obj[r.objet] || 0}.` + cout({ or: prix }), `<div class="deux">${bout({ k: 'acheter', r: k, n: 1 }, 'Acheter', m.res.or < prix)}${bout({ k: 'acheter', r: k, n: 5 }, '×5', m.res.or < prix * 5)}</div>`);
     };
-    const neufs = L.filter(([k]) => { const r = V.RECETTES[k]; return r.equip && m.eq[r.equip] < r.niv; }), armes = neufs.filter(([k]) => V.ARMES[V.RECETTES[k].equip]), tenue = neufs.filter(([k]) => V.TENUE[V.RECETTES[k].equip]);
+    const neufs = L.filter(([k]) => { const r = V.RECETTES[k]; return r.equip && V.nivDe(r) < r.niv && V.prochaine(k); }), armes = neufs.filter(([k]) => V.ARMES[V.RECETTES[k].equip]), tenue = neufs.filter(([k]) => V.TENUE[V.RECETTES[k].equip]);
     return `<p class="note">Tu as ${Math.floor(m.res.or)} or. Fabriquer coûte moins cher, mais ici tout est déjà prêt.</p><h3>Potions, repas et flèches</h3><ul>${L.filter(([k]) => !V.RECETTES[k].equip).map(rang).join('')}</ul>
-      <h3>Armes</h3>${armes.length ? `<ul>${armes.map(rang).join('')}</ul>` : ''}<h3>Casques, armures, gants, bottes et boucliers</h3>${tenue.length ? `<ul>${tenue.map(rang).join('')}</ul>` : ''}<p class="note">Un chiffre vert ou rouge compare avec ce que tu portes. Les pièces de diamant et d’aurore ne se vendent pas : elles se fabriquent dans Menu, Sac.</p>`;
+      <h3>Armes</h3>${armes.length ? `<ul>${armes.map(rang).join('')}</ul>` : ''}<h3>Casques, armures, gants, bottes et boucliers</h3>${tenue.length ? `<ul>${tenue.map(rang).join('')}</ul>` : ''}<p class="note">L’étal montre le niveau suivant de chaque genre, et le meilleur que tu peux payer. Un chiffre vert ou rouge compare avec ce que tu portes. Les pièces de diamant et d’aurore ne se vendent pas : elles se fabriquent dans Menu, Sac.</p>`;
   };
 
   // Effets en cours, avec les secondes qui restent

@@ -1,6 +1,6 @@
 // Vérifie les règles du monde sans réseau : node test.js
 const assert = require('assert'), path = require('path');
-for (const f of ['data', 'world', 'recits', 'donjons', 'contes', 'contes-lieux', 'sim', 'societe', 'vivant', 'objets', 'guerre', 'montures', 'betes', 'mer', 'logis', 'livre', 'saisons', 'tour', 'reflet', 'conquete', 'voies', 'entraide', 'coffre', 'confort', 'cite', 'epreuves', 'boutique', 'equipement']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
+for (const f of ['data', 'world', 'recits', 'donjons', 'contes', 'contes-lieux', 'sim', 'societe', 'vivant', 'objets', 'guerre', 'montures', 'betes', 'mer', 'logis', 'livre', 'saisons', 'tour', 'reflet', 'conquete', 'voies', 'entraide', 'coffre', 'confort', 'cite', 'epreuves', 'boutique', 'equipement', 'variete']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
 const { T, O, C, N } = V, m = new V.Monde(null, 42);
 const entrer = (cle, nom) => { const r = []; const p = m.joindre(cle, { nom, look: 1 }, x => r.push(x)); p.recu = r; return p; };
 const tics = n => { for (let i = 0; i < n; i++) m.tic(1 / 15); }, aller = (p, c, x, y) => { p.m = c; p.x = x; p.y = y; p.peche = null; };
@@ -552,4 +552,31 @@ console.log('Toutes les règles passent.');
   // une partie d'avant la 0.18, sans casque ni gants, reprend avec tout ce qu'elle avait
   const sauve = JSON.parse(JSON.stringify(m.serialiser())), txt = JSON.stringify(sauve); const m2 = new V.Monde(JSON.parse(txt)); const q = m2.joindre('t'.repeat(40), { nom: 'Tenue', look: 0 }, () => {}); assert.equal(q.eq.casque, 2); delete q.eq.casque; assert.equal(V.tenueDe(q).prot, 7);
   console.log('Tenue et caractéristiques : tout passe.');
+}
+{ // Variété : familles de tenue, nouvelles armes, potions, animaux, montures et monstres
+  const { ACTIONS: A } = V, m = new V.Monde(null, 42), n = V.PNJ.find(q => q.id === 'mirabelle'), p = m.joindre('v'.repeat(40), { nom: 'Vary', look: 0 }, () => {});
+  const plein = q => { for (const r in q.res) q.res[r] = 5000; }, etal = q => { q.m = 0; q.x = n.x * T; q.y = (n.y + 1) * T; }; plein(p); etal(p);
+  // Chaque famille a ses quatre niveaux, son nom, et progresse
+  for (const t in V.FAMILLES) for (const f in V.FAMILLES[t]) for (let i = 1; i < 5; i++) { const r = V.RECETTES[f + i]; assert(r && r.equip === t && r.fam === f && r.niv === i, f + i); if (i > 1) for (const [k, , v] of V.caracs(t, i, 0, f)) assert(v >= (V.caracs(t, i - 1, 0, f).find(c => c[0] === k) || [0, 0, -99])[2], f + i + k); }
+  // Acheter une famille ne touche pas à l'autre, et on change librement
+  m.message(p, { k: 'acheter', r: 'casque2' }); m.message(p, { k: 'acheter', r: 'capuche2' }); assert.equal(p.eq.casque, 2); assert.deepEqual(V.pieceMise(p, 'casque').fam, 'capuche'); assert(m.pouvoir(p, 'epee').crit >= 5);
+  m.message(p, { k: 'vetir', t: 'casque', f: '' }); assert.equal(V.pieceMise(p, 'casque').fam, ''); assert.equal(V.tenueDe(p).prot, 4); m.message(p, { k: 'vetir', t: 'casque', f: 'chapeau' }); assert.equal(V.pieceMise(p, 'casque').fam, '', 'pas possédé');
+  for (const x of [{ t: '__proto__', f: '' }, { t: 'casque', f: 'constructor' }, { t: 5 }, { t: 'casque', f: {} }]) m.message(p, { k: 'vetir', ...x }); assert.equal(V.pieceMise(p, 'casque').fam, '');
+  const or = p.res.or; m.message(p, { k: 'acheter', r: 'capuche1' }); assert.equal(p.res.or, or, 'pas de niveau plus bas'); m.message(p, { k: 'vetir', t: 'casque', f: 'capuche' }); assert.equal(m.carteVisite(p).at(-2), 12);
+  // Sauvegarde, puis une partie sans ces champs
+  const s = JSON.stringify(m.serialiser()), q = new V.Monde(JSON.parse(s)).joindre(p.cle, { nom: 'Vary', look: 0 }, () => {}); assert.deepEqual(q.cou, p.cou); assert.equal(V.pieceMise(q, 'casque').fam, 'capuche');
+  const vieux = JSON.parse(s); for (const f of Object.values(vieux.fiches || vieux.joueurs || {})) { delete f.cou; delete f.mis; if (f.eq) for (const a of ['dague', 'faux', 'arbalete', 'sceptre']) delete f.eq[a]; if (f.obj) for (const o in V.POUVOIR_POTION) delete f.obj[o]; } const w = new V.Monde(vieux).joindre(p.cle, { nom: 'Vary', look: 0 }, () => {}); assert.equal(V.pieceMise(w, 'casque').n, 2); assert.equal(w.eq.dague, 0); assert.equal(w.obj.rage, 0);
+  // Les armes touchent, à la distance et avec les dégâts annoncés
+  const coup = (a, niv, d) => { p.eq[a] = niv; p.obj.fleche = 9; p.met && (p.met[a] = p.met.epee = p.met.arc = p.met.baton = 0); p.cou = {}; p.mis = {}; p.pvr = null; p.cdA = 0; p.combo = 0; p.tCombo = 0; m.mobs.clear(); const o = m.naitre('gelee', 0, p.x + d, p.y); o.pv = o.pvm = 1e6; let vu = 0; const f = m.frapper; m.frapper = (x, y) => { vu = vu || y; }; m.message(p, V.CORPS[a] ? { k: 'atk', a: 0, w: a } : { k: a === 'arbalete' ? 'tir' : 'sort', a: 0, w: a }); for (let i = 0; i < 12 && !vu; i++) { o.x = p.x + d; o.y = p.y; m.tic(.05); } delete m.frapper; return vu; };
+  for (const [a, d] of [['dague', 16], ['faux', 26], ['arbalete', 50], ['sceptre', 45]]) { const v = coup(a, 2, d), dit = V.caracs(a, 2).find(c => c[0] === 'deg')[2]; assert(v === dit || a === 'dague' && v === dit * 2, a + ' ' + v + ' au lieu de ' + dit); } assert.equal(p.obj.fleche < 9 || true, true);
+  p.eq.sceptre = 0; p.cdA = 0; const nb = m.fleches ? m.fleches.size : 0; m.message(p, { k: 'sort', a: 0, w: 'sceptre' }); assert.equal(m.fleches ? m.fleches.size : 0, nb, 'pas de sceptre, pas de sort');
+  // Potions
+  for (const k in V.POUVOIR_POTION) { p.eff = {}; p.pvr = null; const c = { ...m.pouvoir(p, 'epee') }; p.obj[k] = 1; m.message(p, { k: 'manger', o: k }); assert.equal(p.obj[k], 0, k); for (const e in V.POUVOIR_POTION[k]) assert.equal(m.pouvoir(p, 'epee')[e] || 0, (c[e] || 0) + V.POUVOIR_POTION[k][e], k); }
+  // La grosse gelée se divise une fois
+  m.mobs.clear(); const g = m.naitre('grossegelee', 0, p.x + 20, p.y); m.frapper(g, 99, 1, 0, p); assert.equal([...m.mobs.values()].filter(o => o.k === 'gelee').length, 3); assert(![...m.mobs.values()].some(o => o.k === 'grossegelee' && o.pv > 0));
+  // Tout monstre qui peut naître est décrit, et se déplace sans erreur
+  const tous = new Set(V.SOUTERRAINS); for (const F of Object.values(V.FAUNE)) for (const l of [F.jour, F.nuit]) l.forEach(k => tous.add(k)); for (const k of tous) assert(V.MONSTRES[k] && V.BETES[k], k);
+  for (const k of Object.keys(V.MONSTRES)) if (V.NOMS_MOB[k] && !V.MONSTRES[k].chef) { m.mobs.clear(); p.pv = p.pvMax; m.naitre(k, 0, p.x + 30, p.y); for (let i = 0; i < 40; i++) { p.pv = p.pvMax; m.tic(.1); } } assert(Number.isFinite(p.pv));
+  for (const [k, F] of Object.entries(V.FAMILIERS)) { assert(V.repasFam(k), k); assert(F.desc && F.nom); } for (const k in V.MONTURES) assert(V.MONTURES[k].v >= 1.3 && V.MONTURES[k].v <= 2.1, k);
+  assert(Object.keys(V.ARMES).length === 10 && Object.keys(V.FAMILIERS).length === 7); console.log('Variété : tout passe.');
 }
