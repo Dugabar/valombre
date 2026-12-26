@@ -62,7 +62,7 @@
       case 'atlas': J.atlas = m; if (m.suivi !== undefined) V.suivre(m.suivi); V.ui.maj(); break;
       case 'fini': V.son('age'); poussiere(J.moiPos.x, J.moiPos.y - 10, '#ffe08a', 24); if (m.r) V.ui.annoncer('Éclat de l’Aube', V.RECITS[m.r].nom); if (m.n) V.ui.annoncer(m.n, m.d || 'Gardien vaincu'); break;
       case 's': {
-        J.t = m.t; if (m.qui) for (const [id, nom, look, epee, titre, fac, grp] of m.qui) J.qui.set(id, { nom, look, epee, titre, fac, grp }); const vus = new Set();
+        J.t = m.t; if (m.qui) for (const [id, nom, look, epee, titre, fac, grp, mon] of m.qui) J.qui.set(id, { nom, look, epee, titre, fac, grp, mon }); const vus = new Set();
         for (const [id, k, x, y, d, st, pv] of m.e) { vus.add(id); let e = J.ents.get(id); if (!e) J.ents.set(id, e = { id, x, y, vu: horloge }); if (Math.abs(x - e.x) + Math.abs(y - e.y) > 80) { e.x = x; e.y = y; } Object.assign(e, { k, cx: x, cy: y, d, st, pv }); }
         for (const id of J.ents.keys()) if (!vus.has(id)) J.ents.delete(id); if (m.fx) m.fx.forEach(effet); break;
       }
@@ -136,7 +136,7 @@
   addEventListener('keydown', e => {
     if (e.target.matches('input') || J.titre) return; const c = CLES[e.code];
     if (c) { touches.add(c); e.preventDefault(); } else if (e.code === 'Space' || e.code === 'KeyJ') { e.preventDefault(); if (V.ui.suite()) return; if (!e.repeat) V.tenirA(true); }
-    else if (e.code === 'KeyK') V.boutonB(); else if (e.code === 'KeyL') V.changerObjet(); else if (e.code === 'ShiftLeft' || e.code === 'KeyI') V.esquiver(); else if (e.code === 'KeyO') V.changerArme(); else if (e.code === 'KeyM' || e.code === 'Escape') { if (!V.retour()) V.ui.ouvrir('sac'); } else if (e.code === 'Enter') V.ui.ecrire(); else if (e.code === 'KeyB') V.modeBloc(J.horsBloc === null ? 1 : null); else if (/^Digit\d$/.test(e.code) && J.horsBloc !== null) V.modeBloc([0, 1, 2, 3, 4, 11, 5, 10, 6, 7][+e.code[5]]);
+    else if (e.code === 'KeyK') V.boutonB(); else if (e.code === 'KeyL') V.changerObjet(); else if (e.code === 'KeyH') V.monter(); else if (e.code === 'ShiftLeft' || e.code === 'KeyI') V.esquiver(); else if (e.code === 'KeyO') V.changerArme(); else if (e.code === 'KeyM' || e.code === 'Escape') { if (!V.retour()) V.ui.ouvrir('sac'); } else if (e.code === 'Enter') V.ui.ecrire(); else if (e.code === 'KeyB') V.modeBloc(J.horsBloc === null ? 1 : null); else if (/^Digit\d$/.test(e.code) && J.horsBloc !== null) V.modeBloc([0, 1, 2, 3, 4, 11, 5, 10, 6, 7][+e.code[5]]);
   });
   addEventListener('keyup', e => { const c = CLES[e.code]; if (c) touches.delete(c); if (e.code === 'Space' || e.code === 'KeyJ') aTenu = false; });
   addEventListener('blur', () => { touches.clear(); aTenu = false; });
@@ -197,6 +197,7 @@
     else if (c.t === 'atelier') { aTenu = false; V.ui.ouvrir('sac'); }
     else if (c.t === 'bat') { aTenu = false; V.ui.batiment(c.b); }
   }
+  V.monter = () => { if (!J.moi || J.titre || V.ui.occupe() || !J.moi.mon || !J.moi.mon.c) return; V.son('roule'); J.net.envoyer({ k: 'monter' }); };
   const passants = [];   // habitants de mon village visibles en ce moment
   let combo = 0, tCombo = 0, cdE = 0, riposte = 0;
   V.esquiver = function () {
@@ -222,7 +223,7 @@
     if (n && Math.abs(x) < Math.abs(y) * .3) x = 0; else if (n && Math.abs(y) < Math.abs(x) * .3) y = 0;
     J.marche = n > .1 ? 1 : 0; const lent = nage(p.m, p.x, p.y) ? .78 : swings.has(J.id) ? .6 : V.interieur(p.m) || J.esp.c(p.m, Math.floor(p.x / T), Math.floor(p.y / T)) !== C.ROUTE ? 1 : 1.18;
     cdE -= dt; riposte -= dt; gele -= dt; $('bD').classList.toggle('vide', cdE > 0);
-    const vif = gele > 0 ? .55 : (J.atlas.dons.includes('bottes') ? 1.1 : 1) * (1 + (J.pvr?.vitesse || 0) / 100);
+    const vif = gele > 0 ? .55 : (J.atlas.dons.includes('bottes') ? 1.1 : 1) * (J.moi?.selle ? V.ALLURE : 1) * (1 + (J.pvr?.vitesse || 0) / 100);
     if (J.marche) { J.angle = Math.atan2(y, x); J.dir = V.dir4(J.angle); J.esp.bouger(p, x * V.VITESSE * lent * vif * dt, y * V.VITESSE * lent * vif * dt, drap, 5, true); }
     if (kt > 0) { kt -= dt; J.esp.bouger(p, kx * dt, ky * dt, drap); }
     cdA -= dt; if (V.ui.occupe()) aVoulu = false; if (terre) aVoulu = false; if ((aTenu || aVoulu) && cdA <= 0 && J.moi && !terre && !V.ui.occupe()) { aVoulu = false; agir(); }
@@ -251,6 +252,12 @@
     if (ro && V.effets) for (let i = 1; i < 4; i++) { g.globalAlpha = .3 / i; g.drawImage(s, x - 9 - Math.cos(ro.a) * i * 7, y - 18 - Math.sin(ro.a) * i * 7); } g.globalAlpha = 1; if (ro) { s = feuille[dir][1 + (Math.floor(ro.t * 18) & 1)]; y += 2; }
     const arme = () => { if (!w) return; const gros = w.arme === 'gros', am = gros ? 1.9 : 1.15; if (w.arme === 'arc' || w.arme === 'baton' || w.arme === 'lanterne') { g.save(); g.translate(x + Math.cos(w.a) * 9, y - 7 + Math.sin(w.a) * 8); if (w.arme === 'arc') g.rotate(w.a); g.drawImage(V.icones[w.arme], -8, w.arme === 'arc' ? -8 : -12); g.restore(); return; } const a = w.a - am + Math.min(1, w.t / (gros ? .22 : .17)) * am * 2; g.save(); g.translate(x, y - 7); g.rotate(a); if (w.ic) { g.drawImage(V.icones[w.ic], 5, -8); } else { g.fillStyle = '#1c2430'; g.fillRect(6, -2, 17, 4); g.fillStyle = epee >= 4 ? '#6fe8f5' : epee === 3 ? '#9fc6ff' : epee === 2 ? '#eef3f6' : '#b99a7a'; g.fillRect(9, -1, 13, 2); g.fillStyle = '#f0b429'; g.fillRect(8, -3, 2, 6); } g.restore(); if (!w.ic) { g.strokeStyle = gros ? 'rgba(255,214,130,.8)' : 'rgba(255,255,255,.5)'; g.lineWidth = gros ? 5 : 2; g.beginPath(); g.arc(x, y - 7, gros ? 24 : 19, w.a - am, a); g.stroke(); } };
     g.globalAlpha = vis; if (dir === 3) arme(); if (nage(J.moiPos.m, x, y)) { g.drawImage(choc ? V.enBlanc(s) : s, 0, 0, s.width, 15, x - 9, y - 12 + Math.round(Math.sin(horloge * 3)), s.width, 15); g.fillStyle = 'rgba(217,242,242,.8)'; const l = 7 + Math.round(Math.sin(horloge * 4)); g.fillRect(x - l, y + 2, l * 2, 1); g.fillRect(x - 4, y + 4, 8, 1); } else { const c = Math.sin((horloge * 9 + id) * Math.PI / 2), u = Math.sin(horloge * 2.4 + id * 1.3); vivre(choc ? V.enBlanc(s) : s, x, y + 4 - (marche && !ro ? Math.abs(c) * 1.3 : 0), 1, marche ? 1 : 1 + u * .02, marche && !ro ? c * .045 : 0); } if (dir !== 3) arme(); g.globalAlpha = 1;
+  }
+  // Cavalier : la monture d'abord, puis son cavalier un peu plus haut
+  function cavalier(feuille, x, y, dir, marche, id, k, vis) {
+    const f = (S.montures[k] || S.montures.bai)[dir], t = f[marche ? Math.floor(horloge * 8 + id) & 1 : 0], X = net(x), Y = net(y), h = marche ? Math.abs(Math.sin(horloge * 13 + id)) * 1.6 : 0, haut = k === 'dromadaire' ? 14 : 10;
+    if (forceOmbre > .1 && V.effets) projeter(f[0], X, Y + 3); ombre(X, Y + 2, 10); g.globalAlpha = vis ?? 1; const cav = () => g.drawImage(feuille[dir][0], 0, 0, feuille[dir][0].width, 17, X - 9, Y - 17 - haut - h, 18, 17);
+    if (dir === 1) cav(); vivre(t, X, Y + 5 - h, 1, 1, 0); if (dir !== 1) cav(); g.globalAlpha = 1; if (marche && V.effets && Math.random() < .12) part.push({ x: X, y: Y + 2, vx: Math.random() * 16 - 8, vy: -8, g: 0, t: .4, c: '#d8c8a8', l: 2 });
   }
   function monstre(e) {
     if (V.MONSTRES[e.k].cache && !e.st) { g.drawImage(S.souche, Math.round(e.x) - 8, Math.round(e.y) - 10); return; }   // on dirait une simple souche
@@ -367,14 +374,14 @@
       if (e.k === 'fleche' || e.k === 'fleche_e' || e.k === 'os' || e.k === 'caillou' || PROJ[e.k]) { e.x += (e.cx - e.x) * Math.min(1, dt * 25); e.y += (e.cy - e.y) * Math.min(1, dt * 25); liste.push({ y: e.y + 8, f: () => { g.save(); g.translate(Math.round(e.x), Math.round(e.y)); if (e.k === 'fleche' || e.k === 'fleche_e') { g.rotate(e.d); g.fillStyle = '#1c2430'; g.fillRect(-7, -1.5, 15, 3); g.fillStyle = '#d2a873'; g.fillRect(-6, -.5, 10, 1); g.fillStyle = '#eef3f6'; g.fillRect(4, -1, 3, 2); } else { g.rotate(horloge * 12); g.fillStyle = '#1c2430'; g.fillRect(-5, -4, 10, 8); g.fillStyle = PROJ[e.k] || '#8d979f'; g.fillRect(-4, -3, 8, 6); } g.restore(); } }); continue; }
       e.x += (e.cx - e.x) * f; e.y += (e.cy - e.y) * f;
       if (e.k === 'c') { const q = J.qui.get(e.id) || { look: 0 }; liste.push({ y: e.y, f: () => personnage(S.villageois[q.look % 3], e.x, e.y, e.d, e.st, e.id, 2) }); }
-      else if (e.k === 'j') { const q = J.qui.get(e.id) || { look: 0, epee: 1 }; liste.push({ y: e.y, f: () => personnage(S.joueurs[q.look], e.x, e.y, e.d, e.st, e.id, q.epee) }); lum.push([e.x, e.y - 8, 56, 'jour']); }
+      else if (e.k === 'j') { const q = J.qui.get(e.id) || { look: 0, epee: 1 }; liste.push({ y: e.y, f: () => e.st > 2 ? cavalier(S.joueurs[q.look], e.x, e.y, e.d, e.st - 3, e.id, q.mon) : personnage(S.joueurs[q.look], e.x, e.y, e.d, e.st, e.id, q.epee) }); lum.push([e.x, e.y - 8, 56, 'jour']); }
       else { liste.push({ y: e.y, f: () => monstre(e) }); if (V.MONSTRES[e.k].chef) lum.push([e.x, e.y - 18, 50, 'feu']); if (e.k === 'vesse' && e.st === 2) lum.push([e.x, e.y - 6, 60, 'lave']); }
     }
     for (const e of J.ents.values()) if (e.k === 'boule' || e.k === 'flamme') { lum.push([e.x, e.y, 60, 'feu']); if (V.effets && Math.random() < .6) part.push({ x: e.x, y: e.y, vx: 0, vy: -8, g: 0, t: .3, c: '#ff9a3c', l: 2 }); }
     if (J.moi && J.arme === 'lanterne' && J.moi.eq.lanterne && !J.titre) lum.push([p.x, p.y - 8, 130, 'feu']);
     if (riposte > 0 && Math.random() < .5) part.push({ x: p.x + Math.random() * 14 - 7, y: p.y, vx: 0, vy: -30, g: 0, t: .4, c: '#9ff0c8', l: 1 });
     for (const z of zones) { const u = Math.min(1, z.t / z.d); g.fillStyle = 'rgba(226,56,74,.2)'; g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * .75, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(226,56,74,.34)'; g.beginPath(); g.ellipse(z.x, z.y, z.r * u, z.r * .75 * u, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(255,190,170,.8)'; g.lineWidth = 1; g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * .75, 0, 0, TAU); g.stroke(); }
-    if (J.moi && !J.titre) liste.push({ y: p.y, f: () => personnage(S.joueurs[J.moi.look], p.x, p.y, J.dir, J.moi.terre ? 2 : J.marche, J.id, J.moi.eq.epee, inv > 0 && Math.floor(horloge * 10) & 1 ? .45 : 1) });
+    if (J.moi && !J.titre) liste.push({ y: p.y, f: () => J.moi.selle ? cavalier(S.joueurs[J.moi.look], p.x, p.y, J.dir, J.marche, J.id, J.moi.mon.c, inv > 0 && Math.floor(horloge * 10) & 1 ? .45 : 1) : personnage(S.joueurs[J.moi.look], p.x, p.y, J.dir, J.moi.terre ? 2 : J.marche, J.id, J.moi.eq.epee, inv > 0 && Math.floor(horloge * 10) & 1 ? .45 : 1) });
     liste.sort((a, b) => a.y - b.y); for (const o of liste) o.f();
     if (J.horsBloc !== null && !J.titre) { const [x, y] = caseBloc(), q = J.horsBloc, ok = !esp.refusBloc(q, m, x, y); if (ok && q) { const s = S.blocs[q]; g.globalAlpha = .6; g.drawImage(s, x * T + 8 - (s.width >> 1), y * T + 16 - s.height); g.globalAlpha = 1; } g.strokeStyle = ok ? '#ffffff' : '#ff6a5a'; g.lineWidth = 1; g.strokeRect(x * T + .5, y * T + .5, 15, 15); }
     if (J.pose) { const [x, y] = placer(), d = V.BATIMENTS[J.pose], ok = !esp.refus(m, J.pose, x, y), { c, H: k } = V.dessinBat(J.pose, Math.max(d.age, J.vil ? J.vil.age : 1)); g.fillStyle = ok ? 'rgba(120,230,140,.5)' : 'rgba(230,70,70,.5)'; g.fillRect(x * T, y * T, d.l * T, d.h * T); g.globalAlpha = .75; g.drawImage(c, x * T - 1, y * T - k - 1); g.globalAlpha = 1; }
@@ -434,12 +441,12 @@
     for (const f of flot) texte(f.txt, X(f.x), Y(f.y - f.t * 16), f.z || 15, f.c);
     if (J.vil && J.vil.m === p.m && J.vil.besoins) { const b = Object.entries(J.vil.besoins).filter(([, n]) => n < 40).map(([k]) => k); if (b.length) { let i = 0; for (const q of J.esp.bats.values()) if (q.v === J.vil.id && q.t === 'maison') { const f = (horloge * .25 + i++ * .37) % 1; if (f > .45) continue; const k = b[(i + Math.floor(horloge * .25 + i * .37)) % b.length], x = X((q.x + 1) * T), y = Y(q.y * T - 26 - (q.n || 1) * 8), z = 15 * dpr; h.fillStyle = 'rgba(255,255,255,.94)'; h.beginPath(); h.arc(x, y, z, 0, TAU); h.fill(); h.imageSmoothingEnabled = false; h.drawImage(V.icones[k], x - z * .72, y - z * .72, z * 1.44, z * 1.44); } } }
     if (J.peche && J.peche.e === 2) texte('!', X(p.x), Y(p.y - 24), 34, '#ffd34d');
-    const c = V.objectif(); if (c) { const dx = X(c[0]) - sur.width / 2, dy = Y(c[1]) - sur.height / 2, r = Math.min(sur.width, sur.height) * .33; if (Math.hypot(dx, dy) > r) { const a = Math.atan2(dy, dx); h.save(); h.translate(sur.width / 2 + Math.cos(a) * r, sur.height / 2 + Math.sin(a) * r); h.rotate(a); h.scale(dpr, dpr); h.beginPath(); h.moveTo(13, 0); h.lineTo(-7, -10); h.lineTo(-2, 0); h.lineTo(-7, 10); h.closePath(); h.lineWidth = 4; h.strokeStyle = '#1c2430'; h.stroke(); h.fillStyle = '#ffd34d'; h.fill(); h.restore(); } else if (J.moi.quete === 0 && !J.suivi) texte('▼', X(c[0]), Y(c[1] - 34 + Math.sin(horloge * 5) * 2), 18, '#ffd34d'); }
+    const c = V.objectif(); if (c && V.guideBut && V.guideBut()) { const u = dpr * 1.6, a = X(c[0]), b = Y(c[1] - 24 + Math.sin(horloge * 6) * 3); h.fillStyle = '#1c2430'; h.beginPath(); h.moveTo(a - 11 * u, b - 13 * u); h.lineTo(a + 11 * u, b - 13 * u); h.lineTo(a, b + 3 * u); h.fill(); h.fillStyle = '#ffd34d'; h.beginPath(); h.moveTo(a - 8 * u, b - 11 * u); h.lineTo(a + 8 * u, b - 11 * u); h.lineTo(a, b); h.fill(); } if (c) { const dx = X(c[0]) - sur.width / 2, dy = Y(c[1]) - sur.height / 2, r = Math.min(sur.width, sur.height) * .33; if (Math.hypot(dx, dy) > r) { const a = Math.atan2(dy, dx); h.save(); h.translate(sur.width / 2 + Math.cos(a) * r, sur.height / 2 + Math.sin(a) * r); h.rotate(a); h.scale(dpr, dpr); h.beginPath(); h.moveTo(13, 0); h.lineTo(-7, -10); h.lineTo(-2, 0); h.lineTo(-7, 10); h.closePath(); h.lineWidth = 4; h.strokeStyle = '#1c2430'; h.stroke(); h.fillStyle = '#ffd34d'; h.fill(); h.restore(); } else if (J.moi.quete === 0 && !J.suivi) texte('▼', X(c[0]), Y(c[1] - 34 + Math.sin(horloge * 5) * 2), 18, '#ffd34d'); }
   }
   V.suivre = id => { J.suivi = id; V.ecrire('valombre-suivi', id || ''); };
   const versCarte = M => { const [a, b] = V.region(J.moiPos.m), [c, d] = V.region(M), e = V.portes(J.moiPos.m).find(o => o.c === (Math.abs(c - a) >= Math.abs(d - b) ? (c > a ? 'e' : 'o') : d > b ? 's' : 'n')); return e ? [(e.x + .5) * T, (e.y + .5) * T] : null; };
   V.objectif = function () {
-    if (!J.moi) return null; const sv = J.suivi && V.etape(J.atlas.hist, J.suivi);
+    if (!J.moi) return null; const gb = V.guideBut && V.guideBut(); if (gb) return gb; const sv = J.suivi && V.etape(J.atlas.hist, J.suivi);
     if (sv && V.surf(J.moiPos.m)) {
       const n = sv.pnj && V.PNJ.find(o => o.id === sv.pnj), l = sv.t === 'trouver' && sv.l.find(o => !J.atlas.trouv.includes(o)), pt = l && V.POINTS[l], M = n ? n.m : pt ? pt[0] : V.RECITS[J.suivi].m;
       if (M !== J.moiPos.m) return versCarte(M);

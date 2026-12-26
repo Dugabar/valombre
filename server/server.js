@@ -3,7 +3,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const WWW = [path.join(__dirname, '../www'), path.join(__dirname, 'www')].find(d => fs.existsSync(d));
-for (const f of ['data', 'world', 'recits', 'donjons', 'sim', 'societe', 'vivant', 'objets', 'guerre']) require(path.join(WWW, 'js/shared', f + '.js'));
+for (const f of ['data', 'world', 'recits', 'donjons', 'sim', 'societe', 'vivant', 'objets', 'guerre', 'montures']) require(path.join(WWW, 'js/shared', f + '.js'));
 
 const PORT = +process.env.PORT || 8080, DOSSIER = process.env.DONNEES || path.join(__dirname, 'donnees');
 const FICHIER = path.join(DOSSIER, 'monde.json'), MAX_JOUEURS = +process.env.MAX_JOUEURS || 200, MAX_PAR_IP = +process.env.MAX_PAR_IP || 8;

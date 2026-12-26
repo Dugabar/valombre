@@ -8,7 +8,7 @@
   const possede = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
   const propre = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
   const zero = o => Object.fromEntries(Object.keys(o).map(k => [k, 0]));
-  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr', 'arm', 'honneur', 'faction', 'facT', 'vu', 'ret', 'comp', 'av', 'snap', 'rar', 'porte', 'tal'];
+  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr', 'arm', 'honneur', 'faction', 'facT', 'vu', 'ret', 'comp', 'av', 'snap', 'rar', 'porte', 'tal', 'mon'];
 
   class Monde {
     constructor(sauvegarde, seed = 42) {
@@ -371,7 +371,7 @@
     tic(dt) {
       this.t += dt;
       for (const p of this.joueurs.values()) {
-        p.bud = Math.min(60, p.bud + V.VITESSE * (p.dons.includes('bottes') ? 1.4 : 1.25) * (1 + (this.pouvoir(p).vitesse || 0) / 100) * dt); if (p.stele) this.veille(p); if (p.levT && p.levT < this.t) { p.levT = 0; if (p.lev) { p.lev = 0; p.sale = true; this.dire(p, 'Les leviers remontent. Il faut aller plus vite.'); } }
+        p.bud = Math.min(60, p.bud + V.VITESSE * (p.dons.includes('bottes') ? 1.4 : 1.25) * (p.selle ? V.ALLURE : 1) * (1 + (this.pouvoir(p).vitesse || 0) / 100) * dt); if (p.stele) this.veille(p); if (p.levT && p.levT < this.t) { p.levT = 0; if (p.lev) { p.lev = 0; p.sale = true; this.dire(p, 'Les leviers remontent. Il faut aller plus vite.'); } }
         if (!p.drap.manteau && !V.interieur(p.m) && this.esp.c(p.m, Math.floor(p.x / T), Math.floor(p.y / T)) === C.LAVE) this.blesser(p, 3, 0, 0);
         if (p.peche) { if (!p.mord && this.t > p.peche) { p.mord = this.t + 1.2; p.envoyer({ k: 'peche', e: 2 }); } else if (p.mord && this.t > p.mord) { p.peche = null; p.mord = 0; p.envoyer({ k: 'peche', e: 0, txt: 'Le poisson s’est échappé.' }); } }
       }
@@ -404,14 +404,14 @@
       const lig = o => o.lig || (o.lig = [o.id, o.k, r(o.x), r(o.y), o.dir, o.st === 'erre' ? 0 : o.st === 'cherche' ? 1 : o.st === 'elan' || o.st === 'perce' || o.st === 'vise' || o.st === 'frappe' ? 2 : o.st === 'sonne' ? 4 : o.st === 'terre' ? 5 : o.st === 'saut' ? 6 : 3, r(o.pv / o.pvm)]);
       for (const p of J) {
         const vu = q => q.m === p.m && Math.abs(q.x - p.x) < VUE_X && Math.abs(q.y - p.y) < VUE_Y, e = [], qui = [];
-        for (const q of J) if (q !== p && vu(q)) { e.push([q.id, 'j', r(q.x), r(q.y), q.dir, q.terre ? 2 : q.marche, r(q.pv / q.pvMax)]); if (!p.connus.has(q.id)) { p.connus.add(q.id); qui.push(this.carteVisite(q)); } }
+        for (const q of J) if (q !== p && vu(q)) { e.push([q.id, 'j', r(q.x), r(q.y), q.dir, q.terre ? 2 : q.marche + (q.selle ? 3 : 0), r(q.pv / q.pvMax)]); if (!p.connus.has(q.id)) { p.connus.add(q.id); qui.push(this.carteVisite(q)); } }
         for (const o of M) if (vu(o)) e.push(lig(o));
         for (const c of [...this.compas.values(), ...(this.gardes ? this.gardes.values() : [])]) if (vu(c)) { e.push([c.id, 'c', r(c.x), r(c.y), c.dir, c.marche, 1]); if (!p.connus.has(c.id)) { p.connus.add(c.id); qui.push([c.id, c.nom, c.look, 1, 0, '', '']); } }
         for (const f of F) if (vu(f)) e.push([f.id, f.k, r(f.x), r(f.y), r(f.a), 0, 1]);
         const s = { k: 's', t: r(this.t), e }; if (qui.length) s.qui = qui;
         const fx = this.fx.filter(vu); if (fx.length) s.fx = fx.map(q => [r(q.x), r(q.y), ...q.o]);
         p.envoyer(s);
-        if (p.sale) { p.sale = false; p.envoyer({ k: 'moi', nom: p.nom, look: p.look, pv: p.pv, pvMax: p.pvMax, res: p.res, obj: p.obj, eq: p.eq, exc: p.exc, met: p.met, drap: p.drap, lev: p.lev, quete: p.quete, village: p.village, honneur: p.honneur, faction: p.faction, terre: p.terre, sauve: p.sauve ? 1 : 0, comp: p.comp, av: p.av, enLigne: J.length }); }
+        if (p.sale) { p.sale = false; p.envoyer({ k: 'moi', nom: p.nom, look: p.look, pv: p.pv, pvMax: p.pvMax, res: p.res, obj: p.obj, eq: p.eq, exc: p.exc, met: p.met, drap: p.drap, lev: p.lev, quete: p.quete, village: p.village, honneur: p.honneur, faction: p.faction, terre: p.terre, sauve: p.sauve ? 1 : 0, comp: p.comp, av: p.av, mon: p.mon, selle: p.selle, enLigne: J.length }); }
         if (p.saleV) { p.saleV = false; const v = this.vil(p); p.envoyer({ k: 'monvil', v: v && { ...this.vPublic(v), stock: v.stock, savoirs: v.savoirs, humeur: Math.round(v.humeur), impot: v.impot, besoins: v.besoins, nb: this.nbBats(v), ...this.detail(p, v) } }); }
       }
       for (const o of M) o.lig = null; this.fx = [];

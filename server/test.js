@@ -1,6 +1,6 @@
 // Vérifie les règles du monde sans réseau : node test.js
 const assert = require('assert'), path = require('path');
-for (const f of ['data', 'world', 'recits', 'donjons', 'sim', 'societe', 'vivant', 'objets', 'guerre']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
+for (const f of ['data', 'world', 'recits', 'donjons', 'sim', 'societe', 'vivant', 'objets', 'guerre', 'montures']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
 const { T, O, C, N } = V, m = new V.Monde(null, 42);
 const entrer = (cle, nom) => { const r = []; const p = m.joindre(cle, { nom, look: 1 }, x => r.push(x)); p.recu = r; return p; };
 const tics = n => { for (let i = 0; i < n; i++) m.tic(1 / 15); }, aller = (p, c, x, y) => { p.m = c; p.x = x; p.y = y; p.peche = null; };
@@ -273,4 +273,15 @@ console.log('Toutes les règles passent.');
   q.de = 'givrefer'; G.corb = { m: 357, n: 3, t: 0 }; const s = JSON.parse(JSON.stringify(m.serialiser())), w = new V.Monde(s); w.tic(.1); assert.equal(w.g().t[M].de, 'givrefer'); assert.equal(w.g().corb.n, 3); delete s.guerre; assert.equal(new V.Monde(s).g().t[M].de, 'ombre', 'ancienne sauvegarde');
   for (let i = 0; i < 15 * 1500; i++) { if (i % 300 === 0) { p.m = [0, M, 357, 567][i / 300 % 4]; if (p.m) { const b = V.borne(p.m); p.x = (b[0] + .5) * T; p.y = (b[1] + 1.6) * T; } } p.pv = p.pvMax; m.tic(1 / 15); } assert(Object.values(m.g().t).every(t => t.feu >= 0 && V.CAMPS[t.de]));
   console.log('Petite guerre : tout passe.');
+}
+
+// ---- Montures ----
+{
+  const m = new V.Monde(null, 42), r = [], p = m.joindre('secret-s', { nom: 'Sam', look: 1 }, x => r.push(x)), n = V.PNJ.find(q => q.id === 'berengere'); p.x = n.x * T; p.y = (n.y + 1) * T; assert(m.esp.libre(0, p.x, p.y));
+  m.message(p, { k: 'monter' }); assert(!p.selle); m.message(p, { k: 'parler', id: 'berengere' }); m.message(p, { k: 'parler', id: 'berengere' }); assert(r.some(x => x.k === 'panneau' && x.p === 'ecurie'));
+  p.res.vivres = 200; p.res.or = 200; m.message(p, { k: 'acheterMonture', t: 'renne' }); assert(!p.mon.c, 'réservé à la faction'); m.message(p, { k: 'acheterMonture', t: '__proto__' }); m.message(p, { k: 'acheterMonture', t: 'bai' }); assert.equal(p.mon.c, 'bai'); assert.equal(p.res.or, 185);
+  m.message(p, { k: 'monter' }); assert.equal(p.selle, 1); m.mobs.clear(); const vit = () => { p.bud = 0; const b = p.bud; for (let i = 0; i < 5; i++) m.tic(1 / 15); return p.bud - b; }, a = vit(); m.message(p, { k: 'atk', a: 0 }); assert.equal(p.selle, 0, 'pied à terre pour se battre'); assert(a / vit() > 1.6);
+  tics(1); m.t += 5; m.message(p, { k: 'monter' }); assert(p.selle); p.inv = 0; p.esq = 0; m.blesser(p, 1, 1, 0); assert.equal(p.selle, 0); m.message(p, { k: 'monter' }); assert(!p.selle); m.t += 5; m.message(p, { k: 'monter' }); p.m = V.jumelle(0); m.replacer(p); assert(!p.selle, 'pas sous terre');
+  const w = new V.Monde(JSON.parse(JSON.stringify(m.serialiser()))), z = w.joindre('secret-s', {}, () => {}); assert.equal(z.mon.c, 'bai');
+  console.log('Montures : tout passe.');
 }
