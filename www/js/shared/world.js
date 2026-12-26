@@ -13,6 +13,11 @@
   V.MINERAIS = new Set([O.FILON, O.CHARBON, O.OR, O.DIAMANT]);
   V.RECOLTE = { 1: ['bois', 'bucheron', 4], 2: ['bois', 'bucheron', 5], 3: ['pierre', 'mineur', 4], 4: ['minerai', 'mineur', 6], 5: ['vivres', 'cueilleur', 1], 6: ['herbe', 'cueilleur', 1], 16: ['charbon', 'mineur', 4], 17: ['or', 'mineur', 7, 2], 18: ['diamant', 'mineur', 10, 2], 22: ['vivres', 'cueilleur', 2], 23: ['bois', 'bucheron', 5], 24: ['bois', 'bucheron', 4], 26: ['bois', 'bucheron', 3] };
 
+  // Ce qui s'enlève tout seul quand on bâtit : la végétation et les rochers, jamais les filons
+  V.DEGAGE = new Set(Object.keys(V.RECOLTE).map(Number).filter(o => !V.MINERAIS.has(o)));
+  V.ZONE = 16;   // en cases autour du Foyer : tout ce qu'un village peut bâtir y tient, et rien n'y repousse
+  V.dansZone = (v, x, y) => Math.hypot(x + .5 - v.x - 1.5, y + .5 - v.y - 1.5) < V.ZONE;
+
   V.CITE = { x: 128, y: 150 };
   V.PNJ = [
     { id: 'maelle', nom: 'Maëlle', x: 130.5, y: 152.6, look: 3 },
@@ -303,7 +308,7 @@
       if (!b) return this.blocs.has(cle) || this.sols.get(cle) === C.PONT || this.sols.get(cle) === C.ROUTE ? null : 'Rien à casser ici.';
       if (m === 0 && Math.hypot(x - V.CITE.x, y - V.CITE.y) < 19) return 'On ne bâtit pas dans la cité.';
       if (this.reserve(m, x, y)) return 'Ce passage doit rester libre.';
-      if (this.blocs.has(cle) || this.bat(m, x, y) || this.dursPnj.has(m * 1e6 + y * N + x) || o && o !== O.HERBE) return 'La place est prise.';
+      if (this.blocs.has(cle) || this.bat(m, x, y) || this.dursPnj.has(m * 1e6 + y * N + x) || o && !(V.surf(m) ? V.DEGAGE.has(o) : o === O.HERBE)) return 'La place est prise.';
       if (V.BLOCS[b].sol === C.ROUTE && casesDures.has(c)) return 'Une route se pose sur la terre ferme.';
       if (V.BLOCS[b].sol) return c === C.FALAISE || c === C.ROC || c === C.PONT || c === C.ROUTE ? 'Pas de plancher ici.' : null;
       if (casesDures.has(c) || c === C.LAVE) return 'Pose d’abord un plancher.';
@@ -348,7 +353,7 @@
         if (this.reserve(m, x + a, y + b)) return 'Ce passage doit rester libre.';
         if (casesDures.has(c) || c === C.LAVE || c === C.PONT || c === C.PLACE || c === C.ROUTE) return 'Le terrain ne convient pas.';
         if (this.bat(m, x + a, y + b) || this.bloc(m, x + a, y + b) || this.dursPnj.has(m * 1e6 + (y + b) * N + x + a)) return 'La place est déjà prise.';
-        if (o && o !== O.HERBE) return 'Dégage d’abord les arbres et les rochers.';
+        if (o && !V.DEGAGE.has(o)) return V.MINERAIS.has(o) ? 'Il y a un filon ici. Mine-le d’abord.' : 'La place est déjà prise.';
       }
       return null;
     }

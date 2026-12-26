@@ -1,6 +1,6 @@
 // Vérifie les règles du monde sans réseau : node test.js
 const assert = require('assert'), path = require('path');
-for (const f of ['data', 'world', 'recits', 'donjons', 'contes', 'contes-lieux', 'sim', 'societe', 'vivant', 'objets', 'guerre', 'montures', 'betes', 'mer', 'logis', 'livre', 'saisons', 'tour', 'reflet', 'conquete', 'voies', 'entraide']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
+for (const f of ['data', 'world', 'recits', 'donjons', 'contes', 'contes-lieux', 'sim', 'societe', 'vivant', 'objets', 'guerre', 'montures', 'betes', 'mer', 'logis', 'livre', 'saisons', 'tour', 'reflet', 'conquete', 'voies', 'entraide', 'coffre']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
 const { T, O, C, N } = V, m = new V.Monde(null, 42);
 const entrer = (cle, nom) => { const r = []; const p = m.joindre(cle, { nom, look: 1 }, x => r.push(x)); p.recu = r; return p; };
 const tics = n => { for (let i = 0; i < n; i++) m.tic(1 / 15); }, aller = (p, c, x, y) => { p.m = c; p.x = x; p.y = y; p.peche = null; };
@@ -402,4 +402,34 @@ console.log('Toutes les règles passent.');
   // Voies et savoirs accélérés
   const v = { id: 99, savoirs: ['roue', 'outils'], voies: {}, postes: { vivres: 2, savoir: 2 }, hab: [] }; const base = m.bras(v, 'vivres'); v.voies.terre = 'moulin'; assert.equal(m.bras(v, 'vivres'), base * 1.5); c.met.mineur = 40; assert(m.elans(c, v).includes('metallurgie')); assert.equal(V.prixSavoir('metallurgie', true), 9);
   console.log('Combat entre joueurs, échanges, modération et voies : tout passe.');
+}
+
+// ---- Coffre personnel, part des revenus et terrain dégagé ----
+{
+  const neuf = s => new V.Monde(s), m = neuf(), R = [], a = m.joindre('a'.repeat(40), { nom: 'Ana', look: 0 }, x => R.push(x)), b = m.joindre('b'.repeat(40), { nom: 'Bo', look: 1 }, () => {}), S = m.esp, dt = s => { for (let i = 0; i < s * 10; i++) m.tic(.1); };
+  const objs = (x, y, r) => { const l = []; for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) l.push([x + u, y + v, S.o(0, x + u, y + v)]); return l; };
+  // Un village fondé en pleine forêt : les arbres sous le Foyer tombent, un filon l'empêche
+  let s0; for (let y = 100; y < 225 && !s0; y++) for (let x = 60; x < 215 && !s0; x++) if (Math.hypot(x - 127, y - 146) > 33 && !S.refus(0, 'foyer', x, y) && objs(x + 1, y + 1, 1).filter(q => V.BOISES.has(q[2])).length >= 2 && S.libre(0, (x + 1.5) * T, (y + 3.6) * T)) s0 = [x, y]; assert(s0);
+  const chez = p => { p.m = 0; p.x = (s0[0] + 1.5) * T; p.y = (s0[1] + 3.7) * T; p.bud = 60; }; chez(a); a.res.bois = 200; a.res.pierre = 200; const avantB = a.res.bois; m.message(a, { k: 'fonder', x: s0[0], y: s0[1], nom: 'Clairval' }); const v = m.vil(a); assert(v, 'fondé'); assert(a.res.bois > avantB - 20, 'le bois des arbres est rendu'); assert(R.some(x => x.k === 'coupes'));
+  assert(objs(s0[0] + 1, s0[1] + 1, 1).every(q => !q[2])); let filon; for (let y = 5; y < 250 && !filon; y++) for (let x = 5; x < 250 && !filon; x++) if (V.MINERAIS.has(S.o(0, x, y)) && !S.reserve(0, x, y)) filon = [x, y]; if (filon) assert(/filon|convient/.test(S.refus(0, 'fontaine', ...filon)));
+  // Dégager autour de soi, puis partout, sans toucher aux filons ni au-delà de la zone
+  const zone = () => objs(s0[0] + 1, s0[1] + 1, 18).filter(q => V.dansZone(v, q[0], q[1]) && !S.reserve(0, q[0], q[1])), n0 = zone().filter(q => V.DEGAGE.has(q[2])).length, dehors = JSON.stringify(objs(s0[0] + 1, s0[1] + 1, 24).filter(q => !V.dansZone(v, q[0], q[1]))), fil = zone().filter(q => V.MINERAIS.has(q[2])).length;
+  m.message(a, { k: 'degager' }); const n1 = zone().filter(q => V.DEGAGE.has(q[2])).length; assert(n1 < n0 && n1 > 0); m.message(a, { k: 'degager', tout: 1 }); assert.equal(zone().filter(q => V.DEGAGE.has(q[2])).length, 0); assert.equal(zone().filter(q => V.MINERAIS.has(q[2])).length, fil); assert.equal(JSON.stringify(objs(s0[0] + 1, s0[1] + 1, 24).filter(q => !V.dansZone(v, q[0], q[1]))), dehors);
+  assert(v.stock.bois > 0); for (const [d, l] of [['a', [13, 0]], ['b', [0, 13]]]) assert(V.dansZone(v, v.x + l[0] + 2, v.y + l[1] + 2), d); m.t += 5000; m.economie(); assert.equal(zone().filter(q => V.DEGAGE.has(q[2])).length, 0, 'rien ne repousse');
+  // Seul, tout reste dans la réserve ; à deux, la part tombe dans les coffres, sauf pour une Recrue
+  Object.assign(v, { pop: 20, impot: 2, humeur: 60 }); v.stock.or = 0; m.economie(); const seul = v.stock.or; assert(seul > 0); assert.equal(a.coffre.res.or || 0, 0);
+  chez(b); m.entrer(b.cle, v); v.stock.or = 0; m.economie(); assert(a.coffre.res.or > 0); assert.equal(b.coffre.res.or || 0, 0); v.grades[b.cle] = 1; v.pop = 20; v.stock.or = 0; const ca = a.coffre.res.or; m.economie(); const pa = a.coffre.res.or - ca; assert(Math.abs(pa - b.coffre.res.or) < 1e-9 && pa > 0); assert(Math.abs(pa * 2 / (pa * 2 + v.stock.or) - .25) < 1e-6);
+  // Réserve pleine : le plafond tient, la part continue ; ce qui dépassait déjà n'est pas perdu
+  v.stock.or = 150; const cb = b.coffre.res.or; m.economie(); assert.equal(v.stock.or, 150); assert(b.coffre.res.or > cb); v.stock.or = 400; m.economie(); assert.equal(v.stock.or, 400); assert.equal(V.AGES[1].plafond, 150);
+  m.message(b, { k: 'part', n: 3 }); assert.equal(m.partDe(v), .25, 'un Membre ne règle pas la part'); m.message(a, { k: 'part', n: 0 }); const c2 = b.coffre.res.or; m.economie(); assert.equal(b.coffre.res.or, c2); m.message(a, { k: 'part', n: 9 }); m.message(a, { k: 'part', n: 2 });
+  // Le coffre : seulement à côté du meuble, dans sa maison
+  const e = (p, o) => m.message(p, { k: 'coffre', ...o }); a.res.or = 100; e(a, { q: 'res', r: 'or', s: 1, n: 50 }); assert.equal(a.res.or, 100, 'trop loin'); a.res.bois = 50; m.message(a, { k: 'entrer' }); assert(V.chez(a.m)); a.x = (V.PIECE.x + 3) * T; a.y = (V.PIECE.y + 3) * T; m.message(a, { k: 'meubler', t: 'coffre', x: V.PIECE.x + 3, y: V.PIECE.y + 1 }); assert(m.coffreProche(a));
+  a.obj.repas = 1; e(a, { q: 'obj', r: 'repas', s: 1, n: 1 }); assert.equal(a.coffre.obj.repas, 1); a.res.or = 100; const o0 = a.coffre.res.or; e(a, { q: 'res', r: 'or', s: 1, n: 50 }); assert.equal(a.res.or, 50); assert(Math.abs(a.coffre.res.or - o0 - 50) < 1e-9); e(a, { q: 'res', r: 'or', s: 1, n: -5 }); assert.equal(a.res.or, 49); e(a, { q: 'res', r: '__proto__', s: 1, n: 5 }); e(a, { q: 'obj', r: 'x', s: 1, n: 5 }); e(a, { q: 'res', r: 'or', s: 1, n: 1e9 }); assert.equal(a.res.or, 0); e(a, { q: 'res', r: 'or', s: -1, n: 1e9 }); assert(a.res.or >= 100); assert(a.coffre.res.or < 1);
+  const tot = a.res.or; m.message(a, { k: 'coffreTout' }); assert.equal(a.res.or, 0); assert(a.coffre.res.or >= tot); a.obj.potion = 3; e(a, { q: 'obj', r: 'potion', s: 1, n: 10 }); assert.equal(a.obj.potion, 0); assert.equal(a.coffre.obj.potion, 3);
+  a.rar = []; a.porte = {}; m.trouver(a, V.forger(0)); m.trouver(a, V.forger(0)); a.porte = { [a.rar[0].t]: a.rar[0].i }; e(a, { q: 'rar', i: a.rar[0].i, s: 1 }); assert.equal(a.rar.length, 2, 'un objet porté reste sur soi'); a.porte = {}; e(a, { q: 'rar', i: a.rar[0].i, s: 1 }); e(a, { q: 'rar', i: a.rar[0].i, s: 1 }); assert.equal(a.coffre.rar.length, 2); assert.equal(new Set(a.coffre.rar.map(o => o.i)).size, 2); m.trouver(a, V.forger(0)); e(a, { q: 'rar', i: a.coffre.rar[0].i, s: -1 }); assert.equal(a.rar.length, 2); assert.equal(new Set(a.rar.map(o => o.i)).size, 2);
+  // Personne d'autre n'y touche ; tomber n'y prend rien ; tout revient après une sauvegarde, et la part arrive même absent
+  b.m = a.m; b.x = a.x; b.y = a.y; const or = a.coffre.res.or, bo = b.coffre.res.or; e(b, { q: 'res', r: 'or', s: -1, n: 1e6 }); assert(a.coffre.res.or === or && b.res.or >= Math.floor(bo)); m.mourir(a); assert.equal(a.coffre.res.or, or);
+  m.quitter(b); const f = m.fiches.get(b.cle).coffre.res.or || 0; m.economie(); assert(m.fiches.get(b.cle).coffre.res.or > f); const w = neuf(JSON.parse(JSON.stringify(m.serialiser()))), a2 = w.joindre(a.cle, { nom: 'Ana', look: 0 }, () => {}); assert.equal(a2.coffre.rar.length, 1); assert(a2.coffre.res.or >= or);
+  const vieux = JSON.parse(JSON.stringify(m.serialiser())); for (const k in vieux.joueurs) delete vieux.joueurs[k].coffre; const w2 = neuf(vieux); w2.economie(); assert.deepEqual(w2.joindre(a.cle, { nom: 'Ana', look: 0 }, () => {}).coffre.rar, []);
+  m.quitter(a); dt(1); console.log('Coffre personnel, part des revenus et terrain : tout passe.');
 }

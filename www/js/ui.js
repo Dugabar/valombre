@@ -159,8 +159,10 @@
         ${finis.length ? `<h3>Terminées</h3><ul class="defis">${finis.map(([, r]) => `<li class="ok">${r.nom}, ${lieu(r)}</li>`).join('')}</ul>` : ''}`;
     },
     batir() {
-      const v = J.vil; if (!v) return `<p class="note">Fonde ton village sur un terrain dégagé, à une trentaine de pas au moins de la cité et des autres villages.</p><ul>${ligne(vignette('foyer', 1), 'Foyer', V.BATIMENTS.foyer.desc + cout(V.BATIMENTS.foyer.cout), bout({ pose: 'foyer' }, 'Placer', !assez(V.BATIMENTS.foyer.cout)))}</ul>`;
-      return `<ul>${Object.entries(V.BATIMENTS).filter(([t]) => t !== 'foyer').map(([t, d]) => ligne(vignette(t, Math.max(v.age, d.age)), d.nom, d.desc + cout(d.cout), d.age > v.age ? `<em>${V.AGES[d.age].nom}</em>` : bout({ pose: t }, 'Placer', !assez(d.cout)))).join('')}</ul>`;
+      const v = J.vil; if (!v) return `<p class="note">Fonde ton village sur un terrain plat, à une trentaine de pas au moins de la cité et des autres villages.</p><ul>${ligne(vignette('foyer', 1), 'Foyer', V.BATIMENTS.foyer.desc + cout(V.BATIMENTS.foyer.cout), bout({ pose: 'foyer' }, 'Placer', !assez(V.BATIMENTS.foyer.cout)))}</ul>`;
+      const ici = J.moiPos.m === v.m && Math.hypot(J.moiPos.x / V.T - v.x - 1.5, J.moiPos.y / V.T - v.y - 1.5) < V.ZONE + 4;
+      return `<div class="age"><b>Terrain</b><small>Les arbres, buissons et rochers s’enlèvent tout seuls là où tu bâtis, et plus rien ne repousse dans ton village. Tu peux aussi faire de la place d’avance.</small>${ici ? `<div class="rang">${bout({ k: 'degager' }, 'Dégager autour de moi', true)}${bout({ sur: { k: 'degager', tout: 1 }, txt: 'Enlever tous les arbres et rochers du village ? Ils ne repousseront pas.' }, 'Dégager tout le village', true)}</div>` : '<small>Reviens dans ton village pour cela.</small>'}</div>
+        <ul>${Object.entries(V.BATIMENTS).filter(([t]) => t !== 'foyer').map(([t, d]) => ligne(vignette(t, Math.max(v.age, d.age)), d.nom, d.desc + cout(d.cout), d.age > v.age ? `<em>${V.AGES[d.age].nom}</em>` : bout({ pose: t }, 'Placer', !assez(d.cout)))).join('')}</ul>`;
     },
     village() {
       const v = J.vil; if (!v) return '<p class="note">Tu n’as pas encore de village. Fonde le tien depuis l’onglet Bâtir, ou va au Foyer d’un village ouvert pour le rejoindre.</p>';
@@ -179,6 +181,7 @@
       return `<div class="age"><b>Habitants : ${nm}</b>${jauge(m)}<small>${pire[1] < 70 ? V.BESOINS[pire[0]][2] : 'Tout va bien. Les maisons bien servies grandissent.'}</small></div>
         <h3>Ce qu’ils demandent</h3><ul>${Object.entries(V.BESOINS).map(([k, [n]]) => ligne(ic(k, 32), n, jauge(v.besoins[k]))).join('')}</ul>
         <h3>Impôts</h3><p class="note">Ils rapportent de l’or, mais pèsent sur l’humeur.</p><div class="rang">${V.IMPOTS.map((n, i) => bout({ k: 'impot', n: i }, n, i !== v.impot)).join('')}</div>
+        <h3>Part des joueurs</h3><p class="note">Ce que chaque membre reçoit dans son coffre personnel, sur les récoltes et les impôts du village. Elle se partage à égalité, sauf pour les Recrues.${v.gens.length < 2 ? ' Tu es seul ici : tout reste dans la réserve.' : ''}</p><div class="rang">${V.PARTS.map(([n], i) => bout({ k: 'part', n: i }, n, i !== v.part)).join('')}</div>
         <h3>Grandir</h3><p class="note">Une maison reliée par une route et servie en eau passe à deux étages. Avec des loisirs, une tour et l’âge des Artisans, elle en gagne un troisième. Des gens heureux viennent s’installer seuls et travaillent mieux.</p>`;
     },
     habitant() {
@@ -266,7 +269,7 @@
   const talentLibre = () => Object.keys(V.TALENTS).some(a => V.placesTalent(J.moi, a) > ((J.rares.tal || {})[a] || []).length);
   ui.habitant = id => { if (dlg) return; ui.qui = id; ui.replique = (ui.replique || 0) + 1; ui.ouvrir('habitant'); };
   ui.joueur = id => { if (ui.occupe()) return; ui.qui = id; ui.ouvrir('joueur'); };
-  ui.meuble = c => { ui.vise = c; ui.ouvrir('meuble'); };
+  ui.meuble = c => { const mien = c.q === 'coffre' && J.vil && J.moiPos.m === V.numMaison(J.vil.id); ui.vise = c; if (mien) { J.coffre = null; env({ k: 'coffreVoir' }); } ui.ouvrir('meuble'); if (mien) $('titreP').textContent = 'Mon coffre'; };
   ui.fermer = () => { onglet = null; $('panneau').hidden = true; $('saisie').hidden = true; };
   ui.batiment = b => { const v = J.villages.get(b.v), mien = v && v.id === J.moi.village; if (b.t === 'marche') { env({ k: 'cours' }); return ui.ouvrir('troc'); } if (b.t === 'forge' && !mien) return ui.ouvrir('sac'); if (b.t === 'foyer' && mien) return ui.ouvrir('village'); ui.sel = b.id; ui.ouvrir('bat'); };
   ui.nommer = (x, y) => { ui.site = [x, y]; ui.ouvrir('nommer'); const f = $('fNom'); $('nomV').value = 'Village de ' + J.moi.nom.slice(0, 7); f.onsubmit = e => { e.preventDefault(); env({ k: 'fonder', x, y, nom: $('nomV').value }); J.pose = null; ui.fermer(); ui.maj(); }; };

@@ -1,7 +1,7 @@
 {
-  "code": 16,
-  "nom": "0.14",
-  "nouveautes": "Jouer à plusieurs sur le même Wi-Fi : un appareil héberge la partie, les autres la trouvent et la rejoignent. Ce monde est à part, ta partie hors ligne n'est pas touchée.",
-  "sha256": "9d1f52d99cef769c2038ce06b3137afc1302ddb946e43850c04b26a4867528a0",
-  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=16"
+  "code": 17,
+  "nom": "0.15",
+  "nouveautes": "Un coffre personnel dans ta maison, une part des revenus du village pour chaque joueur, et un terrain bien plus facile à bâtir.",
+  "sha256": "a672efedfea433df3feb197607661c923a7362f73a6f4861822451b867d38129",
+  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=17"
 }

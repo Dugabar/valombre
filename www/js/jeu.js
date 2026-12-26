@@ -38,6 +38,7 @@
   }
   // Un changement de case se voit aussi sur les blocs voisins
   const repeindre = cle => { const m = Math.floor(cle / 1e6), i = cle - m * 1e6, x = i % V.larg(m), y = Math.floor(i / V.larg(m)); for (const a of [-2, 2]) for (const b of [-2, 2]) blocs.delete(m + ':' + Math.floor((x + a) / B) + ':' + Math.floor((y + b) / B)); V.carteImage = null; };
+  const auVillage = (m, x, y) => { for (const v of J.villages.values()) if (v.m === m && !v.cite && V.dansZone(v, x, y)) return true; return false; };   // rien n'y repousse : pas de souche
   V.nouvelEspace = esp => { J.esp = esp; blocs.clear(); V.carteImage = null; };
 
   // Zones explorées, une petite table par carte gardée sur l'appareil
@@ -88,6 +89,7 @@
       case 'bat+': J.esp.poser(m.b); if (m.plus) V.ui.info('Une maison s’agrandit !'); poussiere((m.b.x + 1) * T, (m.b.y + 1) * T, '#e8dcc0', 14); V.son('bois'); break;
       case 'bat-': { const b = J.esp.bats.get(m.id); if (b) { poussiere((b.x + 1) * T, (b.y + 1) * T, '#b8a88a', 14); J.esp.oter(b); } break; }
       case 'coupe': J.esp.coupes.add(m.c); if (V.sous(Math.floor(m.c / 1e6))) repeindre(m.c); break;
+      case 'coupes': for (const c of m.l) { J.esp.coupes.add(c); repeindre(c); } { const pas = Math.ceil(m.l.length / 30); for (let i = 0; i < m.l.length; i += pas) { const [x, y] = posCle(m.l[i]); poussiere(x, y, '#a8c87a', 5); } } V.son('bois'); break;
       case 'pousse': J.esp.coupes.delete(m.c); if (V.sous(Math.floor(m.c / 1e6))) repeindre(m.c); break;
       case 'pos': if (m.m !== J.moiPos.m) V.ui.fondu(); Object.assign(J.moiPos, { m: m.m, x: m.x, y: m.y }); J.peche = null; kt = 0; break;
       case 'gain': { const n = m.r in V.RES ? V.RES[m.r] : V.OBJETS[m.r]; flot.push({ x: m.x, y: m.y - flot.filter(f => f.t < .3).length * 7, txt: '+' + m.n + ' ' + n.toLowerCase(), t: 0, c: '#fff' }); V.son('gain'); break; }
@@ -98,6 +100,7 @@
       case 'dlg': V.ui.dialogue(m.nom, m.txt, m.choix, m.rep); break;
       case 'guerre': J.guerre = m; V.ui.maj(); break;
       case 'panneau': V.ui.ouvrir(m.p); break;
+      case 'coffre': J.coffre = m.c; V.ui.maj(); break;
       case 'rares': J.rares = m; J.pvr = V.pouvoirs(m); V.ui.maj(); break;
       case 'butin': { const [q, col] = V.QUALITES[m.o.q]; V.son(m.o.q > 2 ? 'age' : 'quete'); V.vibrer(30); poussiere(J.moiPos.x, J.moiPos.y - 12, col, m.o.q * 8); J.neufs = true; if (m.o.q > 2) V.ui.annoncer(V.nomObjet(m.o), q + (m.mis ? ', déjà sur toi' : ', dans ton sac')); else V.ui.info('Objet trouvé : ' + V.nomObjet(m.o) + ' (' + q.toLowerCase() + ')', true); V.ui.maj(); break; }
       case 'cours': J.cours = m.c; V.ui.maj(); break;
@@ -339,7 +342,7 @@
         continue;
       }
       const o = esp.o(m, x, y);
-      if (!o) { if (V.BOISES.has(brut) && !esp.bat(m, x, y) && !esp.sols.has(esp.cle(m, x, y))) g.drawImage(S.souche, px, py + 3); continue; }
+      if (!o) { if (V.BOISES.has(brut) && !esp.bat(m, x, y) && !esp.sols.has(esp.cle(m, x, y)) && !auVillage(m, x, y)) g.drawImage(S.souche, px, py + 3); continue; }
       if (sous && V.MINERAIS.has(o)) continue;
       const cx = px + 8, bas = py + 15, sk = secoues.has(y * N + x) ? Math.round(Math.sin(horloge * 70)) : 0;
       if (o === O.TROU) { sous ? (liste.push({ y: bas, f: () => g.drawImage(S.blocs[9], px - 1, py - 8) }), lum.push([cx, py + 8, 70, 'jour'])) : g.drawImage(S.trou, cx - 13, py - 3); }
@@ -416,7 +419,9 @@
     liste.sort((a, b) => a.y - b.y); for (const o of liste) o.f();
     if (J.horsBloc !== null && !J.titre) { const [x, y] = caseBloc(), q = J.horsBloc, ok = !esp.refusBloc(q, m, x, y); if (ok && q) { const s = S.blocs[q]; g.globalAlpha = .6; g.drawImage(s, x * T + 8 - (s.width >> 1), y * T + 16 - s.height); g.globalAlpha = 1; } g.strokeStyle = ok ? '#ffffff' : '#ff6a5a'; g.lineWidth = 1; g.strokeRect(x * T + .5, y * T + .5, 15, 15); }
     if (J.meuble && V.chez(m)) { const [x, y] = caseBloc(), s = S.meubles[J.meuble], ok = !V.refusMeuble(esp, m, x, y); g.globalAlpha = .7; g.drawImage(s, x * T + 8 - (s.width >> 1), y * T + 16 - s.height + (J.meuble === 'tapis' ? 1 : 0)); g.globalAlpha = 1; g.strokeStyle = ok ? '#ffffff' : '#ff6a5a'; g.lineWidth = 1; g.strokeRect(x * T + .5, y * T + .5, 15, 15); }
-    if (J.pose) { const [x, y] = placer(), d = V.BATIMENTS[J.pose], ok = !esp.refus(m, J.pose, x, y), { c, H: k } = V.dessinBat(J.pose, Math.max(d.age, J.vil ? J.vil.age : 1)); g.fillStyle = ok ? 'rgba(120,230,140,.5)' : 'rgba(230,70,70,.5)'; g.fillRect(x * T, y * T, d.l * T, d.h * T); g.globalAlpha = .75; g.drawImage(c, x * T - 1, y * T - k - 1); g.globalAlpha = 1; }
+    if (J.pose) { const [x, y] = placer(), d = V.BATIMENTS[J.pose], loin = J.pose !== 'foyer' && !!J.vil && (m !== J.vil.m || Math.hypot(x + d.l / 2 - J.vil.x - 1.5, y + d.h / 2 - J.vil.y - 1.5) > 13), ok = !loin && !esp.refus(m, J.pose, x, y), { c, H: k } = V.dessinBat(J.pose, Math.max(d.age, J.vil ? J.vil.age : 1)); g.fillStyle = ok ? 'rgba(120,230,140,.5)' : 'rgba(230,70,70,.5)'; g.fillRect(x * T, y * T, d.l * T, d.h * T);
+      if (J.pose !== 'foyer' && J.vil && m === J.vil.m) { g.strokeStyle = loin ? 'rgba(255,120,110,.8)' : 'rgba(255,255,255,.4)'; g.lineWidth = 1.5; g.setLineDash([6, 5]); g.beginPath(); g.arc((J.vil.x + 1.5) * T, (J.vil.y + 1.5) * T, 13 * T, 0, TAU); g.stroke(); g.setLineDash([]); }
+      g.globalAlpha = .75; g.drawImage(c, x * T - 1, y * T - k - 1); g.globalAlpha = 1; }
     if (J.peche) { const x = J.peche.x, y = J.peche.y + (J.peche.e === 2 ? 2 : Math.round(Math.sin(horloge * 3))); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1; g.beginPath(); g.moveTo(p.x, p.y - 14); g.lineTo(x, y); g.stroke(); g.fillStyle = '#d8384a'; g.fillRect(x - 2, y - 2, 4, 3); g.fillStyle = '#fff'; g.fillRect(x - 2, y + 1, 4, 1); }
     for (const t of traits) { g.strokeStyle = '#fff2c0'; g.lineWidth = 1; g.beginPath(); g.moveTo(t.x, t.y); g.lineTo(t.x2, t.y2 - 6); g.stroke(); }
     for (const q of part) { const l = (q.l || 2) / 2; g.fillStyle = q.c; g.beginPath(); g.arc(q.x + l, q.y + l, l * 1.1, 0, TAU); g.fill(); }

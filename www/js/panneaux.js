@@ -32,11 +32,25 @@
   };
   PAN.maison = () => {
     const v = J.vil; if (!v) return '<p class="note">Fonde d’abord un village : son Foyer deviendra ta maison.</p>'; const la = V.chez(J.moiPos.m) && J.moiPos.m === V.numMaison(v.id), n = {}; if (la) for (const [c, t] of J.esp.meubles) if (Math.floor(c / 1e6) === J.moiPos.m) n[t] = (n[t] || 0) + 1;
-    const L = Object.entries(V.MEUBLES), item = ([k, d]) => { const ok = !d.besoin || J.moi.drap[d.besoin]; return ligne(img(S.meubles[k], 40), d.nom + (n[k] ? ` (${n[k]} posé${s1(n[k])})` : ''), ok ? 'Charme ' + d.pts + cout(d.cout) : d.dit, ok && la ? bout({ meuble: k }, 'Poser', !assez(d.cout)) : ok ? '' : '<em>À gagner</em>'); };
+    const L = Object.entries(V.MEUBLES), item = ([k, d]) => { const ok = !d.besoin || J.moi.drap[d.besoin]; return ligne(img(S.meubles[k], 40), d.nom + (n[k] ? ` (${n[k]} posé${s1(n[k])})` : ''), ok ? (d.dit2 ? d.dit2 + ' ' : '') + 'Charme ' + d.pts + cout(d.cout) : d.dit, ok && la ? bout({ meuble: k }, 'Poser', !assez(d.cout)) : ok ? '' : '<em>À gagner</em>'); };
     return `<div class="age"><b>Charme : ${v.charme || 0}</b>${jauge(Math.min(100, (v.charme || 0) / 40 * 100))}<small>Une maison charmante rend tout ton village plus heureux, jusqu’à 40. Chaque sorte de meuble compte une fois.</small>${la ? '' : `<div class="rang">${bout({ k: 'entrer', f: 1 }, 'Entrer chez toi')}</div><small>Il faut être près de ton Foyer.</small>`}</div>
       <h3>Meubles</h3><p class="note">Pour ranger un meuble, tourne-toi vers lui et touche le bouton rouge. Tu récupères tout.</p><ul>${L.filter(([, d]) => !d.besoin).map(item).join('')}</ul><h3>Trophées</h3><ul>${L.filter(([k]) => k.startsWith('t_')).map(item).join('')}</ul><h3>Souvenirs de fête</h3><ul>${L.filter(([k]) => k.startsWith('fe_')).map(item).join('')}</ul>`;
   };
-  PAN.meuble = () => { const c = V.ui.vise, d = c && V.MEUBLES[c.q]; if (!d) return ''; return `<div class="tete">${img(S.meubles[c.q], 60)}<div><b>${d.nom}</b><small>Charme ${d.pts}</small></div></div><div class="rang">${c.q === 'cheminee' || c.q === 'lit' ? bout({ k: 'reposer' }, 'Se reposer') : ''}${bout({ k: 'ranger', x: c.x, y: c.y }, 'Ranger', true)}</div>`; };
+  // Le coffre personnel : pasC est la quantité déplacée à chaque appui
+  let pasC = 10; V.gestes = V.gestes || {}; V.gestes.pas = a => { pasC = a.n; };
+  const coffre = () => {
+    const c = J.coffre, m = J.moi, d = n => Math.floor(n || 0), noms = { potion: 'Potions', repas: 'Repas', fleche: 'Flèches' }; if (!c) return '<p class="note">Le coffre s’ouvre…</p>';
+    const rang = (q, r, nom, sac, bo) => ligne(ic(r, 32), nom, `Sur toi ${sac}, au coffre ${bo}`, `<div class="deux">${bout({ k: 'coffre', q, r, s: 1, n: pasC }, 'Mettre', !sac)}${bout({ k: 'coffre', q, r, s: -1, n: pasC }, 'Prendre', !bo)}</div>`);
+    const rare = (o, met) => `<li class="rare" style="--c:${V.QUALITES[o.q][1]}">${ic(o.t, 32)}<div><b>${V.nomObjet(o)}</b><small>${V.texteEffets(o.e).join('<br>')}</small></div>${bout({ k: 'coffre', q: 'rar', i: o.i, s: met ? 1 : -1 }, met ? 'Mettre' : 'Prendre')}</li>`;
+    const recu = Object.entries(c.recu).filter(([, n]) => n >= 1).map(([r, n]) => d(n) + ' ' + V.RES[r].toLowerCase()).join(', '), libres = J.rares.rar.filter(o => J.rares.porte[o.t] !== o.i);
+    return `<p class="note">Toi seul peux l’ouvrir. L’or que tu y laisses n’est jamais perdu quand tu tombes.</p>${recu ? `<div class="age"><b>Ta part du village</b><small>Reçu depuis ta dernière visite : ${recu}.</small></div>` : ''}
+      <div class="rang">${[[1, 'Par 1'], [10, 'Par 10'], [1e6, 'Tout']].map(([n, t]) => bout({ fait: 'pas', n }, t, n !== pasC)).join('')}${bout({ k: 'coffreTout' }, 'Ranger mes ressources')}</div>
+      <h3>Ressources</h3><ul>${Object.keys(V.RES).filter(r => r === 'or' || d(m.res[r]) || d(c.res[r])).map(r => rang('res', r, V.RES[r], d(m.res[r]), d(c.res[r]))).join('')}</ul>
+      <h3>Potions, repas et flèches</h3><ul>${V.OBJETS_COFFRE.map(r => rang('obj', r, noms[r], d(m.obj[r]), d(c.obj[r]))).join('')}</ul>
+      <h3>Objets rares au coffre : ${c.rar.length} sur ${V.COFFRE_RARE}</h3>${c.rar.length ? `<ul>${c.rar.map(o => rare(o)).join('')}</ul>` : '<p class="note">Aucun pour l’instant.</p>'}
+      ${libres.length ? `<h3>Dans ton sac</h3><ul>${libres.map(o => rare(o, 1)).join('')}</ul>` : ''}`;
+  };
+  PAN.meuble = () => { const c = V.ui.vise, d = c && V.MEUBLES[c.q]; if (!d) return ''; if (c.q === 'coffre' && J.vil && J.moiPos.m === V.numMaison(J.vil.id)) return coffre() + `<div class="rang">${bout({ k: 'ranger', x: c.x, y: c.y }, 'Ranger ce meuble', true)}</div><p class="note">Ce que tu y as mis reste à toi, même sans le meuble.</p>`; return `<div class="tete">${img(S.meubles[c.q], 60)}<div><b>${d.nom}</b><small>Charme ${d.pts}</small></div></div><div class="rang">${c.q === 'cheminee' || c.q === 'lit' ? bout({ k: 'reposer' }, 'Se reposer') : ''}${bout({ k: 'ranger', x: c.x, y: c.y }, 'Ranger', true)}</div>`; };
   PAN.tour = () => `<p>« Chaque étage est plus dur que le précédent, dit Eudes. Personne n’en a jamais vu le sommet. »</p><div class="age"><b>Ton record : ${J.moi.tourR ? 'étage ' + J.moi.tourR : 'aucun'}</b><small>Un gardien tient un étage sur cinq, avec un objet rare à la clé, puis te laisse reprendre toutes tes forces. Si tu tombes, tu ne perds rien. Tu peux ressortir par la porte du sud.</small></div><div class="rang">${bout({ k: 'tour' }, 'Entrer dans la tour')}</div>`;
 
   const journal = PAN.journal; PAN.journal = () => {

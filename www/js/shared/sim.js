@@ -8,7 +8,7 @@
   const possede = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
   const propre = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
   const zero = o => Object.fromEntries(Object.keys(o).map(k => [k, 0]));
-  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr', 'arm', 'honneur', 'faction', 'facT', 'vu', 'ret', 'comp', 'av', 'snap', 'rar', 'porte', 'tal', 'mon', 'fam', 'nav', 'epa', 'livre', 'sais', 'tourR', 'ref', 'biens', 'siege', 'muetJ', 'ban'];
+  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr', 'arm', 'honneur', 'faction', 'facT', 'vu', 'ret', 'comp', 'av', 'snap', 'rar', 'porte', 'tal', 'mon', 'fam', 'nav', 'epa', 'livre', 'sais', 'tourR', 'ref', 'biens', 'siege', 'muetJ', 'ban', 'coffre'];
 
   class Monde {
     constructor(sauvegarde, seed = 42) {
@@ -363,7 +363,7 @@
       }
       for (const [k, t] of [...this.repousses]) if (t < this.t) {
         const m = Math.floor(k / 1e6), i = k - m * 1e6, w = V.larg(m), x = i % w, y = Math.floor(i / w);
-        const gene = !V.interieur(m) && (this.esp.blocs.has(k) || this.esp.sols.has(k)) || V.surf(m) && (this.esp.bat(m, x, y) || [...this.villages.values()].some(v => v.m === m && Math.hypot(v.x + 1 - x, v.y + 1 - y) < 10)) || [...this.joueurs.values()].some(p => p.m === m && Math.abs(p.x / T - x - .5) < 1.5 && Math.abs(p.y / T - y - .5) < 1.5);
+        const gene = !V.interieur(m) && (this.esp.blocs.has(k) || this.esp.sols.has(k)) || V.surf(m) && (this.esp.bat(m, x, y) || [...this.villages.values()].some(v => v.m === m && V.dansZone(v, x, y))) || [...this.joueurs.values()].some(p => p.m === m && Math.abs(p.x / T - x - .5) < 1.5 && Math.abs(p.y / T - y - .5) < 1.5);
         if (gene) { this.repousses.set(k, this.t + 60); continue; }
         this.repousses.delete(k); this.esp.coupes.delete(k); this.pour(m, { k: 'pousse', c: k });
       }
@@ -507,6 +507,7 @@
       }
       if (d.dur || d.porte) for (const q of [...this.joueurs.values(), ...this.mobs.values()]) if (q.m === p.m && q.x > x * T - 5 && q.x < (x + 1) * T + 5 && q.y > y * T - 3 && q.y < (y + 1) * T + 4) return;
       if (!this.payer(p, d.cout)) return;
+      if (V.surf(p.m)) { const g = this.raser(p.m, [[x, y]]); for (const r in g) if (r !== 'n') this.gagner(p, r, g[r]); }   // un arbre ou un rocher laisse la place
       if (d.sol) return this.mettreSol(cle, d.sol);
       this.mettreBloc(cle, b); if (d.dur) this.defi(p, 'mur'); if (b === 5) this.defi(p, 'torche');
       if (d.puits) {
@@ -625,7 +626,7 @@
       if (n.id === 'maelle') {
         if (V.eclats(p.hist) >= V.NB_ECLATS && !p.drap.aube) { p.drap.aube = 1; p.pvMax += 4; p.pv = p.pvMax; p.sale = true; return p.envoyer({ k: 'dlg', nom: n.nom, txt: 'Les dix éclats de l’Aube… Je croyais que c’était un conte. Regarde, ils se réchauffent dans ta main. Tu gagnes deux cœurs. Et si les vieux récits disent vrai, d’autres portes que celles des cartes vont bientôt s’ouvrir.' }); }
         if (!p.drap.maelle) { p.drap.maelle = 1; p.sale = true; txt = 'Bienvenue à Valombre ! Le royaume est vaste et presque vide. Coupe du bois, casse des rochers, pose tes propres murs avec le bouton Blocs. Un puits de mine s’ouvre à l’ouest de la cité. Puis va fonder ton village où tu veux, loin de nos murs. D’autres voyageurs font pareil : aidez-vous.'; }
-        else txt = ['', 'Les arbres et les rochers sont juste derrière la place. Mets-toi en face et garde le bouton rouge appuyé.', 'Éloigne-toi d’au moins trente pas, trouve un terrain dégagé, puis ouvre Menu, Bâtir et choisis le Foyer.', 'Il faut un toit pour chaque villageois. Bâtis une maison.', 'Bâtis un camp, une ferme ou une carrière, puis confie-les à tes villageois dans Menu, Village.', 'Réunis du bois, de la pierre et des vivres. Ton village est prêt à grandir.', 'Il y a une forge ici, à l’ouest de la place. Le minerai se trouve dans la roche, au nord.', 'Suis le chemin du nord jusqu’à la falaise. La crypte s’y trouve. Emporte des repas.', 'On dit que le Gardien ne craint l’épée qu’après avoir heurté un mur.', 'La Relique ! Avec elle, ton village peut entrer dans l’âge des Châteaux.', 'Il ne te manque plus qu’un château.', 'Quel chemin parcouru ! Merci, ' + p.nom + '.'][p.quete] || 'Bonne route.';
+        else txt = ['', 'Les arbres et les rochers sont juste derrière la place. Mets-toi en face et garde le bouton rouge appuyé.', 'Éloigne-toi d’au moins trente pas, trouve un terrain plat, puis ouvre Menu, Bâtir et choisis le Foyer.', 'Il faut un toit pour chaque villageois. Bâtis une maison.', 'Bâtis un camp, une ferme ou une carrière, puis confie-les à tes villageois dans Menu, Village.', 'Réunis du bois, de la pierre et des vivres. Ton village est prêt à grandir.', 'Il y a une forge ici, à l’ouest de la place. Le minerai se trouve dans la roche, au nord.', 'Suis le chemin du nord jusqu’à la falaise. La crypte s’y trouve. Emporte des repas.', 'On dit que le Gardien ne craint l’épée qu’après avoir heurté un mur.', 'La Relique ! Avec elle, ton village peut entrer dans l’âge des Châteaux.', 'Il ne te manque plus qu’un château.', 'Quel chemin parcouru ! Merci, ' + p.nom + '.'][p.quete] || 'Bonne route.';
         const r = p.quete > 1 && Object.entries(V.RECITS).filter(([k, q]) => !q.loin && p.hist[k] === undefined).sort((a, b) => V.niveau(a[1].m) - V.niveau(b[1].m)); if (r && r.length) { const q = r[ent(Math.min(4, r.length))][1], [a, b] = V.region(q.m); txt += ' Au fait, on demande de l’aide à ' + V.hameau(q.m).nom + ', ' + ({ 1: 'à l’est', '-1': 'à l’ouest', 2: 'loin à l’est', '-2': 'loin à l’ouest' }[a] || '') + (a && b ? ' et ' : '') + ({ 1: 'au sud', '-1': 'au nord' }[b] || '') + ', au-delà des portes.'; }
         if (p.quete > 1 && !r.length) { const d = Object.entries(V.DONJONS).find(([k]) => !p.drap['b' + k]); if (d) txt += ' On murmure aussi qu’un gardien dort sous ' + V.nomCarte(d[1].m) + '. Ouvre ton Journal, je t’ai marqué la route.'; }
         this.quetes(p);
@@ -639,6 +640,8 @@
     if (Math.hypot((x + d.l / 2) * T - p.x, (y + d.h / 2) * T - p.y) > 7 * T) { this.dire(p, 'Trop loin.'); return false; }
     for (const q of this.joueurs.values()) if (q.m === p.m && q.x > x * T - 6 && q.x < (x + d.l) * T + 6 && q.y > y * T - 5 && q.y < (y + d.h) * T + 6) { this.dire(p, 'Quelqu’un se tient là.'); return false; }
     if (!this.payer(p, d.cout, true)) return false;
+    const sol = []; for (let b = 0; b < d.h; b++) for (let a = 0; a < d.l; a++) sol.push([x + a, y + b]);
+    const g = this.raser(p.m, sol); for (const r in g) if (r !== 'n') this.gagner(p, r, g[r]);
     const b = { id: this.nid++, t, m: p.m, x, y, v: village().id, par: p.cle }; this.esp.poser(b); this.pour(b.m, { k: 'bat+', b: this.bPublic(b) }); return true;
   }
   Object.assign(Monde.prototype, {
