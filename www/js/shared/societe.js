@@ -20,7 +20,7 @@
   V.TITRES = [['Errant', 0], ['Habitant', 40], ['Écuyer', 120], ['Chevalier', 300], ['Baron', 600], ['Comte', 1000], ['Duc', 1600], ['Prince', 2500]];
   V.rangHonneur = h => { let i = 0; while (V.TITRES[i + 1] && h >= V.TITRES[i + 1][1]) i++; return i; };
   V.titreHonneur = h => V.TITRES[V.rangHonneur(h)][0];
-  V.HONNEUR = { recit: 40, stele: 25, gardien: 60, relique: 40, tresor: 4, borne: 3, defi: 5, quete: 5, batir: 4, age: 30, relever: 3 };
+  V.HONNEUR = { recit: 40, conte: 25, page: 8, stele: 25, gardien: 60, relique: 40, tresor: 4, borne: 3, defi: 5, quete: 5, batir: 4, age: 30, relever: 3 };
 
   V.GRADES = ['Recrue', 'Membre', 'Vétéran', 'Officier', 'Capitaine'];
   V.DROITS = { batir: 1, inviter: 2, gerer: 3, admettre: 3, exclure: 3, promouvoir: 3, banniere: 4, ceder: 4 };

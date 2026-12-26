@@ -1,6 +1,6 @@
 // Vérifie les règles du monde sans réseau : node test.js
 const assert = require('assert'), path = require('path');
-for (const f of ['data', 'world', 'recits', 'donjons', 'sim', 'societe', 'vivant', 'objets', 'guerre', 'montures']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
+for (const f of ['data', 'world', 'recits', 'donjons', 'contes', 'contes-lieux', 'sim', 'societe', 'vivant', 'objets', 'guerre', 'montures']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
 const { T, O, C, N } = V, m = new V.Monde(null, 42);
 const entrer = (cle, nom) => { const r = []; const p = m.joindre(cle, { nom, look: 1 }, x => r.push(x)); p.recu = r; return p; };
 const tics = n => { for (let i = 0; i < n; i++) m.tic(1 / 15); }, aller = (p, c, x, y) => { p.m = c; p.x = x; p.y = y; p.peche = null; };
@@ -284,4 +284,24 @@ console.log('Toutes les règles passent.');
   tics(1); m.t += 5; m.message(p, { k: 'monter' }); assert(p.selle); p.inv = 0; p.esq = 0; m.blesser(p, 1, 1, 0); assert.equal(p.selle, 0); m.message(p, { k: 'monter' }); assert(!p.selle); m.t += 5; m.message(p, { k: 'monter' }); p.m = V.jumelle(0); m.replacer(p); assert(!p.selle, 'pas sous terre');
   const w = new V.Monde(JSON.parse(JSON.stringify(m.serialiser()))), z = w.joindre('secret-s', {}, () => {}); assert.equal(z.mon.c, 'bai');
   console.log('Montures : tout passe.');
+}
+
+// ---- Histoires lointaines et pierres de mémoire ----
+{
+  const m = new V.Monde(null, 42), r = [], p = m.joindre('secret-c', { nom: 'Lou', look: 1 }, x => r.push(x)), loin = Object.entries(V.RECITS).filter(([, q]) => q.loin); assert(loin.length > 60); assert.equal(new Set(V.HAMEAUX.map(h => h.nom)).size, V.HAMEAUX.length, 'noms de villages uniques'); assert.equal(V.NB_ECLATS, 10);
+  const nb = m.villages.size, bavard = JSON.stringify([V.RECITS, V.PNJ]); assert(!/undefined|\{[ABV]\}|\{mobs\}/.test(bavard)); m.mobs.clear();
+  const versPnj = id => { const n = V.PNJ.find(q => q.id === id); p.m = n.m; p.x = n.x * T; p.y = (n.y + 1) * T; m.replacer(p); m.message(p, { k: 'parler', id }); };
+  for (const [id, q] of loin) {
+    // tout est atteignable à pied depuis la borne
+    const e = m.esp, M = q.m, [bx, by] = V.borne(M), vu = new Uint8Array(N * N), f = []; p.m = M; m.replacer(p); m.menage(); const v = (x, y) => { const k = y * N + x; if (x >= 0 && y >= 0 && x < N && y < N && !vu[k] && (!e.dur(M, x, y, {}) || e.o(M, x, y) === O.POT) && e.c(M, x, y) !== C.LAVE) { vu[k] = 1; f.push(k); } }; v(bx, by + 1); while (f.length) { const k = f.pop(), x = k % N, y = k / N | 0; v(x + 1, y); v(x - 1, y); v(x, y + 1); v(x, y - 1); }
+    const autour = (x, y) => [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([a, b]) => vu[(y + b) * N + x + a]); for (const l of V.lieux(M)) assert(autour(l.x, l.y), 'lieu ' + l.id); for (const n of V.PNJ) if (n.m === M) assert(autour(Math.floor(n.x), Math.floor(n.y)), n.nom); if (V.tresors(M)[0]) assert(autour(...V.tresors(M)[0]), 'trésor ' + M);
+    // et l'histoire se termine
+    versPnj(q.de); assert.equal(p.hist[id], 0, q.nom); let n = 0;
+    while (p.hist[id] >= 0 && n++ < 8) { const s = V.etape(p.hist, id); if (s.t === 'tuer') for (let i = 0; i < s.n; i++) m.chasse(p, { k: s.k[0], m: M }); else if (s.t === 'trouver') for (const l of s.l) m.toucher(p, V.lieu(M, V.POINTS[l][1], V.POINTS[l][2])); else { if (s.cout) for (const k in s.cout) p.res[k] += s.cout[k]; versPnj(s.pnj); if (s.t === 'choix') { m.message(p, { k: 'repondre', r: id, n: (s.bon + 1) % 3 }); assert.equal(V.etape(p.hist, id), s); m.message(p, { k: 'repondre', r: id, n: s.bon }); } } }
+    assert.equal(p.hist[id], -1, q.nom + ' se termine'); p.rar = []; p.porte = {};
+  }
+  assert.equal(m.villages.size, nb + loin.length, 'villages bâtis à la première visite'); assert.equal(V.eclats(p.hist), 0); assert(p.drap.d_conteur); assert(!r.some(x => x.k === 'dlg' && /undefined|NaN/.test(x.txt)));
+  const vie = p.pvMax; V.PAGES.forEach(([M, x, y], i) => { p.m = M; p.x = (x + .5) * T; p.y = (y + 1.6) * T; m.replacer(p); assert(m.esp.libre(M, p.x, p.y), 'page ' + i); m.toucher(p, V.lieu(M, x, y)); p.rar = []; p.porte = {}; }); assert.equal(V.pagesLues(p.trouv).length, 24); assert.equal(p.pvMax, vie + 2); assert(p.drap.d_chronique);
+  assert.equal(V.rumeurs({}, 0, 4).length, 4); const s = JSON.parse(JSON.stringify(m.serialiser())); assert(new V.Monde(s).villages.size === m.villages.size);
+  console.log('Histoires lointaines : tout passe (' + loin.length + ' histoires, ' + V.PAGES.length + ' pierres).');
 }

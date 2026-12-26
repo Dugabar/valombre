@@ -58,7 +58,7 @@
     const [bx, by] = V.borne(h.m); h.bats = PLANS[h.plan]; h.x = bx - 1; h.y = by - 1;
     for (const [id, nom, look, dx, dy, bla, fin] of h.pnj) P.push({ id, nom, look, m: h.m, x: bx + dx + .5, y: by + dy + .6, bla, fin });
   }
-  V.hameau = m => V.HAMEAUX.find(h => h.m === m);
+  V.PLANS_HAMEAU = PLANS; const parM = new Map(); V.hameau = m => { if (parM.size !== V.HAMEAUX.length) for (const h of V.HAMEAUX) parM.set(h.m, h); return parM.get(m); };
 
   /* Une histoire : qui la donne, puis des étapes.
      parler : aller voir pnj ; donner : apporter cout à pnj ; tuer : n monstres k sur la carte m ;
@@ -126,7 +126,7 @@
       { t: 'parler', pnj: 'sigrid', but: 'Retourne voir Sigrid', dit: 'Cent hivers, et un de plus grâce à toi. Le feu a craché ceci en se réveillant. Il ne donne rien au hasard.' },
     ], gain: { diamant: 2, lingot: 5 } },
   };
-  V.NB_ECLATS = Object.keys(V.RECITS).length;
+  const ECLATS = new Set(Object.keys(V.RECITS)); V.NB_ECLATS = ECLATS.size; V.aEclat = id => ECLATS.has(id);   // seules les dix premières histoires en donnent un
 
   /* Secrets : une stèle donne l'énigme. ordre : toucher les pierres dans l'ordre ; nuit, jour : toucher la stèle au bon moment ;
      offrande : y laisser quelque chose ; enfoui : frapper le sol à dx, dy de la stèle ; attente : rester sans bouger. */
@@ -183,7 +183,7 @@
   V.lieu = (m, x, y) => V.lieux(m).find(l => l.x === x && l.y === y);
   // Étape en cours d'une histoire pour un joueur : hist[id] vaut le numéro de l'étape, ou -1 une fois finie
   V.etape = (hist, id) => { const n = hist[id]; return n === undefined || n < 0 ? null : V.RECITS[id].etapes[n]; };
-  V.eclats = hist => Object.values(hist).filter(n => n < 0).length;
+  V.eclats = hist => Object.entries(hist).filter(([k, n]) => n < 0 && V.aEclat(k)).length;
   V.pointActif = (hist, trouves, l) => Object.keys(V.RECITS).some(id => { const e = V.etape(hist, id); return e && e.t === 'trouver' && e.l.includes(l.id) && !trouves.includes(l.id); });
   // Ce qu'un personnage attend de toi : « ! » nouvelle histoire, « ? » suite, sinon rien
   V.signe = (hist, id) => { for (const k in V.RECITS) { const r = V.RECITS[k], e = V.etape(hist, k); if (hist[k] === undefined && r.de === id) return '!'; if (e && e.pnj === id) return '?'; } return ''; };
