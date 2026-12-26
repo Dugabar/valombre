@@ -9,7 +9,7 @@
   const J = V.J = { rares: { rar: [], porte: {}, tal: {} }, net: null, esp: null, t: 60, id: 0, moi: null, vil: null, villages: new Map(), moiPos: { m: 0, x: 0, y: 0 }, dir: 1, angle: Math.PI / 2, marche: 0, ents: new Map(), qui: new Map(), pose: null, objet: 'arc', peche: null, titre: true, bulles: new Map(), brume: new Uint8Array(64 * 64), brumeM: -1, atlas: { vus: [0], bornes: [0], tres: [], hist: {}, cpt: {}, trouv: [], dons: [], secr: [] }, suivi: null, bloc: 0, horsBloc: null };
   Object.assign(J, { eq: [], chefEq: 0, invits: [], enLigne: [], canal: '', muets: new Set((V.lire('valombre-muets') || '').split('\n').filter(Boolean)) });
   V.effets = V.lire('valombre-effets') !== 'reduits';
-  // Confort de jeu, réglé dans Menu, Moi
+  // Confort de jeu, réglé dans Menu, Réglages
   V.reglages = { vibre: V.lire('valombre-vibre') !== 'non', gaucher: V.lire('valombre-gaucher') === 'oui', grands: V.lire('valombre-grands') === 'oui' };
   V.vibrer = ms => { if (V.reglages.vibre && navigator.vibrate) try { navigator.vibrate(ms); } catch {} };
   const poserReglages = () => { document.body.classList.toggle('gaucher', V.reglages.gaucher); document.body.classList.toggle('grands', V.reglages.grands); }; poserReglages();

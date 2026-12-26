@@ -8,7 +8,7 @@
   const possede = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
   const propre = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
   const zero = o => Object.fromEntries(Object.keys(o).map(k => [k, 0]));
-  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr', 'arm', 'honneur', 'faction', 'facT', 'vu', 'ret', 'comp', 'av', 'snap', 'rar', 'porte', 'tal', 'mon', 'fam', 'nav', 'epa', 'livre', 'sais', 'tourR', 'ref', 'biens', 'siege', 'muetJ', 'ban', 'coffre'];
+  const VUE_X = 250, VUE_Y = 270, SAUV = ['nom', 'look', 'm', 'x', 'y', 'pv', 'pvMax', 'res', 'obj', 'eq', 'exc', 'met', 'drap', 'village', 'quete', 'lit', 'vus', 'bornes', 'tres', 'hist', 'cpt', 'trouv', 'dons', 'secr', 'arm', 'honneur', 'faction', 'facT', 'vu', 'ret', 'comp', 'av', 'snap', 'rar', 'porte', 'tal', 'mon', 'fam', 'nav', 'epa', 'livre', 'sais', 'tourR', 'ref', 'biens', 'siege', 'muetJ', 'ban', 'coffre', 'diff'];
 
   class Monde {
     constructor(sauvegarde, seed = 42) {
@@ -200,7 +200,7 @@
       if (p.pv <= 0) this.tomber(p);
     }
     mourir(p) {
-      p.terre = 0; p.sauve = 0; const perte = Math.floor(p.res.or * .2); p.res.or -= perte; p.pv = p.pvMax; this.versFoyer(p); p.inv = this.t + 3; this.replacer(p);
+      p.terre = 0; p.sauve = 0; const perte = Math.floor(p.res.or * V.difficulte(p).perte); p.res.or -= perte; p.pv = p.pvMax; this.versFoyer(p); p.inv = this.t + 3; this.replacer(p);
       p.envoyer({ k: 'mort', txt: 'Tu es tombé. Tu reviens à toi en lieu sûr' + (perte ? ', avec ' + perte + ' pièces d’or en moins.' : '.') });
     }
     zone(m, x, y, r, t) { this.fxA(m, x, y, ['z', r, t]); }
@@ -527,7 +527,7 @@
     tir(p, m) {
       if (!fini(m.a) || !p.eq.arc || p.cdA > this.t) return;
       if (p.obj.fleche < 1) return this.dire(p, 'Plus de flèches. Fabriques-en dans le menu.');
-      p.cdA = this.t + .45; p.obj.fleche--; p.sale = true; this.tirer(p.m, p.x, p.y - 5, m.a, 210, (2 + (alea() < p.met.arc / 100 ? 1 : 0)) * this.riposte(p), p.id, 'fleche', .9); this.pratiquer(p, 'arc');
+      p.cdA = this.t + .45; p.obj.fleche--; p.sale = true; this.tirer(p.m, p.x, p.y - 5, m.a, 210, (1 + p.eq.arc + (p.exc.arc ? 1 : 0) + (alea() < p.met.arc / 100 ? 1 : 0)) * this.riposte(p), p.id, 'fleche', .9); this.pratiquer(p, 'arc');
     },
     esquive(p, m) {
       if (!fini(m.a) || p.cdE > this.t || p.pv <= 0) return; p.cdE = this.t + .7; p.esq = this.t + .32; p.inv = Math.max(p.inv, this.t + .32); p.bud = Math.min(130, p.bud + 60); p.dort = 0; this.fxA(p.m, p.x, p.y, ['r', p.id, Math.round(m.a * 100) / 100]);
@@ -626,7 +626,7 @@
       if (n.id === 'maelle') {
         if (V.eclats(p.hist) >= V.NB_ECLATS && !p.drap.aube) { p.drap.aube = 1; p.pvMax += 4; p.pv = p.pvMax; p.sale = true; return p.envoyer({ k: 'dlg', nom: n.nom, txt: 'Les dix éclats de l’Aube… Je croyais que c’était un conte. Regarde, ils se réchauffent dans ta main. Tu gagnes deux cœurs. Et si les vieux récits disent vrai, d’autres portes que celles des cartes vont bientôt s’ouvrir.' }); }
         if (!p.drap.maelle) { p.drap.maelle = 1; p.sale = true; txt = 'Bienvenue à Valombre ! Le royaume est vaste et presque vide. Coupe du bois, casse des rochers, pose tes propres murs avec le bouton Blocs. Un puits de mine s’ouvre à l’ouest de la cité. Puis va fonder ton village où tu veux, loin de nos murs. D’autres voyageurs font pareil : aidez-vous.'; }
-        else txt = ['', 'Les arbres et les rochers sont juste derrière la place. Mets-toi en face et garde le bouton rouge appuyé.', 'Éloigne-toi d’au moins trente pas, trouve un terrain plat, puis ouvre Menu, Bâtir et choisis le Foyer.', 'Il faut un toit pour chaque villageois. Bâtis une maison.', 'Bâtis un camp, une ferme ou une carrière, puis confie-les à tes villageois dans Menu, Village.', 'Réunis du bois, de la pierre et des vivres. Ton village est prêt à grandir.', 'Il y a une forge ici, à l’ouest de la place. Le minerai se trouve dans la roche, au nord.', 'Suis le chemin du nord jusqu’à la falaise. La crypte s’y trouve. Emporte des repas.', 'On dit que le Gardien ne craint l’épée qu’après avoir heurté un mur.', 'La Relique ! Avec elle, ton village peut entrer dans l’âge des Châteaux.', 'Il ne te manque plus qu’un château.', 'Quel chemin parcouru ! Merci, ' + p.nom + '.'][p.quete] || 'Bonne route.';
+        else txt = ['', 'Les arbres et les rochers sont juste derrière la place. Mets-toi en face et garde le bouton rouge appuyé.', 'Éloigne-toi d’au moins trente pas, trouve un terrain plat, puis ouvre Menu, Village, Bâtir et choisis le Foyer.', 'Il faut un toit pour chaque villageois. Bâtis une maison.', 'Bâtis un camp, une ferme ou une carrière, puis confie-les à tes villageois dans Menu, Village.', 'Réunis du bois, de la pierre et des vivres. Ton village est prêt à grandir.', 'Il y a une forge ici, à l’ouest de la place. Le minerai se trouve dans la roche, au nord.', 'Suis le chemin du nord jusqu’à la falaise. La crypte s’y trouve. Emporte des repas.', 'On dit que le Gardien ne craint l’épée qu’après avoir heurté un mur.', 'La Relique ! Avec elle, ton village peut entrer dans l’âge des Châteaux.', 'Il ne te manque plus qu’un château.', 'Quel chemin parcouru ! Merci, ' + p.nom + '.'][p.quete] || 'Bonne route.';
         const r = p.quete > 1 && Object.entries(V.RECITS).filter(([k, q]) => !q.loin && p.hist[k] === undefined).sort((a, b) => V.niveau(a[1].m) - V.niveau(b[1].m)); if (r && r.length) { const q = r[ent(Math.min(4, r.length))][1], [a, b] = V.region(q.m); txt += ' Au fait, on demande de l’aide à ' + V.hameau(q.m).nom + ', ' + ({ 1: 'à l’est', '-1': 'à l’ouest', 2: 'loin à l’est', '-2': 'loin à l’ouest' }[a] || '') + (a && b ? ' et ' : '') + ({ 1: 'au sud', '-1': 'au nord' }[b] || '') + ', au-delà des portes.'; }
         if (p.quete > 1 && !r.length) { const d = Object.entries(V.DONJONS).find(([k]) => !p.drap['b' + k]); if (d) txt += ' On murmure aussi qu’un gardien dort sous ' + V.nomCarte(d[1].m) + '. Ouvre ton Journal, je t’ai marqué la route.'; }
         this.quetes(p);

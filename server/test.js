@@ -1,6 +1,6 @@
 // Vérifie les règles du monde sans réseau : node test.js
 const assert = require('assert'), path = require('path');
-for (const f of ['data', 'world', 'recits', 'donjons', 'contes', 'contes-lieux', 'sim', 'societe', 'vivant', 'objets', 'guerre', 'montures', 'betes', 'mer', 'logis', 'livre', 'saisons', 'tour', 'reflet', 'conquete', 'voies', 'entraide', 'coffre']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
+for (const f of ['data', 'world', 'recits', 'donjons', 'contes', 'contes-lieux', 'sim', 'societe', 'vivant', 'objets', 'guerre', 'montures', 'betes', 'mer', 'logis', 'livre', 'saisons', 'tour', 'reflet', 'conquete', 'voies', 'entraide', 'coffre', 'confort']) require(path.join(__dirname, '../www/js/shared', f + '.js'));
 const { T, O, C, N } = V, m = new V.Monde(null, 42);
 const entrer = (cle, nom) => { const r = []; const p = m.joindre(cle, { nom, look: 1 }, x => r.push(x)); p.recu = r; return p; };
 const tics = n => { for (let i = 0; i < n; i++) m.tic(1 / 15); }, aller = (p, c, x, y) => { p.m = c; p.x = x; p.y = y; p.peche = null; };
@@ -432,4 +432,22 @@ console.log('Toutes les règles passent.');
   m.quitter(b); const f = m.fiches.get(b.cle).coffre.res.or || 0; m.economie(); assert(m.fiches.get(b.cle).coffre.res.or > f); const w = neuf(JSON.parse(JSON.stringify(m.serialiser()))), a2 = w.joindre(a.cle, { nom: 'Ana', look: 0 }, () => {}); assert.equal(a2.coffre.rar.length, 1); assert(a2.coffre.res.or >= or);
   const vieux = JSON.parse(JSON.stringify(m.serialiser())); for (const k in vieux.joueurs) delete vieux.joueurs[k].coffre; const w2 = neuf(vieux); w2.economie(); assert.deepEqual(w2.joindre(a.cle, { nom: 'Ana', look: 0 }, () => {}).coffre.rar, []);
   m.quitter(a); dt(1); console.log('Coffre personnel, part des revenus et terrain : tout passe.');
+}
+
+// ---- Difficulté et arcs ----
+{
+  const m = new V.Monde(), p = m.joindre('p'.repeat(40), { nom: 'Pia', look: 0 }, () => {}); assert.equal(p.diff, 1);
+  const moyenne = (n, f) => { let s = 0; for (let i = 0; i < n; i++) s += f(); return s / n; }, coup = d => () => { p.pvMax = p.pv = 40; p.inv = p.esq = 0; p.eq.armure = 0; m.blesser(p, d, 0, 0); return 40 - p.pv; };
+  const normal = moyenne(400, coup(2)); m.message(p, { k: 'difficulte', n: 0 }); const doux = moyenne(400, coup(2)); m.message(p, { k: 'difficulte', n: 2 }); const rude = moyenne(400, coup(2)); assert(doux < normal && normal < rude, [doux, normal, rude].join());
+  // Entre joueurs, la difficulté ne change rien
+  const duel = () => { p.pv = 40; p.inv = p.esq = 0; m.blesserDuel(p, 2, 0, 0); return 40 - p.pv; }; const dr = moyenne(400, duel); p.diff = 0; assert(Math.abs(moyenne(400, duel) - dr) < .3); assert(!m.enDuel);
+  // L'or perdu en tombant
+  for (const [n, reste] of [[0, 100], [1, 80], [2, 70]]) { p.diff = n; p.res.or = 100; m.mourir(p); assert.equal(Math.round(p.res.or), reste, 'or gardé, difficulté ' + n); }
+  for (const n of [9, -1, 'x', null, '__proto__']) { p.diff = 2; m.message(p, { k: 'difficulte', n }); assert(V.DIFFICULTES[p.diff]); }
+  // Trois arcs, de plus en plus forts
+  let fort = 0; m.tirer = (...a) => { fort = a[5]; }; m.batProche = () => true; p.met.arc = 0; p.eq.arc = 0; p.diff = 1; Object.assign(p.res, { bois: 99, lingot: 99, diamant: 99 }); m.message(p, { k: 'faire', r: 'arc2' }); assert.equal(p.eq.arc, 0, 'il faut déjà un arc');
+  p.eq.arc = 1; p.obj.fleche = 9; const tir = () => { p.cdA = 0; m.message(p, { k: 'tir', a: 0 }); return fort; }, t1 = tir(); m.message(p, { k: 'faire', r: 'arc2' }); const t2 = tir(); m.message(p, { k: 'faire', r: 'arc3' }); const t3 = tir(); assert.equal(p.eq.arc, 3); assert(t1 < t2 && t2 < t3);
+  // Le choix est gardé, et une ancienne partie démarre en Normale
+  p.diff = 2; const s = JSON.parse(JSON.stringify(m.serialiser())); assert.equal(new V.Monde(s).joindre(p.cle, { nom: 'Pia', look: 0 }, () => {}).diff, 2); for (const k in s.joueurs) delete s.joueurs[k].diff; assert.equal(new V.Monde(s).joindre(p.cle, { nom: 'Pia', look: 0 }, () => {}).diff, 1);
+  console.log('Difficulté et arcs : tout passe.');
 }

@@ -17,9 +17,9 @@
     { txt: 'Des monstres rôdent dehors. ' + (doigt ? 'Touche le bouton vert' : 'Appuie sur Maj') + ' pour rouler et éviter leurs coups.', ok: () => roule, b: 'bD' },
     { txt: () => 'Réunis 20 bois et 8 pierres pour ton village. Tu en es à ' + Math.min(20, J.moi.res.bois) + ' et ' + Math.min(8, J.moi.res.pierre) + '. Perdu des cœurs ? Le bouton jaune te fait manger.', ok: () => q(2), but: () => J.moi.res.bois < 20 ? arbre() : roche() },
     { txt: 'Suis la flèche : cet endroit est parfait pour ton village.', ok: () => { const s = terrain(); return q(3) || !s || Math.hypot(s[0] - J.moiPos.x, s[1] - J.moiPos.y) < 5 * T; }, but: terrain },
-    { txt: 'Ouvre le menu, choisis Bâtir, puis place ton Foyer sur un terrain dégagé.', ok: () => q(3), b: 'bMenu' },
-    { txt: 'Bravo, tu as ton village ! Ouvre encore Bâtir et ajoute une maison pour loger du monde.', ok: () => q(4), b: 'bMenu' },
-    { txt: 'Tu sais l’essentiel. Le Journal, dans le menu, te guide vers la suite. Et Bérengère, à l’est de la place, vend des montures.', ok: () => false, fin: true },
+    { txt: 'Ouvre le menu, choisis Village, puis Bâtir, et place ton Foyer.', ok: () => q(3), b: 'bMenu' },
+    { txt: 'Bravo, tu as ton village ! Rouvre Village, Bâtir, et ajoute une maison pour loger du monde.', ok: () => q(4), b: 'bMenu' },
+    { txt: 'Tu sais l’essentiel. Touche la phrase en haut de l’écran pour savoir quoi faire ensuite. Et Bérengère, à l’est de la place, vend des montures.', ok: () => false, fin: true },
   ];
   const garder = () => V.ecrire(CLE, n < 0 ? 'fini' : String(n)), finir = () => { n = -1; garder(); montrer(); };
   function montrer() {

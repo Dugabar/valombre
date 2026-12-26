@@ -152,7 +152,7 @@
     adverse(p, q) { const w = this.guerreDe(p.m), a = w && w.as; if (!a || a.sens === 'tenir' && !a.n || q === p || q.m !== p.m || q.pv <= 0 || q.terre || !p.faction || !q.faction || p.faction === q.faction) return false; const def = a.sens === 'tenir' ? w.de : a.contre, C2 = [a.qui, def]; return C2.includes(p.faction) && C2.includes(q.faction); },
     bilan(v) { const r = bilan.call(this, v); if ((v.fete || 0) > this.t) v.but = Math.min(100, v.but + 12); return r; },
     tic(dt) {
-      for (const f of this.tirs.values()) { if (f.k !== 'fleche' && f.k !== 'boule') continue; const de = this.joueurs.get(f.de); if (!de) continue; for (const q of this.sontLa(f.m)) if (this.adverse(de, q) && Math.hypot(q.x - f.x, q.y - 4 - f.y) < 11) { this.blesser(q, 2, f.vx, f.vy); f.fin = 0; break; } }
+      for (const f of this.tirs.values()) { if (f.k !== 'fleche' && f.k !== 'boule') continue; const de = this.joueurs.get(f.de); if (!de) continue; for (const q of this.sontLa(f.m)) if (this.adverse(de, q) && Math.hypot(q.x - f.x, q.y - 4 - f.y) < 11) { this.blesserDuel(q, 2, f.vx, f.vy); f.fin = 0; break; } }
       tic.call(this, dt);
       if (this.guerre && (this.accConq = (this.accConq || 0) + dt) > 4) { this.accConq = 0; for (const p of this.joueurs.values()) { const q = this.guerreDe(p.m); if (q && !q.as && q.de === p.faction && q.bourg.includes('infirmerie') && p.pv > 0 && p.pv < p.pvMax && this.pres(p, 9)) { p.pv++; p.sale = true; this.fxA(p.m, p.x, p.y, ['soin', p.id]); } } }
     },
@@ -164,7 +164,7 @@
   Object.assign(A, {
     atk(p, m) {
       const t = p.cdA; atkA.call(this, p, m); if (p.cdA === t || !p.faction || !V.TERRITOIRES[p.m]) return;
-      for (const q of this.joueurs.values()) if (this.adverse(p, q)) { const e = dist(p, q); if (e > 30) continue; let da = Math.abs(Math.atan2(q.y - p.y, q.x - p.x) - m.a) % TAU; if (da > Math.PI) da = TAU - da; if (da < 1.3) this.blesser(q, 2, q.x - p.x, q.y - p.y); }
+      for (const q of this.joueurs.values()) if (this.adverse(p, q)) { const e = dist(p, q); if (e > 30) continue; let da = Math.abs(Math.atan2(q.y - p.y, q.x - p.x) - m.a) % TAU; if (da > Math.PI) da = TAU - da; if (da < 1.3) this.blesserDuel(q, 2, q.x - p.x, q.y - p.y); }
     },
     raid(p) {
       const q = aMoi(this, p, 6), f = p.faction; if (!q || q.de === f || q.as) return; if (!this.touche(f, p.m)) return this.dire(p, 'Ton camp ne touche pas ce territoire.'); if (this.enPaix(f, q.de)) return this.dire(p, 'Un traité te lie à ' + nomCamp(q.de) + '.');

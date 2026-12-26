@@ -97,6 +97,6 @@
     const h = J.net; if (!h || !h.hote) return equipe(); const l = [...h.liens.values()].filter(q => q.p);
     return `<div class="age"><b>Ta partie en Wi-Fi est ouverte</b><small>${h.adresses.length ? 'Les autres la trouvent depuis l’accueil, avec « Jouer en Wi-Fi ». Sinon, ils peuvent écrire cette adresse : ' + esc(h.adresses[0]) + '.' : 'Aucun Wi-Fi trouvé. Connecte cet appareil, puis héberge de nouveau.'}</small><small>Elle se met en pause quand tu quittes le jeu, et reprend à ton retour.</small></div>${l.length ? `<ul>${l.map(q => `<li><div><b>${esc(q.p.nom)}</b></div>${bout({ sur: { renvoyer: q.p.id }, txt: 'Retirer ' + q.p.nom + ' de la partie ? Il devra te redemander pour revenir.' }, 'Retirer', true)}</li>`).join('')}</ul>` : ''}` + equipe();
   };
-  const moi = PAN.moi; PAN.moi = () => moi() + (J.net && J.net.hote ? `<div class="rang">${bout({ sur: { effacerWifi: 1 }, txt: 'Effacer le monde Wi-Fi, avec les personnages de tout le monde ? C’est définitif. Ta partie hors ligne n’est pas touchée.' }, 'Effacer le monde Wi-Fi')}</div>` : '');
+  const reglages = PAN.reglages; PAN.reglages = () => reglages() + (J.net && J.net.hote ? `<div class="rang">${bout({ sur: { effacerWifi: 1 }, txt: 'Effacer le monde Wi-Fi, avec les personnages de tout le monde ? C’est définitif. Ta partie hors ligne n’est pas touchée.' }, 'Effacer le monde Wi-Fi')}</div>` : '');
   V.effacerWifi = () => { V.effacer(CLES.partie, CLES.secours, 'valombre-wifi-id'); V.effacerPortee('wifi'); };
 })(globalThis.V);

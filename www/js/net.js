@@ -1,7 +1,7 @@
 // Deux façons de rejoindre un monde : le serveur en ligne, ou une simulation dans la page. Une troisième est dans wifi.js.
 (function (V) {
   // La brume, le guide et l'objectif suivi appartiennent à un monde : chaque monde a les siens. Sans portée, la partie hors ligne.
-  V.portee = ''; const place = k => V.portee && /^valombre-(brume|suivi|guide)/.test(k) ? k + '@' + V.portee : k;
+  V.portee = ''; const place = k => V.portee && /^valombre-(brume|suivi|guide|ouvert|lus)/.test(k) ? k + '@' + V.portee : k;
   const lire = k => { try { return localStorage.getItem(place(k)); } catch { return null; } };
   const ecrire = (k, v) => { try { localStorage.setItem(place(k), v); return true; } catch { return false; } };
   V.lire = lire; V.ecrire = ecrire; const SAUVEGARDE = 'valombre-monde', SECOURS = 'valombre-monde-secours', ABIMEE = 'valombre-monde-abimee';
@@ -11,7 +11,20 @@
   };
   V.partieLocale = () => !!lire(SAUVEGARDE);
   V.effacer = (...l) => { for (const k of l) try { localStorage.removeItem(k); } catch {} };
-  V.effacerPortee = p => { try { for (const k of Object.keys(localStorage)) if (/^valombre-(brume|suivi|guide)/.test(k) && (k.split('@')[1] || '') === p) localStorage.removeItem(k); } catch {} };
+  V.effacerPortee = p => { try { for (const k of Object.keys(localStorage)) if (/^valombre-(brume|suivi|guide|ouvert|lus)/.test(k) && (k.split('@')[1] || '') === p) localStorage.removeItem(k); } catch {} };
+  /* Recommencer du début garde une copie de la partie, une seule, au cas où. Elle s'échange avec la partie en cours. */
+  const AVANT = 'valombre-avant', mienne = k => k === SAUVEGARDE || /^valombre-(brume|suivi|guide|ouvert|lus)/.test(k) && !k.includes('@');
+  const relever = () => { const o = {}; for (const k of Object.keys(localStorage)) if (mienne(k)) o[k] = localStorage.getItem(k); return o; };
+  V.partieAvant = () => { try { return !!localStorage.getItem(AVANT); } catch { return false; } };
+  V.archiverPartie = () => { try { localStorage.removeItem(SECOURS); localStorage.setItem(AVANT, JSON.stringify(relever())); return true; } catch { return false; } };
+  V.retrouverPartie = () => {
+    let ici, la; try { ici = relever(); la = JSON.parse(localStorage.getItem(AVANT)); if (!la || !la[SAUVEGARDE]) return false; } catch { return false; }
+    const poser = o => { for (const k of Object.keys(localStorage)) if (mienne(k)) localStorage.removeItem(k); for (const k in o) if (mienne(k)) localStorage.setItem(k, o[k]); };
+    try { localStorage.removeItem(SECOURS); localStorage.removeItem(AVANT); poser(la); if (ici[SAUVEGARDE]) localStorage.setItem(AVANT, JSON.stringify(ici)); return true; }
+    catch { try { localStorage.removeItem(AVANT); poser(ici); localStorage.setItem(AVANT, JSON.stringify(la)); } catch {} return false; }
+  };
+  // Qui et où, pour rappeler ce qu'on s'apprête à effacer
+  V.resumePartie = () => { try { const s = JSON.parse(localStorage.getItem(SAUVEGARDE)), p = s.joueurs.local, v = s.villages.find(q => q.id === p.village); return { nom: p.nom, village: v ? v.nom : '', cartes: (p.vus || []).length }; } catch { return null; } };
   V.effacerPartie = () => { V.effacer(SAUVEGARDE, SECOURS); V.effacerPortee(''); };
 
   V.Local = class {

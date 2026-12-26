@@ -1,7 +1,7 @@
 {
-  "code": 17,
-  "nom": "0.15",
-  "nouveautes": "Un coffre personnel dans ta maison, une part des revenus du village pour chaque joueur, et un terrain bien plus facile à bâtir.",
-  "sha256": "a672efedfea433df3feb197607661c923a7362f73a6f4861822451b867d38129",
-  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=17"
+  "code": 18,
+  "nom": "0.16",
+  "nouveautes": "Menus rangés par thème, conseils « Et maintenant ? », trois niveaux de difficulté, deux nouveaux arcs, et de quoi recommencer du début avec une copie de secours.",
+  "sha256": "1f900dc56633453a4c15b1af584935aba36a08a595dd7067edaa5e894f0c37d1",
+  "apk": "https://raw.githubusercontent.com/Dugabar/valombre/main/telechargement/Valombre.apk?v=18"
 }

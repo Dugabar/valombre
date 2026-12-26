@@ -1,7 +1,7 @@
 // Données du jeu, communes au serveur et au client. Tout l'équilibrage est ici.
 (function (V) {
-  V.VERSION = 9;        // protocole entre le jeu et le serveur
-  V.NOM_VERSION = '0.15';
+  V.VERSION = 10;        // protocole entre le jeu et le serveur
+  V.NOM_VERSION = '0.16';
   V.T = 16;            // taille d'une case en pixels
   V.VITESSE = 82;      // vitesse du joueur, pixels par seconde
   V.JOUR = 480;        // durée d'un cycle jour + nuit, en secondes
@@ -65,6 +65,8 @@
     bouclier: { nom: 'Bouclier', cout: { lingot: 2, bois: 15 }, equip: 'bouclier', niv: 1, etabli: true, desc: 'Bloque un coup sur trois.' },
     acier: { nom: 'Épée d’acier', cout: { lingot: 12, or: 30 }, equip: 'epee', niv: 3, forge: true, savoir: 'metallurgie', desc: 'Une lame redoutable.' },
     charbon: { nom: 'Charbon de bois', cout: { bois: 4 }, res: 'charbon', n: 1, four: true, desc: 'Pour les torches.' },
+    arc2: { nom: 'Arc long', cout: { bois: 20, lingot: 4 }, equip: 'arc', niv: 2, besoin: 'arc', etabli: true, desc: 'Des flèches moitié plus fortes. Il te faut déjà un arc.' },
+    arc3: { nom: 'Arc de cristal', cout: { diamant: 4, lingot: 4 }, equip: 'arc', niv: 3, besoin: 'arc', etabli: true, desc: 'Des flèches deux fois plus fortes. Il te faut déjà un arc.' },
     baton: { nom: 'Bâton de mage', cout: { bois: 15, herbe: 6, or: 15 }, equip: 'baton', niv: 1, etabli: true, desc: 'Ses boules de feu touchent plusieurs monstres à la fois.' },
     baton2: { nom: 'Bâton de cristal', cout: { diamant: 3, lingot: 4, or: 30 }, equip: 'baton', niv: 2, etabli: true, desc: 'Des boules plus fortes et plus larges.' },
     lanterne: { nom: 'Lanterne de veilleur', cout: { lingot: 3, charbon: 5, or: 10 }, equip: 'lanterne', niv: 1, etabli: true, desc: 'Ralentit les monstres et soigne les tiens.' },
@@ -169,7 +171,7 @@
   V.QUETES = [
     'Parle à Maëlle, sur la place de Valombre',
     'Récolte 20 bois et 8 pierres',
-    'Fonde ton village loin de la cité (Menu, Bâtir)',
+    'Fonde ton village loin de la cité (Menu, Village)',
     'Bâtis une maison',
     'Bâtis un camp et confie-le à un villageois',
     'Fais passer le village à l’âge des Artisans',
